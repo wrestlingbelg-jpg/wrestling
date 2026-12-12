@@ -42,6 +42,7 @@ export default function MemberPortal({ lang = "nl" }) {
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
 
+  const [viewMode, setViewMode] = useState("auto");
   const [profiles, setProfiles] = useState([]);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [notices, setNotices] = useState([]);
@@ -79,9 +80,16 @@ export default function MemberPortal({ lang = "nl" }) {
   }, []);
 
   const userIsAdmin = isAdminUser(session?.user);
+  const effectiveView =
+    viewMode === "auto" ? (userIsAdmin ? "admin" : "member") : viewMode;
+  const showAdminView = effectiveView === "admin";
+
+  useEffect(() => {
+    setViewMode("auto");
+  }, [session?.user?.id]);
 
   const loadMemberData = useCallback(async () => {
-    if (!supabase || !session?.user || userIsAdmin) return;
+    if (!supabase || !session?.user || showAdminView) return;
     setDataLoading(true);
     setProfileError("");
 
@@ -138,7 +146,7 @@ export default function MemberPortal({ lang = "nl" }) {
   }, [session, userIsAdmin]);
 
   useEffect(() => {
-    if (session && !userIsAdmin) {
+    if (session && !showAdminView) {
       loadMemberData();
     } else {
       setProfiles([]);
@@ -330,8 +338,44 @@ export default function MemberPortal({ lang = "nl" }) {
     );
   }
 
-  if (userIsAdmin) {
-    return <AdminPanel lang={lang} />;
+  if (showAdminView) {
+    return (
+      <div style={{ display: "grid", gap: 14 }}>
+        <div
+          className="admin-card"
+          style={{
+            padding: "14px 18px",
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: 12,
+          }}
+        >
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>
+            {t.loggedInAs}{" "}
+            <strong style={{ color: "#fff" }}>{session.user.email}</strong>
+          </div>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="filter-btn active"
+              onClick={() => setViewMode("admin")}
+            >
+              {t.switchToAdminBtn}
+            </button>
+            <button
+              type="button"
+              className="filter-btn"
+              onClick={() => setViewMode("member")}
+            >
+              {t.switchToMemberBtn}
+            </button>
+          </div>
+        </div>
+        <AdminPanel lang={lang} />
+      </div>
+    );
   }
 
   const groupKey = activeProfile?.group_key || "Beginners";
@@ -393,7 +437,21 @@ export default function MemberPortal({ lang = "nl" }) {
           )}
         </div>
 
-        <div style={{ display: "flex", gap: 10 }}>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() =>
+              setViewMode((prev) =>
+                (prev === "auto" ? (userIsAdmin ? "admin" : "member") : prev) ===
+                "admin"
+                  ? "member"
+                  : "admin"
+              )
+            }
+          >
+            {t.switchToAdminBtn}
+          </button>
           <button
             type="button"
             className="btn btn-ghost"

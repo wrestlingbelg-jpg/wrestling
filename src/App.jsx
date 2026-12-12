@@ -168,9 +168,6 @@ export default function App() {
                 ))}
               </div>
 
-              <a href="#proefles" className="nav-cta">
-                {t.nav.cta}
-              </a>
             </div>
           </div>
         </div>

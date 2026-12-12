@@ -12,6 +12,8 @@ import {
   Dumbbell,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
+import { supabase, isSupabaseConfigured } from "./lib/supabase";
+import AdminPanel from "./components/AdminPanel";
 
 const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 
@@ -19,6 +21,8 @@ export default function App() {
   const [lang, setLang] = useState("nl");
   const [filter, setFilter] = useState("all");
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     groupKey: "Beginners",
@@ -51,8 +55,37 @@ export default function App() {
     setFormData((prev) => ({ ...prev, groupKey }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError("");
+
+    if (!isSupabaseConfigured || !supabase) {
+      setSubmitError(
+        "База заявок ещё не подключена: добавьте ключи Supabase в настройках Vercel."
+      );
+      return;
+    }
+
+    setSubmitting(true);
+    const { error } = await supabase.from("trial_requests").insert([
+      {
+        name: formData.name.trim(),
+        group_key: formData.groupKey,
+        contact: formData.contact.trim(),
+        notes: formData.notes.trim() || null,
+        lang,
+        status: "pending",
+      },
+    ]);
+    setSubmitting(false);
+
+    if (error) {
+      setSubmitError(
+        "Не удалось отправить заявку. Попробуйте ещё раз или свяжитесь с нами в Instagram."
+      );
+      return;
+    }
+
     setSubmitted(true);
   };
 
@@ -84,9 +117,14 @@ export default function App() {
               <a href="#rooster">{t.nav.schedule}</a>
               <a href="#club">{t.nav.club}</a>
               <a href="#locatie">{t.nav.location}</a>
+              <a href="#admin">Coach / Admin</a>
             </nav>
 
-            <div className="lang-switcher" role="group" aria-label="Language switcher">
+            <div
+              className="lang-switcher"
+              role="group"
+              aria-label="Language switcher"
+            >
               {[
                 { code: "nl", label: "NL" },
                 { code: "en", label: "EN" },
@@ -181,7 +219,9 @@ export default function App() {
             transition={{ duration: 0.5, delay: 0.14 }}
           >
             <div className="panel-header">
-              <span style={{ fontWeight: 700, fontSize: 13 }}>{t.panel.header}</span>
+              <span style={{ fontWeight: 700, fontSize: 13 }}>
+                {t.panel.header}
+              </span>
               <span className="live-tag">
                 <span className="live-dot" />
                 {t.panel.liveTag}
@@ -233,7 +273,10 @@ export default function App() {
               { id: "all", label: t.scheduleSection.filters.all },
               { id: "beginners", label: t.scheduleSection.filters.beginners },
               { id: "kinderen", label: t.scheduleSection.filters.kinderen },
-              { id: "volwassenen", label: t.scheduleSection.filters.volwassenen },
+              {
+                id: "volwassenen",
+                label: t.scheduleSection.filters.volwassenen,
+              },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -336,7 +379,9 @@ export default function App() {
               <h3 className="font-display" style={{ fontSize: 28, margin: 0 }}>
                 {t.bookingSection.visitTitle}
               </h3>
-              <p style={{ color: "var(--muted)", fontSize: 14, marginTop: 6 }}>
+              <p
+                style={{ color: "var(--muted)", fontSize: 14, marginTop: 6 }}
+              >
                 {t.bookingSection.visitDesc}
               </p>
 
@@ -399,6 +444,7 @@ export default function App() {
                     className="btn btn-ghost"
                     onClick={() => {
                       setSubmitted(false);
+                      setSubmitError("");
                       setFormData({
                         name: "",
                         groupKey: "Beginners",
@@ -462,14 +508,45 @@ export default function App() {
                     />
                   </label>
 
-                  <button type="submit" className="btn btn-primary">
-                    {t.bookingSection.form.submitBtn}
+                  {submitError && (
+                    <div
+                      style={{
+                        color: "#fca5a5",
+                        fontSize: 13,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {submitError}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={submitting}
+                  >
+                    {submitting ? "..." : t.bookingSection.form.submitBtn}
                     <ArrowUpRight size={18} />
                   </button>
                 </form>
               )}
             </div>
           </div>
+        </section>
+
+        <section id="admin" className="section">
+          <div className="section-head">
+            <div>
+              <div className="section-kicker">Управление клубом</div>
+              <h2 className="font-display">ПАНЕЛЬ ТРЕНЕРА И АДМИНА</h2>
+            </div>
+            <p className="section-desc">
+              Вход для тренера и администраторов: подтверждение заявок на
+              пробные тренировки и ведение списка учеников.
+            </p>
+          </div>
+
+          <AdminPanel />
         </section>
       </main>
 
@@ -478,7 +555,13 @@ export default function App() {
           <strong style={{ color: "#fff" }}>WRESTLING GYM</strong> —{" "}
           {t.footer.clubText}
         </div>
-        <div>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+          <a
+            href="#admin"
+            style={{ color: "var(--muted)", textDecoration: "none" }}
+          >
+            Coach / Admin
+          </a>
           <a
             href="https://www.instagram.com/wrestling_gym/"
             target="_blank"

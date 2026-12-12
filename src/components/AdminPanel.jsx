@@ -10,6 +10,7 @@ import {
   MessageCircle,
   RefreshCw,
   BellOff,
+  Pencil,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
@@ -55,6 +56,9 @@ export default function AdminPanel({ lang = "nl" }) {
   const [absences, setAbsences] = useState([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [editingNoteValue, setEditingNoteValue] = useState("");
+  const [savingNote, setSavingNote] = useState(false);
 
   const [newMember, setNewMember] = useState({
     full_name: "",
@@ -246,6 +250,34 @@ export default function AdminPanel({ lang = "nl" }) {
       .update({ active: !member.active })
       .eq("id", member.id);
     await loadData();
+  };
+
+  const handleStartEditNote = (member) => {
+    setEditingNoteId(member.id);
+    setEditingNoteValue(member.coach_notes || "");
+  };
+
+  const handleCancelEditNote = () => {
+    setEditingNoteId(null);
+    setEditingNoteValue("");
+  };
+
+  const handleSaveCoachNote = async (memberId) => {
+    if (!supabase) return;
+    setSavingNote(true);
+    const trimmed = editingNoteValue.trim();
+    const { error } = await supabase
+      .from("members")
+      .update({ coach_notes: trimmed || null })
+      .eq("id", memberId);
+    setSavingNote(false);
+
+    if (!error) {
+      setEditingNoteId(null);
+      setEditingNoteValue("");
+      setNotice(t.coachNotesSavedNotice || "Заметка тренера сохранена.");
+      await loadData();
+    }
   };
 
   const handleDeleteAbsence = async (absenceId) => {
@@ -674,20 +706,73 @@ export default function AdminPanel({ lang = "nl" }) {
                   >
                     {m.contact}
                   </div>
-                  {m.coach_notes && (
+                  {editingNoteId === m.id ? (
                     <div
                       style={{
-                        fontSize: 13,
-                        color: "var(--muted)",
-                        marginTop: 4,
+                        display: "flex",
+                        gap: 8,
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                        marginTop: 8,
                       }}
                     >
-                      {m.coach_notes}
+                      <input
+                        type="text"
+                        placeholder={
+                          t.coachNotesPlaceholder || "Заметка тренера..."
+                        }
+                        value={editingNoteValue}
+                        onChange={(e) => setEditingNoteValue(e.target.value)}
+                        style={{
+                          width: "min(360px, 100%)",
+                          padding: "7px 10px",
+                          fontSize: 13,
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        style={{ padding: "7px 12px", fontSize: 12 }}
+                        disabled={savingNote}
+                        onClick={() => handleSaveCoachNote(m.id)}
+                      >
+                        {t.saveNotesBtn || "Сохранить"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ padding: "7px 12px", fontSize: 12 }}
+                        onClick={handleCancelEditNote}
+                      >
+                        {t.cancelNotesBtn || "Отмена"}
+                      </button>
                     </div>
+                  ) : (
+                    m.coach_notes && (
+                      <div
+                        style={{
+                          fontSize: 13,
+                          color: "var(--muted)",
+                          marginTop: 4,
+                        }}
+                      >
+                        {t.noteLabel} {m.coach_notes}
+                      </div>
+                    )
                   )}
                 </div>
 
                 <div className="admin-actions">
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    style={{ padding: "8px 12px", fontSize: 13 }}
+                    onClick={() => handleStartEditNote(m)}
+                  >
+                    <Pencil size={14} />
+                    {t.editNotesBtn || "Заметка"}
+                  </button>
+
                   <select
                     value={m.group_key}
                     onChange={(e) =>

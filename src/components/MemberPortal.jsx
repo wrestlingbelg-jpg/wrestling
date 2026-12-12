@@ -85,6 +85,27 @@ export default function MemberPortal({ lang = "nl" }) {
     setDataLoading(true);
     setProfileError("");
 
+    const userEmail = (session.user.email || "").trim().toLowerCase();
+
+    if (userEmail) {
+      const { data: unlinkedMatches } = await supabase
+        .from("members")
+        .select("id, contact")
+        .is("user_id", null)
+        .ilike("contact", `%${userEmail}%`);
+
+      const matchingIds = (unlinkedMatches || [])
+        .filter((row) => (row.contact || "").toLowerCase().includes(userEmail))
+        .map((row) => row.id);
+
+      if (matchingIds.length > 0) {
+        await supabase
+          .from("members")
+          .update({ user_id: session.user.id })
+          .in("id", matchingIds);
+      }
+    }
+
     const [{ data: memberRows, error: memErr }, { data: noticeRows }] =
       await Promise.all([
         supabase

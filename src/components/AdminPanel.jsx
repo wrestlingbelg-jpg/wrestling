@@ -853,7 +853,175 @@ export default function AdminPanel({ lang = "nl" }) {
 
           {filteredRequests.length === 0 ? (
             <p style={{ color: "var(--muted)" }}>{t.noRequestsInStatus}</p>
+          ) : tab === "accounts" ? (
+        <div style={{ marginTop: 20 }}>
+          <div style={{ marginBottom: 14 }}>
+            <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
+              {t.accountsTitle || "УПРАВЛЕНИЕ УЧЁТНЫМИ ЗАПИСЯМИ"}
+            </h3>
+            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
+              {t.accountsDesc ||
+                "Редактируйте роли (участник, тренер, админ), привязывайте карточки спортсменов или удаляйте записи аккаунтов."}
+            </p>
+          </div>
+
+          {accounts.length === 0 ? (
+            <p style={{ color: "var(--muted)" }}>
+              {t.noAccountsYet || "Учётных записей пока нет."}
+            </p>
           ) : (
+            <div className="admin-list">
+              {accounts.map((acc) => {
+                const isEditing = editingAccountId === acc.user_id;
+                const linkedMember = members.find((m) => m.id === acc.member_id);
+                const roleLabel =
+                  acc.role === "admin"
+                    ? t.roleAdmin || "Админ"
+                    : acc.role === "coach"
+                    ? t.roleCoach || "Тренер"
+                    : t.roleMember || "Участник";
+
+                return (
+                  <div key={acc.user_id} className="admin-row">
+                    <div style={{ flex: "1 1 320px" }}>
+                      {isEditing ? (
+                        <div
+                          style={{
+                            display: "flex",
+                            gap: 8,
+                            flexWrap: "wrap",
+                            alignItems: "center",
+                          }}
+                        >
+                          <input
+                            type="email"
+                            value={editingAccountForm.email}
+                            onChange={(e) =>
+                              setEditingAccountForm((prev) => ({
+                                ...prev,
+                                email: e.target.value,
+                              }))
+                            }
+                            style={{ width: "auto", minWidth: 220, padding: "8px 10px", fontSize: 13 }}
+                          />
+                          <select
+                            value={editingAccountForm.role}
+                            onChange={(e) =>
+                              setEditingAccountForm((prev) => ({
+                                ...prev,
+                                role: e.target.value,
+                              }))
+                            }
+                            style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
+                          >
+                            <option value="member">{t.roleMember || "Участник"}</option>
+                            <option value="coach">{t.roleCoach || "Тренер"}</option>
+                            <option value="admin">{t.roleAdmin || "Админ"}</option>
+                          </select>
+                          <select
+                            value={editingAccountForm.member_id}
+                            onChange={(e) =>
+                              setEditingAccountForm((prev) => ({
+                                ...prev,
+                                member_id: e.target.value,
+                              }))
+                            }
+                            style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
+                          >
+                            <option value="">
+                              {t.unlinkedMemberOption || "Не привязана"}
+                            </option>
+                            {members.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.full_name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ) : (
+                        <>
+                          <div
+                            style={{
+                              display: "flex",
+                              gap: 10,
+                              alignItems: "center",
+                              flexWrap: "wrap",
+                            }}
+                          >
+                            <strong style={{ fontSize: 15 }}>{acc.email || acc.user_id}</strong>
+                            <span
+                              className={`status-pill ${
+                                acc.role === "admin" || acc.role === "coach"
+                                  ? "status-confirmed"
+                                  : "status-pending"
+                              }`}
+                            >
+                              {roleLabel}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
+                            {t.linkedMemberLabel || "Карточка:"}{" "}
+                            <strong style={{ color: "#e2e8f0" }}>
+                              {linkedMember?.full_name ||
+                                t.unlinkedMemberOption ||
+                                "Не привязана"}
+                            </strong>
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="admin-actions">
+                      {isEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            style={{ padding: "8px 12px", fontSize: 13 }}
+                            disabled={savingAccount}
+                            onClick={() => handleSaveAccount(acc)}
+                          >
+                            {t.saveAccountBtn || "Сохранить"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            style={{ padding: "8px 12px", fontSize: 13 }}
+                            onClick={handleCancelEditAccount}
+                          >
+                            {t.cancelAccountBtn || "Отмена"}
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            style={{ padding: "8px 12px", fontSize: 13 }}
+                            onClick={() => handleStartEditAccount(acc)}
+                          >
+                            <Pencil size={14} />
+                            {t.editAccountBtn || "Редактировать"}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost"
+                            style={{ padding: "8px 12px", fontSize: 13 }}
+                            onClick={() => handleDeleteAccount(acc)}
+                            title={t.deleteAccountTitle || "Удалить учётную запись"}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
             <div className="admin-list">
               {filteredRequests.map((req) => {
                 const groupLabel = t.groups?.[req.group_key] || req.group_key;
@@ -954,7 +1122,7 @@ export default function AdminPanel({ lang = "nl" }) {
             </div>
           )}
         </div>
-      ) : {tab === "cms" ? (
+      ) : tab === "cms" ? (
         <div style={{ marginTop: 20, display: "grid", gap: 24 }}>
           <div>
             <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>

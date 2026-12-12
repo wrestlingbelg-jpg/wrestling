@@ -12,6 +12,7 @@ import {
   Dumbbell,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
+import { applyContentOverrides, fetchHomepageCmsData } from "./lib/siteCms";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 
@@ -31,7 +32,23 @@ export default function App() {
     notes: "",
   });
 
-  const t = TRANSLATIONS[lang] || TRANSLATIONS.nl;
+  const [cmsPosts, setCmsPosts] = useState([]);
+  const [cmsOverrides, setCmsOverrides] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    fetchHomepageCmsData(false).then(({ posts, overrides }) => {
+      if (!active) return;
+      setCmsPosts(posts);
+      setCmsOverrides(overrides);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const baseLangPack = TRANSLATIONS[lang] || TRANSLATIONS.nl;
+  const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
 
   useEffect(() => {
     document.documentElement.lang = t.htmlLang;
@@ -339,6 +356,74 @@ export default function App() {
             ))}
           </div>
         </section>
+
+        {cmsPosts.length > 0 && (
+          <section id="nieuws" className="section">
+            <div className="section-head">
+              <div>
+                <div className="section-kicker">
+                  {t.newsSection?.kicker || "Новости клуба и турниры"}
+                </div>
+                <h2 className="font-display">
+                  {t.newsSection?.title || "НОВОСТИ, ТУРНИРЫ И ЧЕМПИОНЫ"}
+                </h2>
+              </div>
+              <p className="section-desc">
+                {t.newsSection?.desc ||
+                  "Свежие посты, итоги соревнований и объявления о чемпионах."}
+              </p>
+            </div>
+
+            <div className="schedule-grid">
+              {cmsPosts.map((post, idx) => (
+                <motion.article
+                  key={post.id}
+                  className="schedule-card"
+                  style={{ padding: 0, overflow: "hidden" }}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.35, delay: idx * 0.06 }}
+                >
+                  <div>
+                    {post.image_url && (
+                      <img
+                        src={post.image_url}
+                        alt={post.title}
+                        style={{
+                          width: "100%",
+                          height: 210,
+                          objectFit: "cover",
+                          display: "block",
+                          borderBottom: "1px solid var(--border)",
+                        }}
+                      />
+                    )}
+                    <div style={{ padding: 20 }}>
+                      <div className="card-top">
+                        <span className="group-badge">
+                          {post.category || "News"}
+                        </span>
+                        {post.badge_text && (
+                          <span className="time-badge">{post.badge_text}</span>
+                        )}
+                      </div>
+                      <h3
+                        className="font-display"
+                        style={{ fontSize: 24, margin: "10px 0 8px" }}
+                      >
+                        {post.title}
+                      </h3>
+                      <p className="desc-text" style={{ margin: 0 }}>
+                        {post.description}
+                      </p>
+                    </div>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section id="club" className="section">
           <div className="section-head">

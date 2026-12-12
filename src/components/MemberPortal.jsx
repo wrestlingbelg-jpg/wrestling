@@ -43,6 +43,7 @@ export default function MemberPortal({ lang = "nl" }) {
   const [authNotice, setAuthNotice] = useState("");
 
   const [viewMode, setViewMode] = useState("auto");
+  const [dbRole, setDbRole] = useState("");
   const [profiles, setProfiles] = useState([]);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [notices, setNotices] = useState([]);
@@ -79,7 +80,24 @@ export default function MemberPortal({ lang = "nl" }) {
     return () => listener.subscription.unsubscribe();
   }, []);
 
-  const userIsAdmin = isAdminUser(session?.user);
+  useEffect(() => {
+    if (!supabase || !session?.user) {
+      setDbRole("");
+      return;
+    }
+    supabase
+      .from("account_profiles")
+      .select("role")
+      .eq("user_id", session.user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        setDbRole(data?.role || "");
+      });
+  }, [session?.user]);
+
+  const userIsAdmin =
+    isAdminUser(session?.user) ||
+    ["admin", "coach"].includes(String(dbRole).toLowerCase());
   const effectiveView =
     viewMode === "auto" ? (userIsAdmin ? "admin" : "member") : viewMode;
   const showAdminView = effectiveView === "admin";

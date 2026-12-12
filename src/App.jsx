@@ -20,6 +20,7 @@ const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 export default function App() {
   const [lang, setLang] = useState("nl");
   const [filter, setFilter] = useState("all");
+  const [accountOpen, setAccountOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -117,7 +118,13 @@ export default function App() {
               <a href="#rooster">{t.nav.schedule}</a>
               <a href="#club">{t.nav.club}</a>
               <a href="#locatie">{t.nav.location}</a>
-              <a href="#login">{t.loginSection.navLabel}</a>
+              <button
+                type="button"
+                className="nav-account-btn"
+                onClick={() => setAccountOpen(true)}
+              >
+                {t.loginSection.navLabel}
+              </button>
             </nav>
 
             <div
@@ -534,18 +541,43 @@ export default function App() {
           </div>
         </section>
 
-        <section id="login" className="section">
-          <div className="section-head">
-            <div>
-              <div className="section-kicker">{t.loginSection.kicker}</div>
-              <h2 className="font-display">{t.loginSection.title}</h2>
-            </div>
-            <p className="section-desc">{t.loginSection.desc}</p>
-          </div>
-
-          <MemberPortal lang={lang} />
-        </section>
       </main>
+
+      {accountOpen && (
+        <div
+          className="account-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.loginSection.title}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAccountOpen(false);
+          }}
+        >
+          <div className="account-modal-window">
+            <div className="account-modal-header">
+              <div>
+                <div className="section-kicker" style={{ marginBottom: 4 }}>
+                  {t.loginSection.kicker}
+                </div>
+                <h2 className="font-display" style={{ margin: 0, fontSize: 30 }}>
+                  {t.loginSection.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setAccountOpen(false)}
+              >
+                ✕ {t.adminPanel?.cancelNotesBtn || "Закрыть"}
+              </button>
+            </div>
+
+            <div className="account-modal-body">
+              <MemberPortal lang={lang} />
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="container footer">
         <div>
@@ -553,12 +585,13 @@ export default function App() {
           {t.footer.clubText}
         </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          <a
-            href="#login"
-            style={{ color: "var(--muted)", textDecoration: "none" }}
+          <button
+            type="button"
+            className="footer-account-btn"
+            onClick={() => setAccountOpen(true)}
           >
             {t.loginSection.navLabel}
-          </a>
+          </button>
           <a
             href="https://www.instagram.com/wrestling_gym/"
             target="_blank"

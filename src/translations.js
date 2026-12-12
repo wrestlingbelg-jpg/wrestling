@@ -520,7 +520,7 @@ export const TRANSLATIONS = {
       memberBadge: "Member Profile",
       selectAthleteLabel: "Profile:",
       noProfileTitle: "NO PROFILE LINKED YET",
-      noProfileDesc: "You are signed in, but no member profile is linked to this account yet. If the coach already added your email to the member contact, click Refresh or ask the coach to link your account."
+      noProfileDesc: "You are signed in, but no member profile is linked to this account yet. If the coach already added your email to the member contact, click Refresh or ask the coach to link your account.",
       groupLabel: "Group",
       statusLabel: "Status",
       activeStatus: "Active",

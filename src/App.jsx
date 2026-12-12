@@ -537,16 +537,13 @@ export default function App() {
         <section id="admin" className="section">
           <div className="section-head">
             <div>
-              <div className="section-kicker">Управление клубом</div>
-              <h2 className="font-display">ПАНЕЛЬ ТРЕНЕРА И АДМИНА</h2>
+              <div className="section-kicker">{t.adminSection.kicker}</div>
+              <h2 className="font-display">{t.adminSection.title}</h2>
             </div>
-            <p className="section-desc">
-              Вход для тренера и администраторов: подтверждение заявок на
-              пробные тренировки и ведение списка учеников.
-            </p>
+            <p className="section-desc">{t.adminSection.desc}</p>
           </div>
 
-          <AdminPanel />
+          <AdminPanel lang={lang} />
         </section>
       </main>
 

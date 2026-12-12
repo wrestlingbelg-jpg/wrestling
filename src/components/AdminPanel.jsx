@@ -11,23 +11,36 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { TRANSLATIONS } from "../translations";
 
-const GROUP_OPTIONS = [
-  { key: "Beginners", label: "Beginners (Новички)" },
-  { key: "Kinderen", label: "Kinderen (Дети)" },
-  { key: "Volwassenen", label: "Volwassenen (Взрослые)" },
-];
+const GROUP_KEYS = ["Beginners", "Kinderen", "Volwassenen"];
 
-function buildWhatsAppLink(contact, name, groupKey) {
+function interpolate(template, vars = {}) {
+  return Object.entries(vars).reduce(
+    (acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)),
+    template || ""
+  );
+}
+
+function buildWhatsAppLink(contact, name, groupLabel, template) {
   const digits = (contact || "").replace(/[^\d]/g, "");
   if (!digits) return null;
+  const rawMessage =
+    template ||
+    "Hallo {name}! Je aanvraag voor een proefles bij Wrestling Gym ({group}) is bevestigd.";
   const text = encodeURIComponent(
-    `Hallo ${name}! Je aanvraag voor een proefles bij Wrestling Gym (${groupKey}) is bevestigd.`
+    interpolate(rawMessage, { name, group: groupLabel })
   );
   return `https://wa.me/${digits}?text=${text}`;
 }
 
-export default function AdminPanel() {
+export default function AdminPanel({ lang = "nl" }) {
+  const t = TRANSLATIONS[lang]?.adminPanel || TRANSLATIONS.nl.adminPanel;
+  const groupOptions = GROUP_KEYS.map((key) => ({
+    key,
+    label: t.groups?.[key] || key,
+  }));
+
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [email, setEmail] = useState("");
@@ -86,15 +99,13 @@ export default function AdminPanel() {
       ]);
 
     if (reqError || memError) {
-      setNotice(
-        "Ошибка загрузки данных из Supabase. Проверьте таблицы и политики RLS."
-      );
+      setNotice(t.loadError);
     } else {
       setRequests(reqData || []);
       setMembers(memData || []);
     }
     setDataLoading(false);
-  }, [session]);
+  }, [session, t.loadError]);
 
   useEffect(() => {
     if (session) {
@@ -113,7 +124,7 @@ export default function AdminPanel() {
     });
 
     if (error) {
-      setLoginError("Неверный email или пароль.");
+      setLoginError(t.loginError);
     }
   };
 
@@ -134,7 +145,7 @@ export default function AdminPanel() {
       .eq("id", req.id);
 
     if (updateErr) {
-      setNotice("Не удалось подтвердить заявку.");
+      setNotice(t.confirmError);
       return;
     }
 
@@ -143,20 +154,16 @@ export default function AdminPanel() {
         full_name: req.name,
         group_key: req.group_key,
         contact: req.contact,
-        coach_notes: req.notes || "Добавлен после пробной тренировки",
+        coach_notes: req.notes || t.defaultCoachNote,
         active: true,
         request_id: req.id,
       },
     ]);
 
     if (memberErr) {
-      setNotice(
-        "Заявка подтверждена, но при добавлении в ученики возникла ошибка."
-      );
+      setNotice(t.memberAddError);
     } else {
-      setNotice(
-        `Заявка для «${req.name}» подтверждена, спортсмен добавлен в список учеников.`
-      );
+      setNotice(interpolate(t.confirmSuccess, { name: req.name }));
     }
 
     await loadData();
@@ -200,7 +207,7 @@ export default function AdminPanel() {
         contact: "",
         coach_notes: "",
       });
-      setNotice("Новый спортсмен добавлен в базу клуба.");
+      setNotice(t.memberAddedNotice);
       await loadData();
     }
   };
@@ -233,48 +240,50 @@ export default function AdminPanel() {
     return (
       <div className="admin-card">
         <h3 className="font-display" style={{ fontSize: 26, marginTop: 0 }}>
-          SUPABASE НЕ НАСТРОЕН
+          {t.notConfiguredTitle}
         </h3>
         <p style={{ color: "var(--muted)", margin: 0 }}>
-          Добавьте <code>VITE_SUPABASE_URL</code> и{" "}
-          <code>VITE_SUPABASE_ANON_KEY</code> в Environment Variables на Vercel,
-          затем сделайте Redeploy.
+          {t.notConfiguredDescBefore}
+          <code>VITE_SUPABASE_URL</code>
+          {t.notConfiguredDescMiddle}
+          <code>VITE_SUPABASE_ANON_KEY</code>
+          {t.notConfiguredDescAfter}
         </p>
       </div>
     );
   }
 
   if (authLoading) {
-    return <div className="admin-card">Проверка сессии тренера...</div>;
+    return <div className="admin-card">{t.checkingSession}</div>;
   }
 
   if (!session) {
     return (
       <div className="admin-card" style={{ maxWidth: 460 }}>
         <h3 className="font-display" style={{ fontSize: 28, margin: "0 0 8px" }}>
-          ВХОД ДЛЯ ТРЕНЕРА И АДМИНА
+          {t.loginTitle}
         </h3>
         <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 18px" }}>
-          Используйте учётную запись, созданную в Supabase Authentication.
+          {t.loginDesc}
         </p>
 
         <form onSubmit={handleLogin} className="form-grid">
           <label>
-            Email
+            {t.emailLabel}
             <input
               type="email"
               required
-              placeholder="coach@wrestling-gym.be"
+              placeholder={t.emailPlaceholder}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
           <label>
-            Пароль
+            {t.passwordLabel}
             <input
               type="password"
               required
-              placeholder="••••••••"
+              placeholder={t.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -285,7 +294,7 @@ export default function AdminPanel() {
             </div>
           )}
           <button type="submit" className="btn btn-primary">
-            Войти в панель управления
+            {t.loginBtn}
           </button>
         </form>
       </div>
@@ -304,7 +313,7 @@ export default function AdminPanel() {
       <div className="admin-topbar">
         <div>
           <div style={{ fontSize: 12, color: "#94a3b8" }}>
-            Вы вошли как:{" "}
+            {t.loggedInAs}{" "}
             <strong style={{ color: "#fff" }}>{session.user.email}</strong>
           </div>
           <div
@@ -319,7 +328,7 @@ export default function AdminPanel() {
                 size={15}
                 style={{ marginRight: 6, verticalAlign: "-2px" }}
               />
-              Заявки ({pendingCount} новых)
+              {interpolate(t.requestsTab, { count: pendingCount })}
             </button>
             <button
               type="button"
@@ -330,7 +339,7 @@ export default function AdminPanel() {
                 size={15}
                 style={{ marginRight: 6, verticalAlign: "-2px" }}
               />
-              Ученики ({members.length})
+              {interpolate(t.membersTab, { count: members.length })}
             </button>
           </div>
         </div>
@@ -343,11 +352,11 @@ export default function AdminPanel() {
             disabled={dataLoading}
           >
             <RefreshCw size={16} />
-            Обновить
+            {t.refreshBtn}
           </button>
           <button type="button" className="btn btn-ghost" onClick={handleLogout}>
             <LogOut size={16} />
-            Выйти
+            {t.logoutBtn}
           </button>
         </div>
       </div>
@@ -362,10 +371,10 @@ export default function AdminPanel() {
         <div style={{ marginTop: 20 }}>
           <div className="filter-bar">
             {[
-              { id: "pending", label: "Новые" },
-              { id: "confirmed", label: "Подтверждённые" },
-              { id: "rejected", label: "Отклонённые" },
-              { id: "all", label: "Все" },
+              { id: "pending", label: t.statusFilters.pending },
+              { id: "confirmed", label: t.statusFilters.confirmed },
+              { id: "rejected", label: t.statusFilters.rejected },
+              { id: "all", label: t.statusFilters.all },
             ].map((f) => (
               <button
                 key={f.id}
@@ -379,16 +388,18 @@ export default function AdminPanel() {
           </div>
 
           {filteredRequests.length === 0 ? (
-            <p style={{ color: "var(--muted)" }}>
-              Заявок в выбранном статусе пока нет.
-            </p>
+            <p style={{ color: "var(--muted)" }}>{t.noRequestsInStatus}</p>
           ) : (
             <div className="admin-list">
               {filteredRequests.map((req) => {
+                const groupLabel = t.groups?.[req.group_key] || req.group_key;
+                const statusLabel =
+                  t.statusFilters?.[req.status] || req.status;
                 const waUrl = buildWhatsAppLink(
                   req.contact,
                   req.name,
-                  req.group_key
+                  groupLabel,
+                  t.whatsappMessage
                 );
                 return (
                   <div key={req.id} className="admin-row">
@@ -402,16 +413,18 @@ export default function AdminPanel() {
                         }}
                       >
                         <strong style={{ fontSize: 16 }}>{req.name}</strong>
-                        <span className="time-badge">{req.group_key}</span>
+                        <span className="time-badge">{groupLabel}</span>
                         <span className={`status-pill status-${req.status}`}>
-                          {req.status}
+                          {statusLabel}
                         </span>
                       </div>
                       <div
                         style={{ fontSize: 13, color: "#cbd5e1", marginTop: 6 }}
                       >
-                        Контакт: <strong>{req.contact}</strong>
-                        {req.lang ? ` • Язык: ${req.lang.toUpperCase()}` : ""}
+                        {t.contactLabel} <strong>{req.contact}</strong>
+                        {req.lang
+                          ? ` • ${t.langLabel} ${req.lang.toUpperCase()}`
+                          : ""}
                       </div>
                       {req.notes && (
                         <div
@@ -421,7 +434,7 @@ export default function AdminPanel() {
                             marginTop: 4,
                           }}
                         >
-                          Заметка: {req.notes}
+                          {t.noteLabel} {req.notes}
                         </div>
                       )}
                     </div>
@@ -435,7 +448,7 @@ export default function AdminPanel() {
                           onClick={() => handleConfirmRequest(req)}
                         >
                           <CheckCircle2 size={16} />
-                          Подтвердить
+                          {t.confirmBtn}
                         </button>
                       )}
                       {req.status === "pending" && (
@@ -446,7 +459,7 @@ export default function AdminPanel() {
                           onClick={() => handleRejectRequest(req.id)}
                         >
                           <XCircle size={16} />
-                          Отклонить
+                          {t.rejectBtn}
                         </button>
                       )}
                       {waUrl && (
@@ -458,7 +471,7 @@ export default function AdminPanel() {
                           style={{ padding: "8px 14px", fontSize: 13 }}
                         >
                           <MessageCircle size={16} />
-                          WhatsApp
+                          {t.whatsappBtn}
                         </a>
                       )}
                       <button
@@ -466,7 +479,7 @@ export default function AdminPanel() {
                         className="btn btn-ghost"
                         style={{ padding: "8px 12px", fontSize: 13 }}
                         onClick={() => handleDeleteRequest(req.id)}
-                        title="Удалить заявку"
+                        title={t.deleteRequestTitle}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -483,7 +496,7 @@ export default function AdminPanel() {
             <input
               type="text"
               required
-              placeholder="Имя спортсмена"
+              placeholder={t.newMemberNamePlaceholder}
               value={newMember.full_name}
               onChange={(e) =>
                 setNewMember((p) => ({ ...p, full_name: e.target.value }))
@@ -495,7 +508,7 @@ export default function AdminPanel() {
                 setNewMember((p) => ({ ...p, group_key: e.target.value }))
               }
             >
-              {GROUP_OPTIONS.map((g) => (
+              {groupOptions.map((g) => (
                 <option key={g.key} value={g.key}>
                   {g.label}
                 </option>
@@ -504,7 +517,7 @@ export default function AdminPanel() {
             <input
               type="text"
               required
-              placeholder="Телефон / WhatsApp / Email"
+              placeholder={t.newMemberContactPlaceholder}
               value={newMember.contact}
               onChange={(e) =>
                 setNewMember((p) => ({ ...p, contact: e.target.value }))
@@ -512,7 +525,7 @@ export default function AdminPanel() {
             />
             <input
               type="text"
-              placeholder="Заметка тренера"
+              placeholder={t.newMemberNotesPlaceholder}
               value={newMember.coach_notes}
               onChange={(e) =>
                 setNewMember((p) => ({ ...p, coach_notes: e.target.value }))
@@ -524,7 +537,7 @@ export default function AdminPanel() {
               style={{ padding: "10px 14px" }}
             >
               <UserPlus size={16} />
-              Добавить
+              {t.addMemberBtn}
             </button>
           </form>
 
@@ -546,7 +559,7 @@ export default function AdminPanel() {
                         m.active ? "status-confirmed" : "status-rejected"
                       }`}
                     >
-                      {m.active ? "Активен" : "Пауза"}
+                      {m.active ? t.activeStatus : t.pausedStatus}
                     </span>
                   </div>
                   <div
@@ -575,7 +588,7 @@ export default function AdminPanel() {
                     }
                     style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
                   >
-                    {GROUP_OPTIONS.map((g) => (
+                    {groupOptions.map((g) => (
                       <option key={g.key} value={g.key}>
                         {g.label}
                       </option>
@@ -588,7 +601,7 @@ export default function AdminPanel() {
                     style={{ padding: "8px 12px", fontSize: 13 }}
                     onClick={() => handleToggleMemberActive(m)}
                   >
-                    {m.active ? "На паузу" : "Активировать"}
+                    {m.active ? t.pauseBtn : t.activateBtn}
                   </button>
 
                   <button
@@ -596,7 +609,7 @@ export default function AdminPanel() {
                     className="btn btn-ghost"
                     style={{ padding: "8px 12px", fontSize: 13 }}
                     onClick={() => handleDeleteMember(m.id)}
-                    title="Удалить ученика"
+                    title={t.deleteMemberTitle}
                   >
                     <Trash2 size={16} />
                   </button>

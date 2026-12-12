@@ -108,7 +108,14 @@ export default function AdminPanel({ lang = "nl" }) {
     ]);
 
     if (reqError || memError || absError) {
-      setNotice(t.loadError);
+      const details = [
+        reqError && `trial_requests: ${reqError.message}`,
+        memError && `members: ${memError.message}`,
+        absError && `attendance_notices: ${absError.message}`,
+      ]
+        .filter(Boolean)
+        .join(" | ");
+      setNotice(details ? `${t.loadError} (${details})` : t.loadError);
     } else {
       setRequests(reqData || []);
       setMembers(memData || []);

@@ -14,6 +14,7 @@ import {
 import { TRANSLATIONS } from "./translations";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import AdminPanel from "./components/AdminPanel";
+import MemberPortal from "./components/MemberPortal";
 
 const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 
@@ -117,6 +118,7 @@ export default function App() {
               <a href="#rooster">{t.nav.schedule}</a>
               <a href="#club">{t.nav.club}</a>
               <a href="#locatie">{t.nav.location}</a>
+              <a href="#member">{t.memberSection.kicker}</a>
               <a href="#admin">Coach / Admin</a>
             </nav>
 
@@ -532,6 +534,18 @@ export default function App() {
               )}
             </div>
           </div>
+        </section>
+
+        <section id="member" className="section">
+          <div className="section-head">
+            <div>
+              <div className="section-kicker">{t.memberSection.kicker}</div>
+              <h2 className="font-display">{t.memberSection.title}</h2>
+            </div>
+            <p className="section-desc">{t.memberSection.desc}</p>
+          </div>
+
+          <MemberPortal lang={lang} />
         </section>
 
         <section id="admin" className="section">

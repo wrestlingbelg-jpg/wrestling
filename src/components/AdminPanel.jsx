@@ -15,6 +15,8 @@ import {
   Shield,
   Newspaper,
   Upload,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
@@ -51,6 +53,7 @@ export default function AdminPanel({ lang = "nl" }) {
   const [authLoading, setAuthLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
 
   const [tab, setTab] = useState("requests");
@@ -707,13 +710,37 @@ export default function AdminPanel({ lang = "nl" }) {
           </label>
           <label>
             {t.passwordLabel}
-            <input
-              type="password"
-              required
-              placeholder={t.passwordPlaceholder}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={t.passwordPlaceholder}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ paddingRight: 44 }}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((prev) => !prev)}
+                style={{
+                  position: "absolute",
+                  right: 10,
+                  background: "none",
+                  border: "none",
+                  color: "var(--muted)",
+                  cursor: "pointer",
+                  padding: 4,
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </label>
           {loginError && (
             <div style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>

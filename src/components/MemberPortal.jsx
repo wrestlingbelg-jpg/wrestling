@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   Phone,
   Shield,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
@@ -39,6 +41,7 @@ export default function MemberPortal({ lang = "nl" }) {
   const [authMode, setAuthMode] = useState("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
 
@@ -196,7 +199,7 @@ export default function MemberPortal({ lang = "nl" }) {
         password,
       });
       if (error) {
-        setAuthError(t.loginError);
+        setAuthError(error.message && error.message !== "Invalid login credentials" ? `${t.loginError} (${error.message})` : t.loginError);
       }
     } else {
       const { error } = await supabase.auth.signUp({
@@ -322,6 +325,9 @@ export default function MemberPortal({ lang = "nl" }) {
             <input
               type="email"
               required
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder={t.emailPlaceholder}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -329,14 +335,38 @@ export default function MemberPortal({ lang = "nl" }) {
           </label>
           <label>
             {t.passwordLabel}
-            <input
-              type="password"
-              required
-              minLength={6}
-              placeholder={t.passwordPlaceholder}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder={t.passwordPlaceholder}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                style={{ paddingRight: 44 }}
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() => setShowPassword((prev) => !prev)}
+                style={{
+                  position: "absolute",
+                  right: 10,
+                  background: "none",
+                  border: "none",
+                  color: "var(--muted)",
+                  cursor: "pointer",
+                  padding: 4,
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </label>
           {authError && (
             <div style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>

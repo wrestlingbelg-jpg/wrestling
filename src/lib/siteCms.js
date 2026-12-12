@@ -1,0 +1,99 @@
+import { supabase, isSupabaseConfigured } from "./supabase";
+
+export function applyContentOverrides(baseTranslations, overrides = [], currentLang = "nl") {
+  if (!baseTranslations || !Array.isArray(overrides) || overrides.length === 0) {
+    return baseTranslations;
+  }
+
+  const next = {
+    ...baseTranslations,
+    hero: { ...baseTranslations.hero },
+    panel: { ...baseTranslations.panel },
+    scheduleSection: {
+      ...baseTranslations.scheduleSection,
+      items: [...(baseTranslations.scheduleSection?.items || [])],
+    },
+    clubSection: {
+      ...baseTranslations.clubSection,
+      features: [...(baseTranslations.clubSection?.features || [])],
+    },
+  };
+
+  const applicable = overrides.filter(
+    (row) => row.lang === "all" || row.lang === currentLang
+  );
+  // Apply "all" first, then specific language on top
+  applicable.sort((a, b) => (a.lang === "all" ? -1 : 1) - (b.lang === "all" ? -1 : 1));
+
+  for (const row of applicable) {
+    const val = row.value_json;
+    if (!val || typeof val !== "object") continue;
+
+    if (row.content_key === "group_enrollment") {
+      if (typeof val.liveTag === "string") next.panel.liveTag = val.liveTag;
+      if (typeof val.header === "string") next.panel.header = val.header;
+      if (typeof val.title === "string") next.panel.title = val.title;
+      if (typeof val.subtitle === "string") next.panel.subtitle = val.subtitle;
+      if (typeof val.cta === "string") next.nav = { ...next.nav, cta: val.cta };
+      if (Array.isArray(val.chips)) next.panel.chips = val.chips;
+    } else if (row.content_key === "schedule") {
+      if (typeof val.title === "string") next.scheduleSection.title = val.title;
+      if (typeof val.desc === "string") next.scheduleSection.desc = val.desc;
+      if (Array.isArray(val.items) && val.items.length > 0) {
+        next.scheduleSection.items = val.items.map((item, idx) => ({
+          ...(next.scheduleSection.items[idx] || {
+            id: `group-${idx}`,
+            groupKey: "Beginners",
+            category: "beginners",
+          }),
+          ...item,
+        }));
+      }
+      if (typeof val.row1Title === "string") next.panel.row1Title = val.row1Title;
+      if (typeof val.row1Sub === "string") next.panel.row1Sub = val.row1Sub;
+      if (typeof val.row2Title === "string") next.panel.row2Title = val.row2Title;
+      if (typeof val.row2Sub === "string") next.panel.row2Sub = val.row2Sub;
+    } else if (row.content_key === "hero") {
+      if (typeof val.titleLine1 === "string") next.hero.titleLine1 = val.titleLine1;
+      if (typeof val.titleLine2 === "string") next.hero.titleLine2 = val.titleLine2;
+      if (typeof val.subtitle === "string") next.hero.subtitle = val.subtitle;
+      if (typeof val.locationBadge === "string") next.hero.locationBadge = val.locationBadge;
+    } else if (row.content_key === "club") {
+      if (typeof val.title === "string") next.clubSection.title = val.title;
+      if (typeof val.desc === "string") next.clubSection.desc = val.desc;
+      if (Array.isArray(val.features) && val.features.length > 0) {
+        next.clubSection.features = val.features.map((feat, idx) => ({
+          ...(next.clubSection.features[idx] || {}),
+          ...feat,
+        }));
+      }
+    }
+  }
+
+  return next;
+}
+
+export async function fetchHomepageCmsData(includeUnpublished = false) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { posts: [], overrides: [] };
+  }
+
+  let postsQuery = supabase
+    .from("site_posts")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (!includeUnpublished) {
+    postsQuery = postsQuery.eq("published", true);
+  }
+
+  const [{ data: postsData }, { data: overridesData }] = await Promise.all([
+    postsQuery,
+    supabase.from("site_content_overrides").select("*"),
+  ]);
+
+  return {
+    posts: postsData || [],
+    overrides: overridesData || [],
+  };
+}

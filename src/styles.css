@@ -860,23 +860,23 @@ textarea:focus {
 
 @media (max-width: 640px) {
   .nav-inner {
-    padding: 10px 14px;
-    gap: 8px;
+    padding: 12px 16px;
+    gap: 10px;
   }
 
   .brand {
-    gap: 8px;
+    gap: 10px;
   }
 
   .brand-mark {
-    width: 32px;
-    height: 32px;
-    font-size: 16px;
-    border-radius: 8px;
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+    border-radius: 9px;
   }
 
   .brand-title {
-    font-size: 17px;
+    font-size: 20px;
   }
 
   .brand-sub {
@@ -884,141 +884,215 @@ textarea:focus {
   }
 
   .nav-right {
-    gap: 6px;
+    gap: 8px;
     flex-wrap: nowrap;
   }
 
   .nav-actions {
-    gap: 6px;
+    gap: 7px;
   }
 
   .nav-account-btn {
-    padding: 6px 10px;
-    font-size: 12px;
-    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    border-radius: 9px;
   }
 
   .lang-switcher {
-    padding: 2px;
+    padding: 3px;
     gap: 2px;
   }
 
   .lang-btn {
-    padding: 5px 6px;
-    font-size: 11px;
+    padding: 6px 7px;
+    font-size: 12px;
   }
 
   .nav-cta {
-    padding: 7px 10px !important;
-    font-size: 12px !important;
-    border-radius: 8px;
+    padding: 8px 12px !important;
+    font-size: 13px !important;
+    border-radius: 9px;
   }
 
   .container {
-    padding: 0 14px;
+    padding: 0 16px;
   }
 
   .hero {
-    padding: 28px 0 24px;
-    gap: 20px;
+    padding: 36px 0 30px;
+    gap: 24px;
   }
 
   .pill {
-    font-size: 11px;
-    padding: 5px 10px;
-    margin-bottom: 12px;
+    font-size: 12px;
+    padding: 6px 12px;
+    margin-bottom: 14px;
   }
 
   .hero h1 {
-    font-size: clamp(38px, 11vw, 52px);
-    margin-bottom: 12px;
+    font-size: clamp(44px, 12vw, 60px);
+    margin-bottom: 14px;
   }
 
   .hero p {
-    font-size: 15px;
-    margin-bottom: 18px;
+    font-size: 16.5px;
+    line-height: 1.55;
+    margin-bottom: 22px;
   }
 
   .hero-buttons {
-    gap: 10px;
-    margin-bottom: 20px;
+    gap: 12px;
+    margin-bottom: 24px;
   }
 
   .hero-buttons .btn {
     width: 100%;
-    padding: 11px 16px;
-    font-size: 14px;
+    padding: 13px 18px;
+    font-size: 15px;
   }
 
   .stats-row {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
+    gap: 10px;
   }
 
   .stat-card {
-    padding: 10px 10px;
-    border-radius: 12px;
+    padding: 12px 12px;
+    border-radius: 13px;
   }
 
   .stat-value {
-    font-size: 20px;
+    font-size: 25px;
   }
 
   .stat-label {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .hero-panel,
   .info-panel,
   .form-panel,
   .admin-card {
-    padding: 16px;
-    border-radius: 16px;
+    padding: 20px;
+    border-radius: 18px;
+  }
+
+  .mat-title {
+    font-size: 25px;
+  }
+
+  .mat-sub {
+    font-size: 14px;
+  }
+
+  .mini-chip {
+    font-size: 13px;
+    padding: 6px 11px;
   }
 
   .section {
-    padding: 34px 0;
+    padding: 42px 0;
   }
 
   .section-head {
-    gap: 8px;
-    margin-bottom: 16px;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .section-kicker {
+    font-size: 12px;
   }
 
   .section h2 {
-    font-size: clamp(28px, 8vw, 38px);
+    font-size: clamp(32px, 9vw, 44px);
+  }
+
+  .section-desc {
+    font-size: 15px;
+  }
+
+  .filter-btn {
+    padding: 9px 15px;
+    font-size: 13.5px;
   }
 
   .schedule-card,
   .feature-card {
-    padding: 16px;
-    border-radius: 14px;
+    padding: 20px;
+    border-radius: 16px;
+  }
+
+  .group-badge {
+    font-size: 24px;
+  }
+
+  .time-badge {
+    font-size: 12.5px;
+    padding: 5px 10px;
+  }
+
+  .days-text {
+    font-size: 14.5px;
+  }
+
+  .desc-text,
+  .feature-text {
+    font-size: 14.5px;
+  }
+
+  .feature-title {
+    font-size: 18px;
+  }
+
+  .info-row strong {
+    font-size: 15px;
+  }
+
+  .info-row span,
+  .info-row a {
+    font-size: 14px;
+  }
+
+  label {
+    font-size: 14px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    padding: 12px 14px;
+  }
+
+  .btn {
+    font-size: 15px;
+    padding: 12px 18px;
   }
 
   .account-modal-backdrop {
-    padding: 8px;
+    padding: 10px;
     align-items: flex-start;
   }
 
   .account-modal-window {
-    padding: 14px;
-    border-radius: 16px;
-    max-height: calc(100vh - 16px);
+    padding: 18px;
+    border-radius: 18px;
+    max-height: calc(100vh - 20px);
   }
 
   .account-modal-header {
     gap: 10px;
-    padding-bottom: 12px;
-    margin-bottom: 14px;
+    padding-bottom: 14px;
+    margin-bottom: 16px;
   }
 
   .account-modal-header h2 {
-    font-size: 22px !important;
+    font-size: 26px !important;
   }
 
   .admin-row {
-    padding: 12px;
-    gap: 10px;
+    padding: 14px;
+    gap: 12px;
   }
 
   .admin-actions {
@@ -1031,7 +1105,8 @@ textarea:focus {
   }
 
   .footer {
-    padding: 20px 0 28px;
-    gap: 10px;
+    padding: 24px 0 34px;
+    font-size: 14px;
+    gap: 12px;
   }
 }

@@ -9,6 +9,7 @@ import {
   LogOut,
   MessageCircle,
   RefreshCw,
+  BellOff,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
@@ -51,6 +52,7 @@ export default function AdminPanel({ lang = "nl" }) {
   const [statusFilter, setStatusFilter] = useState("pending");
   const [requests, setRequests] = useState([]);
   const [members, setMembers] = useState([]);
+  const [absences, setAbsences] = useState([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -86,23 +88,31 @@ export default function AdminPanel({ lang = "nl" }) {
     setDataLoading(true);
     setNotice("");
 
-    const [{ data: reqData, error: reqError }, { data: memData, error: memError }] =
-      await Promise.all([
-        supabase
-          .from("trial_requests")
-          .select("*")
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("members")
-          .select("*")
-          .order("created_at", { ascending: false }),
-      ]);
+    const [
+      { data: reqData, error: reqError },
+      { data: memData, error: memError },
+      { data: absData, error: absError },
+    ] = await Promise.all([
+      supabase
+        .from("trial_requests")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("members")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("attendance_notices")
+        .select("*")
+        .order("notice_date", { ascending: false }),
+    ]);
 
-    if (reqError || memError) {
+    if (reqError || memError || absError) {
       setNotice(t.loadError);
     } else {
       setRequests(reqData || []);
       setMembers(memData || []);
+      setAbsences(absData || []);
     }
     setDataLoading(false);
   }, [session, t.loadError]);
@@ -133,6 +143,7 @@ export default function AdminPanel({ lang = "nl" }) {
     await supabase.auth.signOut();
     setRequests([]);
     setMembers([]);
+    setAbsences([]);
   };
 
   const handleConfirmRequest = async (req) => {
@@ -227,6 +238,12 @@ export default function AdminPanel({ lang = "nl" }) {
       .from("members")
       .update({ active: !member.active })
       .eq("id", member.id);
+    await loadData();
+  };
+
+  const handleDeleteAbsence = async (absenceId) => {
+    if (!supabase) return;
+    await supabase.from("attendance_notices").delete().eq("id", absenceId);
     await loadData();
   };
 
@@ -340,6 +357,19 @@ export default function AdminPanel({ lang = "nl" }) {
                 style={{ marginRight: 6, verticalAlign: "-2px" }}
               />
               {interpolate(t.membersTab, { count: members.length })}
+            </button>
+            <button
+              type="button"
+              className={`filter-btn ${tab === "absences" ? "active" : ""}`}
+              onClick={() => setTab("absences")}
+            >
+              <BellOff
+                size={15}
+                style={{ marginRight: 6, verticalAlign: "-2px" }}
+              />
+              {interpolate(t.absencesTab || "Пропуски ({count})", {
+                count: absences.length,
+              })}
             </button>
           </div>
         </div>
@@ -480,6 +510,76 @@ export default function AdminPanel({ lang = "nl" }) {
                         style={{ padding: "8px 12px", fontSize: 13 }}
                         onClick={() => handleDeleteRequest(req.id)}
                         title={t.deleteRequestTitle}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : tab === "absences" ? (
+        <div style={{ marginTop: 20 }}>
+          {absences.length === 0 ? (
+            <p style={{ color: "var(--muted)" }}>
+              {t.noAbsencesYet || "Уведомлений о пропусках пока нет."}
+            </p>
+          ) : (
+            <div className="admin-list">
+              {absences.map((a) => {
+                const matchedMember = members.find((m) => m.id === a.member_id);
+                const memberName =
+                  matchedMember?.full_name || t.unknownMember || "Участник";
+                const memberGroup = matchedMember?.group_key
+                  ? t.groups?.[matchedMember.group_key] || matchedMember.group_key
+                  : null;
+                const reasonText =
+                  t.absenceReasons?.[a.reason] || a.reason;
+
+                return (
+                  <div key={a.id} className="admin-row">
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 10,
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <strong style={{ fontSize: 16 }}>{memberName}</strong>
+                        <span className="time-badge">{a.notice_date}</span>
+                        {memberGroup && (
+                          <span className="status-pill status-confirmed">
+                            {memberGroup}
+                          </span>
+                        )}
+                        <span className="status-pill status-pending">
+                          {reasonText}
+                        </span>
+                      </div>
+                      {a.comment && (
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "#cbd5e1",
+                            marginTop: 6,
+                          }}
+                        >
+                          {t.noteLabel} {a.comment}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="admin-actions">
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ padding: "8px 12px", fontSize: 13 }}
+                        onClick={() => handleDeleteAbsence(a.id)}
+                        title={t.deleteAbsenceTitle || "Удалить уведомление"}
                       >
                         <Trash2 size={16} />
                       </button>

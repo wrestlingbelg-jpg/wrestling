@@ -8,9 +8,11 @@ import {
   RefreshCw,
   CheckCircle2,
   Phone,
+  Shield,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
+import AdminPanel from "./AdminPanel";
 
 function getTodayIso() {
   const d = new Date();
@@ -20,8 +22,17 @@ function getTodayIso() {
   return `${y}-${m}-${day}`;
 }
 
+function isAdminUser(user) {
+  if (!user) return false;
+  const metaRole =
+    user.app_metadata?.role ||
+    user.user_metadata?.role ||
+    "";
+  return ["admin", "coach"].includes(String(metaRole).toLowerCase());
+}
+
 export default function MemberPortal({ lang = "nl" }) {
-  const t = TRANSLATIONS[lang]?.memberPortal || TRANSLATIONS.nl.memberPortal;
+  const t = TRANSLATIONS[lang]?.loginPortal || TRANSLATIONS.nl.loginPortal;
 
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -67,8 +78,10 @@ export default function MemberPortal({ lang = "nl" }) {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  const userIsAdmin = isAdminUser(session?.user);
+
   const loadMemberData = useCallback(async () => {
-    if (!supabase || !session?.user) return;
+    if (!supabase || !session?.user || userIsAdmin) return;
     setDataLoading(true);
     setProfileError("");
 
@@ -101,17 +114,17 @@ export default function MemberPortal({ lang = "nl" }) {
 
     setNotices(noticeRows || []);
     setDataLoading(false);
-  }, [session]);
+  }, [session, userIsAdmin]);
 
   useEffect(() => {
-    if (session) {
+    if (session && !userIsAdmin) {
       loadMemberData();
     } else {
       setProfiles([]);
       setNotices([]);
       setSelectedMemberId("");
     }
-  }, [session, loadMemberData]);
+  }, [session, userIsAdmin, loadMemberData]);
 
   const activeProfile =
     profiles.find((p) => p.id === selectedMemberId) || profiles[0] || null;
@@ -223,7 +236,7 @@ export default function MemberPortal({ lang = "nl" }) {
 
   if (!session) {
     return (
-      <div className="admin-card" style={{ maxWidth: 480 }}>
+      <div className="admin-card" style={{ maxWidth: 460 }}>
         <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
           <button
             type="button"
@@ -296,6 +309,10 @@ export default function MemberPortal({ lang = "nl" }) {
     );
   }
 
+  if (userIsAdmin) {
+    return <AdminPanel lang={lang} />;
+  }
+
   const groupKey = activeProfile?.group_key || "Beginners";
   const groupLabel = t.groups?.[groupKey] || groupKey;
   const scheduleInfo =
@@ -305,9 +322,25 @@ export default function MemberPortal({ lang = "nl" }) {
     <div className="admin-card">
       <div className="admin-topbar">
         <div>
-          <div style={{ fontSize: 12, color: "#94a3b8" }}>
-            {t.loggedInAs}{" "}
-            <strong style={{ color: "#fff" }}>{session.user.email}</strong>
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              alignItems: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <span className="time-badge">
+              <Shield
+                size={13}
+                style={{ marginRight: 5, verticalAlign: "-2px" }}
+              />
+              {t.memberBadge}
+            </span>
+            <span style={{ fontSize: 12, color: "#94a3b8" }}>
+              {t.loggedInAs}{" "}
+              <strong style={{ color: "#fff" }}>{session.user.email}</strong>
+            </span>
           </div>
 
           {profiles.length > 1 && (
@@ -389,7 +422,8 @@ export default function MemberPortal({ lang = "nl" }) {
                 </span>
               </div>
               <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>
-                {t.groupLabel}: <strong style={{ color: "#e2e8f0" }}>{groupLabel}</strong> •{" "}
+                {t.groupLabel}:{" "}
+                <strong style={{ color: "#e2e8f0" }}>{groupLabel}</strong> •{" "}
                 {t.statusLabel}:{" "}
                 <strong style={{ color: "#e2e8f0" }}>
                   {activeProfile.active ? t.activeStatus : t.pausedStatus}
@@ -407,7 +441,14 @@ export default function MemberPortal({ lang = "nl" }) {
               <div className="days-text" style={{ marginTop: 4 }}>
                 {scheduleInfo.days}
               </div>
-              <div style={{ fontSize: 13, color: "#93c5fd", fontWeight: 700, marginTop: 4 }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: "#93c5fd",
+                  fontWeight: 700,
+                  marginTop: 4,
+                }}
+              >
                 {scheduleInfo.time}
               </div>
               <p className="feature-text" style={{ marginTop: 8 }}>
@@ -430,7 +471,11 @@ export default function MemberPortal({ lang = "nl" }) {
                 <Phone size={20} />
               </div>
               <h3 className="feature-title">{t.contactCardTitle}</h3>
-              <form onSubmit={handleSaveContact} className="form-grid" style={{ gap: 10 }}>
+              <form
+                onSubmit={handleSaveContact}
+                className="form-grid"
+                style={{ gap: 10 }}
+              >
                 <label style={{ fontSize: 12 }}>
                   {t.contactLabel}
                   <input
@@ -441,16 +486,24 @@ export default function MemberPortal({ lang = "nl" }) {
                   />
                 </label>
                 {profileError && (
-                  <div style={{ color: "#fca5a5", fontSize: 12, fontWeight: 700 }}>
+                  <div
+                    style={{ color: "#fca5a5", fontSize: 12, fontWeight: 700 }}
+                  >
                     {profileError}
                   </div>
                 )}
                 {profileNotice && (
-                  <div style={{ color: "#6ee7b7", fontSize: 12, fontWeight: 700 }}>
+                  <div
+                    style={{ color: "#6ee7b7", fontSize: 12, fontWeight: 700 }}
+                  >
                     {profileNotice}
                   </div>
                 )}
-                <button type="submit" className="btn btn-ghost" style={{ padding: "9px 14px", fontSize: 13 }}>
+                <button
+                  type="submit"
+                  className="btn btn-ghost"
+                  style={{ padding: "9px 14px", fontSize: 13 }}
+                >
                   {t.saveContactBtn}
                 </button>
               </form>
@@ -459,13 +512,22 @@ export default function MemberPortal({ lang = "nl" }) {
 
           <div className="booking-layout">
             <div className="form-panel">
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  marginBottom: 6,
+                }}
+              >
                 <BellOff size={18} color="#f87171" />
                 <h3 className="font-display" style={{ fontSize: 24, margin: 0 }}>
                   {t.absenceTitle}
                 </h3>
               </div>
-              <p style={{ color: "var(--muted)", fontSize: 13, margin: "0 0 14px" }}>
+              <p
+                style={{ color: "var(--muted)", fontSize: 13, margin: "0 0 14px" }}
+              >
                 {t.absenceDesc}
               </p>
 
@@ -505,12 +567,17 @@ export default function MemberPortal({ lang = "nl" }) {
                 </label>
 
                 {absenceError && (
-                  <div style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>
+                  <div
+                    style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}
+                  >
                     {absenceError}
                   </div>
                 )}
                 {absenceNotice && (
-                  <div className="success-box" style={{ padding: 12, fontSize: 13 }}>
+                  <div
+                    className="success-box"
+                    style={{ padding: 12, fontSize: 13 }}
+                  >
                     <CheckCircle2
                       size={15}
                       style={{ marginRight: 6, verticalAlign: "-2px" }}
@@ -530,7 +597,10 @@ export default function MemberPortal({ lang = "nl" }) {
             </div>
 
             <div className="info-panel">
-              <h3 className="font-display" style={{ fontSize: 24, margin: "0 0 12px" }}>
+              <h3
+                className="font-display"
+                style={{ fontSize: 24, margin: "0 0 12px" }}
+              >
                 {t.recentNoticesTitle}
               </h3>
               {notices.length === 0 ? (
@@ -540,14 +610,24 @@ export default function MemberPortal({ lang = "nl" }) {
               ) : (
                 <div className="admin-list">
                   {notices.map((n) => (
-                    <div key={n.id} className="admin-row" style={{ padding: 12 }}>
+                    <div
+                      key={n.id}
+                      className="admin-row"
+                      style={{ padding: 12 }}
+                    >
                       <div>
                         <strong style={{ fontSize: 14 }}>{n.notice_date}</strong>
                         <span className="time-badge" style={{ marginLeft: 8 }}>
                           {t.reasons?.[n.reason] || n.reason}
                         </span>
                         {n.comment && (
-                          <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              color: "var(--muted)",
+                              marginTop: 4,
+                            }}
+                          >
                             {n.comment}
                           </div>
                         )}

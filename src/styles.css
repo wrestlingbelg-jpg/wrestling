@@ -765,35 +765,29 @@ textarea:focus {
   border: 1px solid rgba(239, 68, 68, 0.35);
 }
 
-@media (max-width: 960px) {
-  .hero,
-  .schedule-grid,
-  .features-grid,
-  .booking-layout,
-  .add-member-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .nav-links {
-    display: none;
-  }
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
+
 .nav-account-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   color: #fff;
   padding: 7px 13px;
-  border-radius: 999px;
+  border-radius: 10px;
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.2s ease;
 }
 
 .nav-account-btn:hover {
-  background: rgba(239, 68, 68, 0.18);
-  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.2);
+  border-color: rgba(239, 68, 68, 0.55);
 }
 
 .footer-account-btn {
@@ -814,23 +808,23 @@ textarea:focus {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(4, 6, 10, 0.82);
+  background: rgba(4, 6, 10, 0.84);
   backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
   overflow-y: auto;
 }
 
 .account-modal-window {
   width: min(1040px, 100%);
-  max-height: calc(100vh - 40px);
+  max-height: calc(100vh - 32px);
   overflow-y: auto;
   background: #0d1118;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 24px;
-  padding: 24px;
+  border-radius: 22px;
+  padding: 22px;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
 }
 
@@ -838,9 +832,9 @@ textarea:focus {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 16px;
-  margin-bottom: 20px;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -848,4 +842,196 @@ textarea:focus {
   background: transparent;
   border: none;
   padding: 0;
+}
+
+@media (max-width: 960px) {
+  .hero,
+  .schedule-grid,
+  .features-grid,
+  .booking-layout,
+  .add-member-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .nav-inner {
+    padding: 10px 14px;
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+    border-radius: 8px;
+  }
+
+  .brand-title {
+    font-size: 17px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .nav-right {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .nav-actions {
+    gap: 6px;
+  }
+
+  .nav-account-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    border-radius: 8px;
+  }
+
+  .lang-switcher {
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .lang-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+
+  .nav-cta {
+    padding: 7px 10px !important;
+    font-size: 12px !important;
+    border-radius: 8px;
+  }
+
+  .container {
+    padding: 0 14px;
+  }
+
+  .hero {
+    padding: 28px 0 24px;
+    gap: 20px;
+  }
+
+  .pill {
+    font-size: 11px;
+    padding: 5px 10px;
+    margin-bottom: 12px;
+  }
+
+  .hero h1 {
+    font-size: clamp(38px, 11vw, 52px);
+    margin-bottom: 12px;
+  }
+
+  .hero p {
+    font-size: 15px;
+    margin-bottom: 18px;
+  }
+
+  .hero-buttons {
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .hero-buttons .btn {
+    width: 100%;
+    padding: 11px 16px;
+    font-size: 14px;
+  }
+
+  .stats-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .stat-card {
+    padding: 10px 10px;
+    border-radius: 12px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+
+  .stat-label {
+    font-size: 11px;
+  }
+
+  .hero-panel,
+  .info-panel,
+  .form-panel,
+  .admin-card {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .section {
+    padding: 34px 0;
+  }
+
+  .section-head {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .section h2 {
+    font-size: clamp(28px, 8vw, 38px);
+  }
+
+  .schedule-card,
+  .feature-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .account-modal-backdrop {
+    padding: 8px;
+    align-items: flex-start;
+  }
+
+  .account-modal-window {
+    padding: 14px;
+    border-radius: 16px;
+    max-height: calc(100vh - 16px);
+  }
+
+  .account-modal-header {
+    gap: 10px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+  }
+
+  .account-modal-header h2 {
+    font-size: 22px !important;
+  }
+
+  .admin-row {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .admin-actions {
+    width: 100%;
+  }
+
+  .admin-actions .btn,
+  .admin-actions a.btn {
+    flex: 1 1 auto;
+  }
+
+  .footer {
+    padding: 20px 0 28px;
+    gap: 10px;
+  }
 }

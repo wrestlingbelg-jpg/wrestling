@@ -133,8 +133,12 @@ export default function App() {
           <div className="nav-right">
             <nav className="nav-links">
               <a href="#rooster">{t.nav.schedule}</a>
+              {cmsPosts.length > 0 && <a href="#nieuws">{t.newsSection?.kicker || "News"}</a>}
               <a href="#club">{t.nav.club}</a>
               <a href="#locatie">{t.nav.location}</a>
+            </nav>
+
+            <div className="nav-actions">
               <button
                 type="button"
                 className="nav-account-btn"
@@ -142,32 +146,32 @@ export default function App() {
               >
                 {t.loginSection.navLabel}
               </button>
-            </nav>
 
-            <div
-              className="lang-switcher"
-              role="group"
-              aria-label="Language switcher"
-            >
-              {[
-                { code: "nl", label: "NL" },
-                { code: "en", label: "EN" },
-                { code: "ru", label: "RU" },
-              ].map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  className={`lang-btn ${lang === item.code ? "active" : ""}`}
-                  onClick={() => setLang(item.code)}
-                >
-                  {item.label}
-                </button>
-              ))}
+              <div
+                className="lang-switcher"
+                role="group"
+                aria-label="Language switcher"
+              >
+                {[
+                  { code: "nl", label: "NL" },
+                  { code: "en", label: "EN" },
+                  { code: "ru", label: "RU" },
+                ].map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    className={`lang-btn ${lang === item.code ? "active" : ""}`}
+                    onClick={() => setLang(item.code)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+
+              <a href="#proefles" className="nav-cta">
+                {t.nav.cta}
+              </a>
             </div>
-
-            <a href="#proefles" className="nav-cta">
-              {t.nav.cta}
-            </a>
           </div>
         </div>
       </motion.header>

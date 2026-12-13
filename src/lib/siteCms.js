@@ -53,6 +53,10 @@ export function applyContentOverrides(baseTranslations, overrides = [], currentL
       if (typeof val.row1Sub === "string") next.panel.row1Sub = val.row1Sub;
       if (typeof val.row2Title === "string") next.panel.row2Title = val.row2Title;
       if (typeof val.row2Sub === "string") next.panel.row2Sub = val.row2Sub;
+      next.panel.rows = [
+        { label: next.panel.row1Title, value: next.panel.row1Sub },
+        { label: next.panel.row2Title, value: next.panel.row2Sub },
+      ];
     } else if (row.content_key === "hero") {
       if (typeof val.titleLine1 === "string") next.hero.titleLine1 = val.titleLine1;
       if (typeof val.titleLine2 === "string") next.hero.titleLine2 = val.titleLine2;

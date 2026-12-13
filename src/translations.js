@@ -10,6 +10,7 @@ export const TRANSLATIONS = {
       club: "Club",
       location: "Locatie",
       cta: "Proefles boeken",
+      news: "Nieuws",
     },
     hero: {
       locationBadge: "August de Boeckstraat 2, Sint-Niklaas",
@@ -389,6 +390,7 @@ export const TRANSLATIONS = {
       kicker: "Clubnieuws & Toernooien",
       title: "NIEUWS, TOERNOOIEN & KAMPIOENEN",
       desc: "Actuele berichten, uitslagen en aankondigingen van de club.",
+      empty: "Nog geen berichten. Binnenkort publiceren we hier clubnieuws, toernooien en resultaten.",
     },
   },
   en: {
@@ -402,6 +404,7 @@ export const TRANSLATIONS = {
       club: "Club",
       location: "Location",
       cta: "Book trial",
+      news: "News",
     },
     hero: {
       locationBadge: "August de Boeckstraat 2, Sint-Niklaas",
@@ -781,6 +784,7 @@ export const TRANSLATIONS = {
       kicker: "Club News & Tournaments",
       title: "NEWS, TOURNAMENTS & CHAMPIONS",
       desc: "Latest updates, tournament results, and club announcements.",
+      empty: "No posts yet. Club news, tournaments and results will appear here soon.",
     },
   },
   ru: {
@@ -794,6 +798,7 @@ export const TRANSLATIONS = {
       club: "О клубе",
       location: "Адрес",
       cta: "Пробная тренировка",
+      news: "Новости",
     },
     hero: {
       locationBadge: "August de Boeckstraat 2, Sint-Niklaas",
@@ -1173,6 +1178,7 @@ export const TRANSLATIONS = {
       kicker: "Новости клуба и турниры",
       title: "НОВОСТИ, ТУРНИРЫ И ЧЕМПИОНЫ",
       desc: "Свежие посты, итоги соревнований и объявления о чемпионах.",
+      empty: "Пока нет публикаций. Скоро здесь появятся новости клуба, турниры и результаты.",
     },
   },
 };

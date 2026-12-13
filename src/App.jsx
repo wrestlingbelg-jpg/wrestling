@@ -26,6 +26,20 @@ const MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=August+de+Boeckstraat+2+Sint-Niklaas";
 const INSTAGRAM_URL = "https://www.instagram.com/wrestling_gym/";
 
+const DATE_LOCALES = { nl: "nl-BE", en: "en-GB", ru: "ru-RU" };
+
+function formatPostDate(value, lang) {
+  try {
+    return new Date(value).toLocaleDateString(DATE_LOCALES[lang] || "nl-BE", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  } catch (_err) {
+    return "";
+  }
+}
+
 function readStoredLang() {
   try {
     const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
@@ -55,6 +69,7 @@ export default function App() {
   });
 
   const [cmsPosts, setCmsPosts] = useState([]);
+  const [cmsLoaded, setCmsLoaded] = useState(false);
   const [cmsOverrides, setCmsOverrides] = useState([]);
 
   useEffect(() => {
@@ -63,6 +78,7 @@ export default function App() {
       if (!active) return;
       setCmsPosts(posts);
       setCmsOverrides(overrides);
+      setCmsLoaded(true);
     });
     return () => {
       active = false;
@@ -242,6 +258,7 @@ export default function App() {
 
           <nav className="nav-links desktop-only" aria-label={t.appMessages.navAria}>
             <a href="#schedule">{t.nav.schedule}</a>
+            <a href="#news">{t.nav.news}</a>
             <a href="#club">{t.nav.club}</a>
             <a href="#locatie">{t.nav.location}</a>
           </nav>
@@ -256,11 +273,6 @@ export default function App() {
             >
               {t.loginSection.navLabel}
             </button>
-
-            <a href="#proefles" className="btn btn-primary nav-cta">
-              <span>{t.nav.cta}</span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
 
             <button
               type="button"
@@ -280,13 +292,10 @@ export default function App() {
             <div className="container mobile-menu-inner">
               <nav className="mobile-menu-links" aria-label={t.appMessages.navAria}>
                 <a href="#schedule" onClick={closeMenu}>{t.nav.schedule}</a>
+                <a href="#news" onClick={closeMenu}>{t.nav.news}</a>
                 <a href="#club" onClick={closeMenu}>{t.nav.club}</a>
                 <a href="#locatie" onClick={closeMenu}>{t.nav.location}</a>
               </nav>
-              <a href="#proefles" className="btn btn-primary mobile-menu-cta" onClick={closeMenu}>
-                <span>{t.nav.cta}</span>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </a>
               <div className="mobile-menu-row">
                 {renderLangSwitch("")}
                 <button
@@ -439,6 +448,52 @@ export default function App() {
           </div>
         </section>
 
+        <section id="news" className="section container">
+          <div className="section-head">
+            <div>
+              <div className="section-kicker">{t.newsSection.kicker}</div>
+              <h2 className="font-display">{t.newsSection.title}</h2>
+            </div>
+            <p className="section-desc">{t.newsSection.desc}</p>
+          </div>
+
+          {cmsPosts.length > 0 ? (
+            <div className="news-grid">
+              {cmsPosts.map((post) => (
+                <article className="news-card" key={post.id}>
+                  {post.image_url && (
+                    <img
+                      src={post.image_url}
+                      alt={post.title}
+                      className="news-image"
+                      loading="lazy"
+                    />
+                  )}
+                  <div className="news-body">
+                    <div className="news-meta">
+                      <span className="badge-level">
+                        {post.category || t.appMessages.newsFallbackCategory}
+                      </span>
+                      {post.badge_text && (
+                        <span className="time-badge">{post.badge_text}</span>
+                      )}
+                      {post.created_at && (
+                        <time className="news-date" dateTime={post.created_at}>
+                          {formatPostDate(post.created_at, lang)}
+                        </time>
+                      )}
+                    </div>
+                    <h3 className="font-display news-title">{post.title}</h3>
+                    <p className="news-text">{post.description}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            cmsLoaded && <div className="news-empty">{t.newsSection.empty}</div>
+          )}
+        </section>
+
         <section id="club" className="section container">
           <div className="section-head">
             <div>
@@ -470,41 +525,6 @@ export default function App() {
             })}
           </div>
         </section>
-
-        {cmsPosts.length > 0 && (
-          <section id="news" className="section container">
-            <div className="section-head">
-              <div>
-                <div className="section-kicker">{t.newsSection.kicker}</div>
-                <h2 className="font-display">{t.newsSection.title}</h2>
-              </div>
-              <p className="section-desc">{t.newsSection.desc}</p>
-            </div>
-
-            <div className="features-grid">
-              {cmsPosts.map((post) => (
-                <article className="feature-card" key={post.id}>
-                  {post.image_url && (
-                    <img
-                      src={post.image_url}
-                      alt={post.title}
-                      className="news-image"
-                      loading="lazy"
-                    />
-                  )}
-                  <div className="news-meta">
-                    <span className="badge-level">{post.category || t.appMessages.newsFallbackCategory}</span>
-                    {post.badge_text && (
-                      <span className="time-badge">{post.badge_text}</span>
-                    )}
-                  </div>
-                  <h3 className="font-display feature-title">{post.title}</h3>
-                  <p className="feature-desc">{post.description}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
 
         <section id="proefles" className="section container">
           <div className="section-head">

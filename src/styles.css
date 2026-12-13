@@ -255,13 +255,6 @@ body {
   white-space: nowrap;
 }
 
-.nav-cta {
-  min-height: 40px;
-  padding: 8px 16px;
-  font-size: 14px;
-  white-space: nowrap;
-}
-
 .nav-toggle {
   display: none;
   align-items: center;
@@ -319,11 +312,6 @@ body {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-}
-
-.mobile-menu-cta {
-  display: none;
-  width: 100%;
 }
 
 /* ===== Buttons ===== */
@@ -801,6 +789,78 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.news-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+  align-items: stretch;
+}
+
+.news-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+}
+
+.news-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--border-accent);
+  background: var(--surface-hover);
+}
+
+.news-card .news-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
+  object-fit: cover;
+  border-radius: 0;
+}
+
+.news-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+}
+
+.news-date {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.news-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.news-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.news-empty {
+  padding: 28px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-strong);
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
 }
 
 /* ===== Booking & forms ===== */
@@ -1365,16 +1425,6 @@ textarea:focus {
 
   .footer {
     padding-bottom: 36px;
-  }
-}
-
-@media (max-width: 560px) {
-  .nav-cta {
-    display: none;
-  }
-
-  .mobile-menu-cta {
-    display: inline-flex;
   }
 }
 

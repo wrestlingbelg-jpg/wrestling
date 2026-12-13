@@ -174,7 +174,11 @@ export default function App() {
   const [lang, setLang] = useState(readStoredLang);
   const [menuOpen, setMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
+      ? "beginners"
+      : "all"
+  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [authRedirectNotice, setAuthRedirectNotice] = useState("");
   const [pendingRequestBanner, setPendingRequestBanner] = useState("");

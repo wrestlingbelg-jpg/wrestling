@@ -43,6 +43,65 @@ function buildWhatsAppLink(contact, name, groupLabel, template) {
   return `https://wa.me/${digits}?text=${text}`;
 }
 
+const TR_LANGS = ["nl", "en", "ru"];
+const emptyTr = () =>
+  Object.fromEntries(
+    TR_LANGS.map((l) => [l, { title: "", category: "", badge_text: "", description: "" }])
+  );
+const mergeTr = (saved) => {
+  const base = emptyTr();
+  if (saved && typeof saved === "object") {
+    TR_LANGS.forEach((l) => {
+      base[l] = { ...base[l], ...(saved[l] || {}) };
+    });
+  }
+  return base;
+};
+const cleanTr = (tr) => {
+  const out = {};
+  TR_LANGS.forEach((l) => {
+    const row = {};
+    Object.entries(tr?.[l] || {}).forEach(([k, v]) => {
+      if (typeof v === "string" && v.trim()) row[k] = v.trim();
+    });
+    if (Object.keys(row).length) out[l] = row;
+  });
+  return out;
+};
+
+function PostTranslationsEditor({ t, value, onChange }) {
+  const [tab, setTab] = useState("en");
+  const row = value?.[tab] || {};
+  const set = (key, v) =>
+    onChange({ ...value, [tab]: { ...row, [key]: v } });
+  return (
+    <details className="tr-editor">
+      <summary>{t.cmsTrHeading || "Translations (optional)"}</summary>
+      <p className="tr-hint">{t.cmsTrHint}</p>
+      <div className="tr-tabs">
+        {TR_LANGS.map((l) => (
+          <button
+            key={l}
+            type="button"
+            className={`btn btn-ghost tr-tab${tab === l ? " is-active" : ""}`}
+            onClick={() => setTab(l)}
+          >
+            {l.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <div className="form-grid" style={{ gap: 8 }}>
+        <input type="text" placeholder={t.cmsTrTitle} value={row.title || ""} onChange={(e) => set("title", e.target.value)} />
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input type="text" placeholder={t.cmsTrCategory} value={row.category || ""} onChange={(e) => set("category", e.target.value)} style={{ flex: "1 1 150px", width: "auto" }} />
+          <input type="text" placeholder={t.cmsTrBadge} value={row.badge_text || ""} onChange={(e) => set("badge_text", e.target.value)} style={{ flex: "1 1 150px", width: "auto" }} />
+        </div>
+        <textarea rows={4} placeholder={t.cmsTrDesc} value={row.description || ""} onChange={(e) => set("description", e.target.value)} />
+      </div>
+    </details>
+  );
+}
+
 export default function AdminPanel({ lang = "nl" }) {
   const t = TRANSLATIONS[lang]?.adminPanel || TRANSLATIONS.nl.adminPanel;
   const groupOptions = GROUP_KEYS.map((key) => ({
@@ -82,6 +141,7 @@ export default function AdminPanel({ lang = "nl" }) {
     image_url: "",
     description: "",
     published: true,
+    translations: emptyTr(),
   });
   const [editingPostId, setEditingPostId] = useState(null);
   const [editingPostForm, setEditingPostForm] = useState({
@@ -91,6 +151,7 @@ export default function AdminPanel({ lang = "nl" }) {
     image_url: "",
     description: "",
     published: true,
+    translations: emptyTr(),
   });
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -679,6 +740,9 @@ export default function AdminPanel({ lang = "nl" }) {
         image_url: postForm.image_url.trim() || null,
         description: postForm.description.trim(),
         published: Boolean(postForm.published),
+        ...(Object.keys(cleanTr(postForm.translations)).length
+          ? { translations: cleanTr(postForm.translations) }
+          : {}),
       },
     ]);
 
@@ -694,6 +758,7 @@ export default function AdminPanel({ lang = "nl" }) {
       image_url: "",
       description: "",
       published: true,
+      translations: emptyTr(),
     });
     setNotice(t.cmsPostSavedNotice || "Пост сохранён.");
     await loadData();
@@ -708,10 +773,12 @@ export default function AdminPanel({ lang = "nl" }) {
       image_url: post.image_url || "",
       description: post.description || "",
       published: post.published !== false,
+      translations: mergeTr(post.translations),
     });
   };
 
   const handleSaveEditPost = async (postId) => {
+    const post0 = cmsPosts.find((p) => p.id === postId);
     if (!supabase || !editingPostForm.title.trim() || !editingPostForm.description.trim()) return;
     setNotice("");
 
@@ -724,6 +791,10 @@ export default function AdminPanel({ lang = "nl" }) {
         image_url: editingPostForm.image_url.trim() || null,
         description: editingPostForm.description.trim(),
         published: Boolean(editingPostForm.published),
+        ...(Object.keys(cleanTr(editingPostForm.translations)).length ||
+        (post0 && Object.keys(post0.translations || {}).length)
+          ? { translations: cleanTr(editingPostForm.translations) }
+          : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", postId);
@@ -1557,6 +1628,12 @@ export default function AdminPanel({ lang = "nl" }) {
                 }
               />
 
+              <PostTranslationsEditor
+                t={t}
+                value={postForm.translations}
+                onChange={(v) => setPostForm((p) => ({ ...p, translations: v }))}
+              />
+
               <div
                 style={{
                   display: "flex",
@@ -1648,6 +1725,13 @@ export default function AdminPanel({ lang = "nl" }) {
                                   ...p,
                                   description: e.target.value,
                                 }))
+                              }
+                            />
+                            <PostTranslationsEditor
+                              t={t}
+                              value={editingPostForm.translations}
+                              onChange={(v) =>
+                                setEditingPostForm((p) => ({ ...p, translations: v }))
                               }
                             />
                           </div>

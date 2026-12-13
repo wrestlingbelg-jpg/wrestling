@@ -26,10 +26,8 @@ function getTodayIso() {
 
 function isAdminUser(user) {
   if (!user) return false;
-  const metaRole =
-    user.app_metadata?.role ||
-    user.user_metadata?.role ||
-    "";
+  // only app_metadata (set server-side); user_metadata can be edited by the user
+  const metaRole = user.app_metadata?.role || "";
   return ["admin", "coach"].includes(String(metaRole).toLowerCase());
 }
 
@@ -109,8 +107,11 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
   const userIsAdmin =
     isAdminUser(session?.user) ||
     ["admin", "coach"].includes(String(dbRole).toLowerCase());
-  const effectiveView =
-    viewMode === "auto" ? (userIsAdmin ? "admin" : "member") : viewMode;
+  const effectiveView = !userIsAdmin
+    ? "member"
+    : viewMode === "auto"
+    ? "admin"
+    : viewMode;
   const showAdminView = effectiveView === "admin";
 
   useEffect(() => {
@@ -700,20 +701,15 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={() =>
-              setViewMode((prev) =>
-                (prev === "auto" ? (userIsAdmin ? "admin" : "member") : prev) ===
-                "admin"
-                  ? "member"
-                  : "admin"
-              )
-            }
-          >
-            {t.switchToAdminBtn}
-          </button>
+          {userIsAdmin && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => setViewMode("admin")}
+            >
+              {t.switchToAdminBtn}
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-ghost"

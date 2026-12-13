@@ -1734,3 +1734,95 @@ html[lang="ru"] .section h2 {
 /* Logo */
 .brand-logo{width:44px;height:44px;flex-shrink:0;border-radius:50%;display:block;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.14)}
 @media (max-width:640px){.brand-logo{width:38px;height:38px}}
+
+/* Splash screen (mobile, once per session) */
+html.splash-lock,
+html.splash-lock body {
+  overflow: hidden;
+}
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #06080c;
+  opacity: 1;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.splash.is-leaving {
+  opacity: 0;
+  transform: scale(1.04);
+  pointer-events: none;
+}
+
+.splash-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, rgba(239, 68, 68, 0.16) 0%, rgba(239, 68, 68, 0.06) 35%, transparent 75%);
+  animation: splash-glow 2s ease-out both;
+}
+
+.splash-inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 34px;
+  padding: 0 24px;
+}
+
+.splash-logo {
+  width: min(66vw, 300px);
+  height: auto;
+  animation: splash-logo 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+
+.splash-bar {
+  width: 120px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  animation: splash-fade 0.5s ease 0.7s both;
+}
+
+.splash-bar span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ef4444, #f87171);
+  transform-origin: left;
+  animation: splash-bar 1.5s cubic-bezier(0.4, 0, 0.2, 1) 0.6s both;
+}
+
+@keyframes splash-logo {
+  from { opacity: 0; transform: translateY(14px) scale(0.92); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
+}
+
+@keyframes splash-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes splash-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes splash-glow {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo,
+  .splash-bar,
+  .splash-bar span,
+  .splash-glow {
+    animation: none;
+  }
+}

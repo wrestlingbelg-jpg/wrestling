@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Calendar,
@@ -22,6 +22,7 @@ import { applyContentOverrides, fetchHomepageCmsData, localizePost } from "./lib
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import logoUrl from "./assets/logo.webp";
+import splashLogoUrl from "./assets/splash-logo.webp";
 
 const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
@@ -170,8 +171,64 @@ function NewsCarousel({ posts, lang, labels, onOpen }) {
   );
 }
 
+const SPLASH_KEY = "wrestling_splash_seen_v1";
+
+function shouldShowSplash() {
+  if (typeof window === "undefined") return false;
+  try {
+    if (!window.matchMedia("(max-width: 820px)").matches) return false;
+    if (window.sessionStorage.getItem(SPLASH_KEY)) return false;
+  } catch (_err) {
+    return false;
+  }
+  return true;
+}
+
+function SplashScreen({ onDone }) {
+  const [leaving, setLeaving] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(SPLASH_KEY, "1");
+    } catch (_err) {
+      // storage unavailable
+    }
+    document.documentElement.classList.add("splash-lock");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const leaveTimer = window.setTimeout(() => setLeaving(true), reduce ? 700 : 2100);
+    return () => {
+      window.clearTimeout(leaveTimer);
+      document.documentElement.classList.remove("splash-lock");
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!leaving) return undefined;
+    const doneTimer = window.setTimeout(onDone, 500);
+    return () => window.clearTimeout(doneTimer);
+  }, [leaving, onDone]);
+
+  return (
+    <div
+      className={`splash${leaving ? " is-leaving" : ""}`}
+      role="presentation"
+      onClick={() => setLeaving(true)}
+    >
+      <div className="splash-glow" aria-hidden="true" />
+      <div className="splash-inner">
+        <img src={splashLogoUrl} alt="Wrestling Gym" className="splash-logo" width="520" height="424" />
+        <div className="splash-bar" aria-hidden="true">
+          <span />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState(readStoredLang);
+  const [showSplash, setShowSplash] = useState(shouldShowSplash);
+  const hideSplash = useCallback(() => setShowSplash(false), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   const [filter, setFilter] = useState(() =>
@@ -521,6 +578,7 @@ export default function App() {
 
   return (
     <>
+      {showSplash && <SplashScreen onDone={hideSplash} />}
       <div className="bg-grid" />
 
       <motion.header

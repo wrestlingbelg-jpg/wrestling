@@ -283,23 +283,114 @@ export default function AdminPanel({ lang = "nl" }) {
       return;
     }
 
-    const { error: memberErr } = await supabase.from("members").insert([
-      {
-        full_name: req.name,
-        group_key: req.group_key,
-        contact: req.contact,
-        coach_notes: req.notes || t.defaultCoachNote,
-        active: true,
-        request_id: req.id,
-      },
-    ]);
+    const isAccountRequest = String(req.notes || "").includes("[ACCOUNT_APPROVAL_REQUEST]");
+    const reqEmail = String(req.contact || "").split("•")[0].trim().toLowerCase();
 
-    if (memberErr) {
-      setNotice(t.memberAddError);
-    } else {
-      setNotice(interpolate(t.confirmSuccess, { name: req.name }));
+    // Reuse an existing member card instead of creating a duplicate.
+    let memberId =
+      members.find((m) => m.request_id === req.id)?.id ||
+      (isAccountRequest && reqEmail
+        ? members.find((m) => String(m.contact || "").toLowerCase().includes(reqEmail))?.id
+        : null) ||
+      null;
+
+    if (!memberId) {
+      const { data: created, error: memberErr } = await supabase
+        .from("members")
+        .insert([
+          {
+            full_name: req.name,
+            group_key: req.group_key,
+            contact: req.contact,
+            coach_notes: req.notes || t.defaultCoachNote,
+            active: true,
+            request_id: req.id,
+          },
+        ])
+        .select("id")
+        .single();
+
+      if (memberErr) {
+        setNotice(t.memberAddError);
+        await loadData();
+        return;
+      }
+      memberId = created?.id || null;
     }
 
+    let message = interpolate(t.confirmSuccess, { name: req.name });
+
+    // Account requests: switch on the login account that was created at registration.
+    if (isAccountRequest && reqEmail) {
+      const { data: profile } = await supabase
+        .from("account_profiles")
+        .select("user_id")
+        .ilike("email", reqEmail)
+        .maybeSingle();
+
+      if (profile?.user_id) {
+        await supabase
+          .from("account_profiles")
+          .update({
+            approved: true,
+            active: true,
+            status: "active",
+            member_id: memberId,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("user_id", profile.user_id);
+        if (memberId) {
+          await supabase.from("members").update({ user_id: profile.user_id }).eq("id", memberId);
+        }
+        message += " " + (t.accountActivatedNote || "Аккаунт активирован, участник может войти.");
+      } else {
+        message +=
+          " " +
+          (t.accountMissingNote ||
+            "Аккаунта для входа с этим e-mail ещё нет: участнику нужно зарегистрироваться заново.");
+      }
+    }
+
+    setNotice(message);
+    await loadData();
+  };
+
+  const handleApproveAccount = async (acc) => {
+    if (!supabase) return;
+    setNotice("");
+
+    const { error } = await supabase
+      .from("account_profiles")
+      .update({
+        approved: true,
+        active: true,
+        status: "active",
+        updated_at: new Date().toISOString(),
+      })
+      .eq("user_id", acc.user_id);
+
+    if (error) {
+      setNotice(t.accountSaveError || "Не удалось обновить учётную запись.");
+      return;
+    }
+
+    // Link a member card with the same e-mail if the account has none yet.
+    const accEmail = String(acc.email || "").trim().toLowerCase();
+    if (!acc.member_id && accEmail) {
+      const card = members.find(
+        (m) => !m.user_id && String(m.contact || "").toLowerCase().includes(accEmail)
+      );
+      if (card) {
+        await supabase.from("members").update({ user_id: acc.user_id }).eq("id", card.id);
+        await supabase.from("account_profiles").update({ member_id: card.id }).eq("user_id", acc.user_id);
+      }
+    }
+
+    setNotice(
+      interpolate(t.accountApprovedNotice || "Аккаунт «{email}» одобрен.", {
+        email: acc.email || acc.user_id,
+      })
+    );
     await loadData();
   };
 
@@ -1217,6 +1308,11 @@ export default function AdminPanel({ lang = "nl" }) {
                             >
                               {roleLabel}
                             </span>
+                            {acc.approved === false && (
+                              <span className="status-pill status-pending">
+                                {t.accountPendingLabel || "Ожидает одобрения"}
+                              </span>
+                            )}
                           </div>
                           <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
                             {t.linkedMemberLabel || "Карточка:"}{" "}
@@ -1253,6 +1349,16 @@ export default function AdminPanel({ lang = "nl" }) {
                         </>
                       ) : (
                         <>
+                          {acc.approved === false && (
+                            <button
+                              type="button"
+                              className="btn btn-primary"
+                              style={{ padding: "8px 12px", fontSize: 13 }}
+                              onClick={() => handleApproveAccount(acc)}
+                            >
+                              {t.approveAccountBtn || "Одобрить"}
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="btn btn-ghost"

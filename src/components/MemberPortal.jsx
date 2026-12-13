@@ -285,17 +285,56 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
       setSubmittingAuth(false);
     } else {
       const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
-      const contactParts = [email.trim(), phone.trim()].filter(Boolean);
+      const cleanEmail = email.trim();
+      const contactParts = [cleanEmail, phone.trim()].filter(Boolean);
       const noteParts = [
         "[ACCOUNT_APPROVAL_REQUEST]",
         phone.trim() ? `Phone: ${phone.trim()}` : "",
-        password ? "Password requested for post-approval activation" : "",
         requestNotes.trim(),
       ].filter(Boolean);
 
+      if (password.length < 6) {
+        setSubmittingAuth(false);
+        setAuthError(t.passwordTooShortError);
+        return;
+      }
+
+      // 1) Create the real login account. It stays "pending" until a coach approves it.
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { full_name: fullName, phone: phone.trim() } },
+      });
+
+      const alreadyRegistered =
+        (signUpError && /already|registered|exists/i.test(signUpError.message || "")) ||
+        (signUpData?.user &&
+          Array.isArray(signUpData.user.identities) &&
+          signUpData.user.identities.length === 0);
+
+      if (alreadyRegistered) {
+        setSubmittingAuth(false);
+        setAuthError(t.registerExistsError);
+        return;
+      }
+
+      if (signUpError) {
+        setSubmittingAuth(false);
+        setAuthError(
+          signUpError.message ? `${t.registerError} (${signUpError.message})` : t.registerError
+        );
+        return;
+      }
+
+      // The new account must not be signed in until a coach approves it.
+      if (signUpData?.session) {
+        await supabase.auth.signOut();
+      }
+
+      // 2) Create the request the coach sees in the admin panel.
       const { error } = await supabase.from("trial_requests").insert([
         {
-          name: fullName || email.trim(),
+          name: fullName || cleanEmail,
           group_key: requestGroupKey || "Beginners",
           contact: contactParts.join(" • "),
           notes: noteParts.join(" | "),
@@ -499,8 +538,9 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <input
                 type={showPassword ? "text" : "password"}
-                required={authMode === "login"}
-                minLength={authMode === "login" ? 6 : 0}
+                required
+                minLength={6}
+                autoComplete={authMode === "login" ? "current-password" : "new-password"}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}

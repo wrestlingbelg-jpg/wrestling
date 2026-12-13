@@ -1243,3 +1243,39 @@ html[lang="ru"] .stat-value {
     font-weight: 700;
   }
 }
+
+/* Approval-gated Auth & Account Request Card */
+.auth-card {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  background: linear-gradient(165deg, rgba(20, 28, 42, 0.94), rgba(9, 13, 20, 0.96));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.auth-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .auth-card {
+    padding: 18px;
+    border-radius: var(--radius-md);
+  }
+
+  .auth-row-2 {
+    grid-template-columns: 1fr;
+  }
+}

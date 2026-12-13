@@ -69,37 +69,67 @@ const cleanTr = (tr) => {
   return out;
 };
 
-function PostTranslationsEditor({ t, value, onChange }) {
-  const [tab, setTab] = useState("en");
-  const row = value?.[tab] || {};
-  const set = (key, v) =>
-    onChange({ ...value, [tab]: { ...row, [key]: v } });
-  return (
-    <details className="tr-editor">
-      <summary>{t.cmsTrHeading || "Translations (optional)"}</summary>
-      <p className="tr-hint">{t.cmsTrHint}</p>
-      <div className="tr-tabs">
-        {TR_LANGS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            className={`btn btn-ghost tr-tab${tab === l ? " is-active" : ""}`}
-            onClick={() => setTab(l)}
-          >
-            {l.toUpperCase()}
-          </button>
-        ))}
-      </div>
-      <div className="form-grid" style={{ gap: 8 }}>
-        <input type="text" placeholder={t.cmsTrTitle} value={row.title || ""} onChange={(e) => set("title", e.target.value)} />
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <input type="text" placeholder={t.cmsTrCategory} value={row.category || ""} onChange={(e) => set("category", e.target.value)} style={{ flex: "1 1 150px", width: "auto" }} />
-          <input type="text" placeholder={t.cmsTrBadge} value={row.badge_text || ""} onChange={(e) => set("badge_text", e.target.value)} style={{ flex: "1 1 150px", width: "auto" }} />
-        </div>
-        <textarea rows={4} placeholder={t.cmsTrDesc} value={row.description || ""} onChange={(e) => set("description", e.target.value)} />
-      </div>
-    </details>
-  );
+async function mtTranslate(text, target, source = "ru") {
+  const src = String(text || "").trim();
+  if (!src) return "";
+  const chunks = [];
+  src.split(/\n/).forEach((line) => {
+    if (!line.trim()) {
+      chunks.push(null);
+      return;
+    }
+    let buf = "";
+    line.split(/(?<=[.!?…])\s+/).forEach((sentence) => {
+      if ((buf + " " + sentence).trim().length > 450 && buf) {
+        chunks.push(buf.trim());
+        buf = sentence;
+      } else {
+        buf = (buf + " " + sentence).trim();
+      }
+    });
+    if (buf) chunks.push(buf.trim());
+    chunks.push("\n");
+  });
+  let out = "";
+  for (const chunk of chunks) {
+    if (chunk === null || chunk === "\n") {
+      out += "\n";
+      continue;
+    }
+    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${source}|${target}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("translate http " + res.status);
+    const json = await res.json();
+    const text2 = json?.responseData?.translatedText;
+    if (!text2 || Number(json.responseStatus) !== 200) throw new Error("translate failed");
+    out += (out && !out.endsWith("\n") ? " " : "") + text2;
+  }
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+const hasCyrillic = (text) => /[\u0400-\u04FF]/.test(String(text || ""));
+
+// Translates the post fields into every site language except the one it was written in.
+// Fields whose text did not change reuse `previous` translations.
+async function buildPostTranslations(fields, previousFields = null, previous = null) {
+  const sample = `${fields.title} ${fields.description}`;
+  const src = hasCyrillic(sample) ? "ru" : "Autodetect";
+  const targets = TR_LANGS.filter((l) => !(src === "ru" && l === "ru"));
+  const keys = ["title", "category", "badge_text", "description"];
+  const out = {};
+  for (const lang of targets) {
+    const row = {};
+    for (const key of keys) {
+      const text = String(fields[key] || "").trim();
+      if (!text) continue;
+      const unchanged =
+        previousFields && String(previousFields[key] || "").trim() === text;
+      const kept = unchanged && previous?.[lang]?.[key];
+      row[key] = kept || (await mtTranslate(text, lang, src));
+    }
+    out[lang] = row;
+  }
+  return out;
 }
 
 export default function AdminPanel({ lang = "nl" }) {
@@ -732,6 +762,13 @@ export default function AdminPanel({ lang = "nl" }) {
     if (!supabase || !postForm.title.trim() || !postForm.description.trim()) return;
     setNotice("");
 
+    let translations = null;
+    try {
+      translations = await buildPostTranslations(postForm);
+    } catch (_e) {
+      translations = null; // post is still saved; translations are retried when the admin panel opens
+    }
+
     const { error } = await supabase.from("site_posts").insert([
       {
         title: postForm.title.trim(),
@@ -740,9 +777,7 @@ export default function AdminPanel({ lang = "nl" }) {
         image_url: postForm.image_url.trim() || null,
         description: postForm.description.trim(),
         published: Boolean(postForm.published),
-        ...(Object.keys(cleanTr(postForm.translations)).length
-          ? { translations: cleanTr(postForm.translations) }
-          : {}),
+        ...(translations ? { translations } : {}),
       },
     ]);
 
@@ -782,6 +817,13 @@ export default function AdminPanel({ lang = "nl" }) {
     if (!supabase || !editingPostForm.title.trim() || !editingPostForm.description.trim()) return;
     setNotice("");
 
+    let translations = null;
+    try {
+      translations = await buildPostTranslations(editingPostForm, post0, post0?.translations);
+    } catch (_e) {
+      translations = {}; // drop stale translations; they are rebuilt when the admin panel opens
+    }
+
     const { error } = await supabase
       .from("site_posts")
       .update({
@@ -791,10 +833,7 @@ export default function AdminPanel({ lang = "nl" }) {
         image_url: editingPostForm.image_url.trim() || null,
         description: editingPostForm.description.trim(),
         published: Boolean(editingPostForm.published),
-        ...(Object.keys(cleanTr(editingPostForm.translations)).length ||
-        (post0 && Object.keys(post0.translations || {}).length)
-          ? { translations: cleanTr(editingPostForm.translations) }
-          : {}),
+        ...(translations ? { translations } : {}),
         updated_at: new Date().toISOString(),
       })
       .eq("id", postId);
@@ -825,6 +864,39 @@ export default function AdminPanel({ lang = "nl" }) {
     setNotice(t.cmsPostDeletedNotice || "Пост удалён.");
     await loadData();
   };
+
+  // Existing posts without translations get them automatically (once per post per session).
+  const translatedIdsRef = React.useRef(new Set());
+  useEffect(() => {
+    if (!supabase || cmsPosts.length === 0) return;
+    const todo = cmsPosts.filter(
+      (post) =>
+        !translatedIdsRef.current.has(post.id) &&
+        (!post.translations || Object.keys(post.translations).length === 0)
+    );
+    if (todo.length === 0) return;
+    todo.forEach((post) => translatedIdsRef.current.add(post.id));
+    let cancelled = false;
+    (async () => {
+      let saved = 0;
+      for (const post of todo) {
+        try {
+          const translations = await buildPostTranslations(post);
+          const { error } = await supabase
+            .from("site_posts")
+            .update({ translations })
+            .eq("id", post.id);
+          if (!error) saved += 1;
+        } catch (_e) {
+          // leave for the next time the admin panel is opened
+        }
+      }
+      if (!cancelled && saved > 0) await loadData();
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cmsPosts, loadData]);
 
   useEffect(() => {
     const samplePack =
@@ -1628,12 +1700,6 @@ export default function AdminPanel({ lang = "nl" }) {
                 }
               />
 
-              <PostTranslationsEditor
-                t={t}
-                value={postForm.translations}
-                onChange={(v) => setPostForm((p) => ({ ...p, translations: v }))}
-              />
-
               <div
                 style={{
                   display: "flex",
@@ -1725,13 +1791,6 @@ export default function AdminPanel({ lang = "nl" }) {
                                   ...p,
                                   description: e.target.value,
                                 }))
-                              }
-                            />
-                            <PostTranslationsEditor
-                              t={t}
-                              value={editingPostForm.translations}
-                              onChange={(v) =>
-                                setEditingPostForm((p) => ({ ...p, translations: v }))
                               }
                             />
                           </div>

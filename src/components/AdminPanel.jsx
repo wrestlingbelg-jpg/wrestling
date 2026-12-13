@@ -987,7 +987,6 @@ export default function AdminPanel({ lang = "nl" }) {
             </div>
           )}
         </div>
-        </div>
       ) : tab === "accounts" ? (
         <div style={{ marginTop: 20 }}>
           <div style={{ marginBottom: 14 }}>
@@ -1156,7 +1155,7 @@ export default function AdminPanel({ lang = "nl" }) {
             </div>
           )}
         </div>
-      ) : ) : tab === "cms" ? (
+      ) : tab === "cms" ? (
         <div style={{ marginTop: 20, display: "grid", gap: 24 }}>
           <div>
             <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>

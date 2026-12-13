@@ -36,6 +36,10 @@ export const TRANSLATIONS = {
       row1Sub: "Maandag, woensdag en vrijdag • 18:30 – 20:00",
       row2Title: "Volwassenen",
       row2Sub: "Maandag t/m vrijdag • 18:30 – 20:00",
+      rows: [
+        { label: "Beginners & Kinderen", value: "Maandag, woensdag en vrijdag • 18:30 – 20:00" },
+        { label: "Volwassenen", value: "Maandag t/m vrijdag • 18:30 – 20:00" },
+      ],
     },
     scheduleSection: {
       kicker: "Trainingsrooster",
@@ -398,6 +402,10 @@ export const TRANSLATIONS = {
       row1Sub: "Monday, Wednesday & Friday • 18:30 – 20:00",
       row2Title: "Adults",
       row2Sub: "Monday through Friday • 18:30 – 20:00",
+      rows: [
+        { label: "Beginners & Kids", value: "Monday, Wednesday & Friday • 18:30 – 20:00" },
+        { label: "Adults", value: "Monday through Friday • 18:30 – 20:00" },
+      ],
     },
     scheduleSection: {
       kicker: "Training Schedule",
@@ -758,6 +766,10 @@ export const TRANSLATIONS = {
       row1Sub: "Понедельник, среда и пятница • 18:30 – 20:00",
       row2Title: "Взрослые",
       row2Sub: "С понедельника по пятницу • 18:30 – 20:00",
+      rows: [
+        { label: "Новички и дети", value: "Понедельник, среда и пятница • 18:30 – 20:00" },
+        { label: "Взрослые", value: "С понедельника по пятницу • 18:30 – 20:00" },
+      ],
     },
     scheduleSection: {
       kicker: "Расписание занятий",

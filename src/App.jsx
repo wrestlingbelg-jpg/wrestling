@@ -241,7 +241,7 @@ export default function App() {
             </div>
 
             <div className="hero-stats">
-              {t.hero.stats.map((item) => (
+              {(t.hero?.stats ?? []).map((item) => (
                 <div className="stat-card" key={item.label}>
                   <div className="font-display stat-value">{item.value}</div>
                   <div className="stat-label">{item.label}</div>
@@ -264,7 +264,7 @@ export default function App() {
             <p className="panel-sub">{t.panel.subtitle}</p>
 
             <div className="panel-chips">
-              {t.panel.chips.map((chip) => (
+              {(t.panel?.chips ?? []).map((chip) => (
                 <span className="chip" key={chip}>
                   {chip}
                 </span>
@@ -272,12 +272,19 @@ export default function App() {
             </div>
 
             <div className="panel-rows">
-              {t.panel.rows.map((row) => (
-                <div className="panel-row" key={row.label}>
-                  <strong>{row.label}</strong>
-                  <span>{row.value}</span>
-                </div>
-              ))}
+              {(
+                t.panel?.rows ?? [
+                  { label: t.panel?.row1Title, value: t.panel?.row1Sub },
+                  { label: t.panel?.row2Title, value: t.panel?.row2Sub },
+                ]
+              )
+                .filter((row) => row?.label || row?.value)
+                .map((row, idx) => (
+                  <div className="panel-row" key={row.label || idx}>
+                    <strong>{row.label}</strong>
+                    <span>{row.value}</span>
+                  </div>
+                ))}
             </div>
           </motion.aside>
         </section>
@@ -355,7 +362,7 @@ export default function App() {
           </div>
 
           <div className="features-grid">
-            {t.clubSection.features.map((feat, idx) => {
+            {(t.clubSection?.features ?? []).map((feat, idx) => {
               const Icon = FEATURE_ICONS[idx % FEATURE_ICONS.length];
               return (
                 <motion.div
@@ -546,7 +553,7 @@ export default function App() {
                       value={formData.groupKey}
                       onChange={handleChange}
                     >
-                      {t.scheduleSection.items.map((item) => (
+                      {(t.scheduleSection?.items ?? []).map((item) => (
                         <option key={item.groupKey} value={item.groupKey}>
                           {item.groupLabel}
                         </option>

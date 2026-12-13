@@ -142,6 +142,7 @@ export default function App() {
               <button
                 type="button"
                 className="nav-account-btn"
+                aria-label={t.loginSection.navLabel}
                 onClick={() => setAccountOpen(true)}
               >
                 {t.loginSection.navLabel}

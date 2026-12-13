@@ -44,6 +44,12 @@ export default function MemberPortal({ lang = "nl" }) {
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [requestGroupKey, setRequestGroupKey] = useState("Beginners");
+  const [requestNotes, setRequestNotes] = useState("");
+  const [submittingAuth, setSubmittingAuth] = useState(false);
 
   const [viewMode, setViewMode] = useState("auto");
   const [dbRole, setDbRole] = useState("");
@@ -193,26 +199,78 @@ export default function MemberPortal({ lang = "nl" }) {
     setAuthNotice("");
     if (!supabase) return;
 
+    setSubmittingAuth(true);
+
     if (authMode === "login") {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
         email: email.trim(),
         password,
       });
       if (error) {
+        setSubmittingAuth(false);
         setAuthError(error.message && error.message !== "Invalid login credentials" ? `${t.loginError} (${error.message})` : t.loginError);
+        return;
       }
+
+      const signedUser = signInData?.user;
+      if (signedUser) {
+        const { data: accProfile } = await supabase
+          .from("account_profiles")
+          .select("status, active, approved, role")
+          .eq("user_id", signedUser.id)
+          .maybeSingle();
+
+        const isBlockedByApproval =
+          accProfile &&
+          (accProfile.active === false ||
+            accProfile.approved === false ||
+            ["pending", "rejected", "disabled", "inactive"].includes(
+              String(accProfile.status || "").toLowerCase()
+            ));
+
+        if (isBlockedByApproval) {
+          await supabase.auth.signOut();
+          setSubmittingAuth(false);
+          setAuthError(
+            t.approvalPendingError ||
+              "Ваш аккаунт ещё не одобрен администратором или ожидает проверки."
+          );
+          return;
+        }
+      }
+      setSubmittingAuth(false);
     } else {
-      const { error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: { role: "member" },
+      const fullName = `${firstName.trim()} ${lastName.trim()}`.trim();
+      const contactParts = [email.trim(), phone.trim()].filter(Boolean);
+      const noteParts = [
+        "[ACCOUNT_APPROVAL_REQUEST]",
+        phone.trim() ? `Phone: ${phone.trim()}` : "",
+        password ? "Password requested for post-approval activation" : "",
+        requestNotes.trim(),
+      ].filter(Boolean);
+
+      const { error } = await supabase.from("trial_requests").insert([
+        {
+          name: fullName || email.trim(),
+          group_key: requestGroupKey || "Beginners",
+          contact: contactParts.join(" • "),
+          notes: noteParts.join(" | "),
+          lang,
+          status: "pending",
         },
-      });
+      ]);
+
+      setSubmittingAuth(false);
+
       if (error) {
         setAuthError(t.registerError);
       } else {
         setAuthNotice(t.registerSuccess);
+        setFirstName("");
+        setLastName("");
+        setPhone("");
+        setRequestNotes("");
+        setPassword("");
       }
     }
   };
@@ -286,7 +344,7 @@ export default function MemberPortal({ lang = "nl" }) {
 
   if (!session) {
     return (
-      <div className="admin-card" style={{ maxWidth: 460 }}>
+      <div className="auth-card">
         <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
           <button
             type="button"
@@ -320,6 +378,33 @@ export default function MemberPortal({ lang = "nl" }) {
         </p>
 
         <form onSubmit={handleAuthSubmit} className="form-grid">
+          {authMode === "register" && (
+            <>
+              <div className="auth-row-2">
+                <label>
+                  {t.firstNameLabel || "Имя"}
+                  <input
+                    type="text"
+                    required
+                    placeholder={t.firstNamePlaceholder || "Имя"}
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  {t.lastNameLabel || "Фамилия"}
+                  <input
+                    type="text"
+                    required
+                    placeholder={t.lastNamePlaceholder || "Фамилия"}
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
           <label>
             {t.emailLabel}
             <input
@@ -333,13 +418,45 @@ export default function MemberPortal({ lang = "nl" }) {
               onChange={(e) => setEmail(e.target.value)}
             />
           </label>
+
+          {authMode === "register" && (
+            <>
+              <label>
+                {t.phoneLabel || "Телефон / WhatsApp"}
+                <input
+                  type="tel"
+                  required
+                  placeholder={t.phonePlaceholder || "+32 ..."}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+
+              <label>
+                {t.groupSelectLabel || "Группа"}
+                <select
+                  value={requestGroupKey}
+                  onChange={(e) => setRequestGroupKey(e.target.value)}
+                >
+                  {Object.entries(t.groups || { Beginners: "Beginners", Kinderen: "Kinderen", Volwassenen: "Volwassenen" }).map(
+                    ([key, label]) => (
+                      <option key={key} value={key}>
+                        {label}
+                      </option>
+                    )
+                  )}
+                </select>
+              </label>
+            </>
+          )}
+
           <label>
             {t.passwordLabel}
             <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
               <input
                 type={showPassword ? "text" : "password"}
-                required
-                minLength={6}
+                required={authMode === "login"}
+                minLength={authMode === "login" ? 6 : 0}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -368,6 +485,19 @@ export default function MemberPortal({ lang = "nl" }) {
               </button>
             </div>
           </label>
+
+          {authMode === "register" && (
+            <label>
+              {t.requestNotesLabel || "Комментарий (необязательно)"}
+              <input
+                type="text"
+                placeholder={t.requestNotesPlaceholder || ""}
+                value={requestNotes}
+                onChange={(e) => setRequestNotes(e.target.value)}
+              />
+            </label>
+          )}
+
           {authError && (
             <div style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>
               {authError}
@@ -378,8 +508,8 @@ export default function MemberPortal({ lang = "nl" }) {
               {authNotice}
             </div>
           )}
-          <button type="submit" className="btn btn-primary">
-            {authMode === "login" ? t.loginBtn : t.registerBtn}
+          <button type="submit" className="btn btn-primary" disabled={submittingAuth}>
+            {submittingAuth ? "..." : authMode === "login" ? t.loginBtn : t.registerBtn}
           </button>
         </form>
       </div>

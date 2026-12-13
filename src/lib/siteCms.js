@@ -101,3 +101,16 @@ export async function fetchHomepageCmsData(includeUnpublished = false) {
     overrides: overridesData || [],
   };
 }
+
+export function localizePost(post, lang) {
+  const tr = post?.translations?.[lang];
+  if (!tr || typeof tr !== "object") return post;
+  const pick = (key) => (typeof tr[key] === "string" && tr[key].trim() ? tr[key].trim() : post[key]);
+  return {
+    ...post,
+    title: pick("title"),
+    category: pick("category"),
+    badge_text: pick("badge_text"),
+    description: pick("description"),
+  };
+}

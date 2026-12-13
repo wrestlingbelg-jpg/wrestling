@@ -12,6 +12,7 @@ import {
   Dumbbell,
   Menu,
   X,
+  ArrowRight,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
 import { applyContentOverrides, fetchHomepageCmsData } from "./lib/siteCms";
@@ -70,6 +71,7 @@ export default function App() {
 
   const [cmsPosts, setCmsPosts] = useState([]);
   const [cmsLoaded, setCmsLoaded] = useState(false);
+  const [openPost, setOpenPost] = useState(null);
   const [cmsOverrides, setCmsOverrides] = useState([]);
 
   useEffect(() => {
@@ -97,17 +99,27 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    if (!menuOpen && !accountOpen) return undefined;
+    if (!menuOpen && !accountOpen && !openPost) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") {
         setMenuOpen(false);
         setAccountOpen(false);
+        setOpenPost(null);
         setAuthRedirectNotice("");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen, accountOpen]);
+  }, [menuOpen, accountOpen, openPost]);
+
+  useEffect(() => {
+    if (!openPost) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [openPost]);
 
   useEffect(() => {
     document.documentElement.lang = t.htmlLang;
@@ -460,7 +472,11 @@ export default function App() {
           {cmsPosts.length > 0 ? (
             <div className="news-grid">
               {cmsPosts.map((post) => (
-                <article className="news-card" key={post.id}>
+                <article
+                  className="news-card"
+                  key={post.id}
+                  onClick={() => setOpenPost(post)}
+                >
                   {post.image_url && (
                     <img
                       src={post.image_url}
@@ -484,7 +500,17 @@ export default function App() {
                       )}
                     </div>
                     <h3 className="font-display news-title">{post.title}</h3>
-                    <p className="news-text">{post.description}</p>
+                    <button
+                      type="button"
+                      className="news-more"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenPost(post);
+                      }}
+                    >
+                      {t.appMessages.readMore}
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </button>
                   </div>
                 </article>
               ))}
@@ -689,6 +715,49 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      {openPost && (
+        <div
+          className="post-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={openPost.title}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setOpenPost(null);
+          }}
+        >
+          <article className="post-modal-window">
+            <button
+              type="button"
+              className="post-modal-close"
+              aria-label={t.appMessages.close}
+              onClick={() => setOpenPost(null)}
+            >
+              <X size={20} aria-hidden="true" />
+            </button>
+            {openPost.image_url && (
+              <img src={openPost.image_url} alt={openPost.title} className="post-modal-image" />
+            )}
+            <div className="post-modal-body">
+              <div className="news-meta">
+                <span className="badge-level">
+                  {openPost.category || t.appMessages.newsFallbackCategory}
+                </span>
+                {openPost.badge_text && (
+                  <span className="time-badge">{openPost.badge_text}</span>
+                )}
+                {openPost.created_at && (
+                  <time className="news-date" dateTime={openPost.created_at}>
+                    {formatPostDate(openPost.created_at, lang)}
+                  </time>
+                )}
+              </div>
+              <h2 className="font-display post-modal-title">{openPost.title}</h2>
+              <p className="news-text">{openPost.description}</p>
+            </div>
+          </article>
+        </div>
+      )}
 
       {accountOpen && (
         <div

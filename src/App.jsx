@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Calendar,
@@ -19,7 +19,7 @@ import {
   Share2,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
-import { applyContentOverrides, fetchHomepageCmsData } from "./lib/siteCms";
+import { applyContentOverrides, fetchHomepageCmsData, localizePost } from "./lib/siteCms";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 
@@ -188,7 +188,11 @@ export default function App() {
     notes: "",
   });
 
-  const [cmsPosts, setCmsPosts] = useState([]);
+  const [rawCmsPosts, setCmsPosts] = useState([]);
+  const cmsPosts = useMemo(
+    () => rawCmsPosts.map((post) => localizePost(post, lang)),
+    [rawCmsPosts, lang]
+  );
   const [cmsLoaded, setCmsLoaded] = useState(false);
   const [route, setRoute] = useState(parseRoute);
   const [linkCopied, setLinkCopied] = useState(false);

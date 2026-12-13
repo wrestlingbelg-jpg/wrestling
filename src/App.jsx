@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   Calendar,
@@ -13,6 +13,10 @@ import {
   Menu,
   X,
   ArrowRight,
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Share2,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
 import { applyContentOverrides, fetchHomepageCmsData } from "./lib/siteCms";
@@ -51,6 +55,121 @@ function readStoredLang() {
   return "nl";
 }
 
+function parseRoute() {
+  if (typeof window === "undefined") return { type: "home" };
+  const match = window.location.hash.match(/^#\/news\/(.+)$/);
+  return match ? { type: "post", id: decodeURIComponent(match[1]) } : { type: "home" };
+}
+
+function splitParagraphs(text) {
+  return String(text || "")
+    .split(/\n\s*\n|\r\n\s*\r\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+function PostCard({ post, lang, readMore, fallbackCategory, onOpen }) {
+  return (
+    <a
+      className="news-card"
+      href={`#/news/${encodeURIComponent(post.id)}`}
+      onClick={onOpen}
+    >
+      <div className="news-media">
+        {post.image_url ? (
+          <img src={post.image_url} alt="" className="news-image" loading="lazy" />
+        ) : (
+          <div className="news-image news-image-empty" aria-hidden="true" />
+        )}
+      </div>
+      <div className="news-body">
+        <div className="news-meta">
+          <span className="badge-level">{post.category || fallbackCategory}</span>
+          {post.badge_text && <span className="time-badge">{post.badge_text}</span>}
+          {post.created_at && (
+            <time className="news-date" dateTime={post.created_at}>
+              {formatPostDate(post.created_at, lang)}
+            </time>
+          )}
+        </div>
+        <h3 className="font-display news-title">{post.title}</h3>
+        <span className="news-more">
+          {readMore}
+          <ArrowRight size={16} aria-hidden="true" />
+        </span>
+      </div>
+    </a>
+  );
+}
+
+function NewsCarousel({ posts, lang, labels, onOpen }) {
+  const trackRef = useRef(null);
+  const [edges, setEdges] = useState({ prev: false, next: false });
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el) return undefined;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      setEdges({ prev: el.scrollLeft > 4, next: el.scrollLeft < max - 4, scrollable: max > 4 });
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [posts.length]);
+
+  const scrollByCard = (direction) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const card = el.querySelector(".news-card");
+    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
+    el.scrollBy({ left: direction * step, behavior: "smooth" });
+  };
+
+  return (
+    <div className="news-carousel">
+      {edges.scrollable && (
+        <div className="news-nav">
+          <button
+            type="button"
+            className="news-nav-btn"
+            aria-label={labels.prev}
+            disabled={!edges.prev}
+            onClick={() => scrollByCard(-1)}
+          >
+            <ChevronLeft size={22} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="news-nav-btn"
+            aria-label={labels.next}
+            disabled={!edges.next}
+            onClick={() => scrollByCard(1)}
+          >
+            <ChevronRight size={22} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      <div className="news-track" ref={trackRef} role="region" aria-label={labels.region} tabIndex={0}>
+        {posts.map((post) => (
+          <PostCard
+            key={post.id}
+            post={post}
+            lang={lang}
+            readMore={labels.readMore}
+            fallbackCategory={labels.fallbackCategory}
+            onOpen={onOpen}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [lang, setLang] = useState(readStoredLang);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -71,7 +190,10 @@ export default function App() {
 
   const [cmsPosts, setCmsPosts] = useState([]);
   const [cmsLoaded, setCmsLoaded] = useState(false);
-  const [openPost, setOpenPost] = useState(null);
+  const [route, setRoute] = useState(parseRoute);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const homeScrollRef = useRef(0);
+  const prevRouteType = useRef(route.type);
   const [cmsOverrides, setCmsOverrides] = useState([]);
 
   useEffect(() => {
@@ -99,27 +221,46 @@ export default function App() {
   }, [lang]);
 
   useEffect(() => {
-    if (!menuOpen && !accountOpen && !openPost) return undefined;
+    if (!menuOpen && !accountOpen) return undefined;
     const onKey = (e) => {
       if (e.key === "Escape") {
         setMenuOpen(false);
         setAccountOpen(false);
-        setOpenPost(null);
         setAuthRedirectNotice("");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen, accountOpen, openPost]);
+  }, [menuOpen, accountOpen]);
 
   useEffect(() => {
-    if (!openPost) return undefined;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
+    const onHash = () => {
+      setMenuOpen(false);
+      setRoute(parseRoute());
     };
-  }, [openPost]);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  useEffect(() => {
+    const previous = prevRouteType.current;
+    prevRouteType.current = route.type;
+    if (route.type === "post") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      return;
+    }
+    if (previous === "post") {
+      const id = window.location.hash.replace("#", "");
+      requestAnimationFrame(() => {
+        const target = id ? document.getElementById(id) : null;
+        if (target) {
+          target.scrollIntoView({ behavior: "auto" });
+        } else {
+          window.scrollTo({ top: homeScrollRef.current || 0, behavior: "auto" });
+        }
+      });
+    }
+  }, [route]);
 
   useEffect(() => {
     document.documentElement.lang = t.htmlLang;
@@ -247,6 +388,129 @@ export default function App() {
     { id: "volwassenen", label: t.scheduleSection.filters.volwassenen },
   ];
 
+  const rememberHomeScroll = () => {
+    homeScrollRef.current = window.scrollY;
+  };
+
+  const activePost =
+    route.type === "post" ? cmsPosts.find((post) => String(post.id) === String(route.id)) : null;
+
+  useEffect(() => {
+    if (!activePost) return undefined;
+    document.title = `${activePost.title} — WRESTLING GYM`;
+    return () => {
+      document.title = t.pageTitle;
+    };
+  }, [activePost, t.pageTitle]);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: activePost?.title || "WRESTLING GYM", url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      window.setTimeout(() => setLinkCopied(false), 2200);
+    } catch (_err) {
+      // user cancelled sharing or clipboard unavailable
+    }
+  };
+
+  const renderPostPage = () => {
+    if (!activePost) {
+      return (
+        <main className="container post-page">
+          <a href="#news" className="post-back">
+            <ArrowLeft size={18} aria-hidden="true" />
+            {t.appMessages.backToNews}
+          </a>
+          <div className="news-empty">
+            {cmsLoaded ? t.appMessages.postNotFound : t.appMessages.postLoading}
+          </div>
+        </main>
+      );
+    }
+
+    const paragraphs = splitParagraphs(activePost.description);
+    const otherPosts = cmsPosts.filter((post) => post.id !== activePost.id).slice(0, 6);
+
+    return (
+      <main className="container post-page">
+        <a href="#news" className="post-back">
+          <ArrowLeft size={18} aria-hidden="true" />
+          {t.appMessages.backToNews}
+        </a>
+
+        <article className="post">
+          <header className="post-head">
+            <div className="news-meta">
+              <span className="badge-level">
+                {activePost.category || t.appMessages.newsFallbackCategory}
+              </span>
+              {activePost.badge_text && (
+                <span className="time-badge">{activePost.badge_text}</span>
+              )}
+              {activePost.created_at && (
+                <time className="news-date" dateTime={activePost.created_at}>
+                  {formatPostDate(activePost.created_at, lang)}
+                </time>
+              )}
+            </div>
+            <h1 className="font-display post-title">{activePost.title}</h1>
+          </header>
+
+          {activePost.image_url && (
+            <figure className="post-cover">
+              <img src={activePost.image_url} alt="" className="post-cover-bg" aria-hidden="true" />
+              <img src={activePost.image_url} alt={activePost.title} className="post-cover-img" />
+            </figure>
+          )}
+
+          <div className="post-content">
+            {paragraphs.map((paragraph, index) => (
+              <p key={index} className={index === 0 && paragraphs.length > 1 ? "post-lead" : undefined}>
+                {paragraph}
+              </p>
+            ))}
+          </div>
+
+          <footer className="post-foot">
+            <button type="button" className="btn btn-ghost" onClick={handleShare}>
+              <Share2 size={16} aria-hidden="true" />
+              {linkCopied ? t.appMessages.linkCopied : t.appMessages.share}
+            </button>
+            <a href="#proefles" className="btn btn-primary">
+              {t.hero.primaryCta}
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
+          </footer>
+        </article>
+
+        {otherPosts.length > 0 && (
+          <section className="post-more" aria-labelledby="more-news-title">
+            <h2 id="more-news-title" className="font-display post-more-title">
+              {t.appMessages.moreNews}
+            </h2>
+            <NewsCarousel
+              posts={otherPosts}
+              lang={lang}
+              onOpen={rememberHomeScroll}
+              labels={{
+                prev: t.appMessages.prevPosts,
+                next: t.appMessages.nextPosts,
+                region: t.appMessages.moreNews,
+                readMore: t.appMessages.readMore,
+                fallbackCategory: t.appMessages.newsFallbackCategory,
+              }}
+            />
+          </section>
+        )}
+      </main>
+    );
+  };
+
   return (
     <>
       <div className="bg-grid" />
@@ -323,6 +587,9 @@ export default function App() {
         )}
       </motion.header>
 
+      {route.type === "post" ? (
+        renderPostPage()
+      ) : (
       <main id="top">
         <section className="container hero">
           <motion.div
@@ -470,51 +737,18 @@ export default function App() {
           </div>
 
           {cmsPosts.length > 0 ? (
-            <div className="news-grid">
-              {cmsPosts.map((post) => (
-                <article
-                  className="news-card"
-                  key={post.id}
-                  onClick={() => setOpenPost(post)}
-                >
-                  {post.image_url && (
-                    <img
-                      src={post.image_url}
-                      alt={post.title}
-                      className="news-image"
-                      loading="lazy"
-                    />
-                  )}
-                  <div className="news-body">
-                    <div className="news-meta">
-                      <span className="badge-level">
-                        {post.category || t.appMessages.newsFallbackCategory}
-                      </span>
-                      {post.badge_text && (
-                        <span className="time-badge">{post.badge_text}</span>
-                      )}
-                      {post.created_at && (
-                        <time className="news-date" dateTime={post.created_at}>
-                          {formatPostDate(post.created_at, lang)}
-                        </time>
-                      )}
-                    </div>
-                    <h3 className="font-display news-title">{post.title}</h3>
-                    <button
-                      type="button"
-                      className="news-more"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpenPost(post);
-                      }}
-                    >
-                      {t.appMessages.readMore}
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
+            <NewsCarousel
+              posts={cmsPosts}
+              lang={lang}
+              onOpen={rememberHomeScroll}
+              labels={{
+                prev: t.appMessages.prevPosts,
+                next: t.appMessages.nextPosts,
+                region: t.newsSection.title,
+                readMore: t.appMessages.readMore,
+                fallbackCategory: t.appMessages.newsFallbackCategory,
+              }}
+            />
           ) : (
             cmsLoaded && <div className="news-empty">{t.newsSection.empty}</div>
           )}
@@ -715,48 +949,6 @@ export default function App() {
           </div>
         </section>
       </main>
-
-      {openPost && (
-        <div
-          className="post-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label={openPost.title}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setOpenPost(null);
-          }}
-        >
-          <article className="post-modal-window">
-            <button
-              type="button"
-              className="post-modal-close"
-              aria-label={t.appMessages.close}
-              onClick={() => setOpenPost(null)}
-            >
-              <X size={20} aria-hidden="true" />
-            </button>
-            {openPost.image_url && (
-              <img src={openPost.image_url} alt={openPost.title} className="post-modal-image" />
-            )}
-            <div className="post-modal-body">
-              <div className="news-meta">
-                <span className="badge-level">
-                  {openPost.category || t.appMessages.newsFallbackCategory}
-                </span>
-                {openPost.badge_text && (
-                  <span className="time-badge">{openPost.badge_text}</span>
-                )}
-                {openPost.created_at && (
-                  <time className="news-date" dateTime={openPost.created_at}>
-                    {formatPostDate(openPost.created_at, lang)}
-                  </time>
-                )}
-              </div>
-              <h2 className="font-display post-modal-title">{openPost.title}</h2>
-              <p className="news-text">{openPost.description}</p>
-            </div>
-          </article>
-        </div>
       )}
 
       {accountOpen && (

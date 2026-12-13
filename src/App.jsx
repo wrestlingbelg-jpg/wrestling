@@ -9,7 +9,6 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Instagram,
-  Dumbbell,
   Menu,
   X,
   ArrowRight,
@@ -531,9 +530,13 @@ export default function App() {
       >
         <div className="container navbar-inner">
           <a href="#top" className="brand" onClick={closeMenu}>
-            <span className="brand-badge">
-              <Dumbbell size={20} color="#fff" />
-            </span>
+            <img
+              src="/logo-112.webp"
+              alt="Wrestling Gym"
+              className="brand-logo"
+              width="44"
+              height="44"
+            />
             <span className="brand-text">
               <span className="brand-title">WRESTLING GYM</span>
               <span className="brand-sub">{t.brandSub}</span>
@@ -643,6 +646,14 @@ export default function App() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: 0.1 }}
           >
+            <img
+              src="/logo-320.webp"
+              alt=""
+              aria-hidden="true"
+              className="panel-logo"
+              width="120"
+              height="120"
+            />
             <div className="panel-live">
               <span className="panel-live-dot" />
               {t.panel.liveTag}
@@ -974,7 +985,15 @@ export default function App() {
         >
           <div className="account-modal-window">
             <div className="account-modal-header">
-              <div>
+              <img
+                src="/logo-112.webp"
+                alt=""
+                aria-hidden="true"
+                className="modal-logo"
+                width="56"
+                height="56"
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="section-kicker modal-kicker">
                   {t.loginSection.kicker}
                 </div>
@@ -1026,12 +1045,22 @@ export default function App() {
       )}
 
       <footer className="container footer">
+        <div className="footer-id">
+        <img
+          src="/logo-112.webp"
+          alt="Wrestling Gym"
+          className="footer-logo"
+          width="64"
+          height="64"
+          loading="lazy"
+        />
         <div className="footer-brand">
           <strong>WRESTLING GYM</strong>
           <span>{t.footer.clubText}</span>
           <span className="footer-copy">
             © {new Date().getFullYear()} · {t.appMessages.allRightsReserved}
           </span>
+        </div>
         </div>
         <div className="footer-links">
           <button type="button" className="footer-account-btn" onClick={openAccount}>

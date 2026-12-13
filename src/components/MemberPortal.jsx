@@ -33,7 +33,9 @@ function isAdminUser(user) {
   return ["admin", "coach"].includes(String(metaRole).toLowerCase());
 }
 
-export default function MemberPortal({ lang = "nl" }) {
+const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
+
+export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) {
   const t = TRANSLATIONS[lang]?.loginPortal || TRANSLATIONS.nl.loginPortal;
 
   const [session, setSession] = useState(null);
@@ -235,6 +237,48 @@ export default function MemberPortal({ lang = "nl" }) {
             t.approvalPendingError ||
               "Ваш аккаунт ещё не одобрен администратором или ожидает проверки."
           );
+          return;
+        }
+      }
+      if (signedUser) {
+        let queued = null;
+        try {
+          if (typeof window !== "undefined") {
+            const rawQueued = window.sessionStorage.getItem(PENDING_REQUEST_STORAGE_KEY);
+            if (rawQueued) {
+              queued = JSON.parse(rawQueued);
+            }
+          }
+        } catch (_err) {
+          queued = null;
+        }
+
+        if (queued && (queued.name || queued.contact)) {
+          const { error: reqInsertErr } = await supabase.from("trial_requests").insert([
+            {
+              name: queued.name || signedUser.email || "Athlete",
+              group_key: queued.groupKey || "Beginners",
+              contact: queued.contact || signedUser.email || "",
+              notes: queued.notes || null,
+              lang: queued.lang || lang,
+              status: "pending",
+            },
+          ]);
+          try {
+            if (typeof window !== "undefined") {
+              window.sessionStorage.removeItem(PENDING_REQUEST_STORAGE_KEY);
+            }
+          } catch (_err) {
+            // ignore
+          }
+          setSubmittingAuth(false);
+          if (reqInsertErr) {
+            setAuthError(
+              "Вход выполнен, но не удалось автоматически отправить сохранённую заявку."
+            );
+          } else if (typeof onQueuedRequestSubmitted === "function") {
+            onQueuedRequestSubmitted(queued);
+          }
           return;
         }
       }

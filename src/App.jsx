@@ -593,8 +593,8 @@ export default function App() {
               src={logoUrl}
               alt="Wrestling Gym"
               className="brand-logo"
-              width="44"
-              height="44"
+              width="63"
+              height="38"
             />
             <span className="brand-text">
               <span className="brand-title">WRESTLING GYM</span>

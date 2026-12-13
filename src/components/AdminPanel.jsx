@@ -190,7 +190,13 @@ export default function AdminPanel({ lang = "nl" }) {
       setRequests(reqData || []);
       setMembers(memData || []);
       setAbsences(absData || []);
-      if (!accError) {
+      if (accError) {
+        setNotice((prev) =>
+          prev
+            ? `${prev} | account_profiles: ${accError.message}`
+            : `account_profiles: ${accError.message}`
+        );
+      } else {
         setAccounts(accData || []);
       }
       setCmsPosts(postsData || []);
@@ -880,7 +886,109 @@ export default function AdminPanel({ lang = "nl" }) {
 
           {filteredRequests.length === 0 ? (
             <p style={{ color: "var(--muted)" }}>{t.noRequestsInStatus}</p>
-          ) : tab === "accounts" ? (
+      ) : (
+            <div className="admin-list">
+              {filteredRequests.map((req) => {
+                const groupLabel = t.groups?.[req.group_key] || req.group_key;
+                const statusLabel =
+                  t.statusFilters?.[req.status] || req.status;
+                const waUrl = buildWhatsAppLink(
+                  req.contact,
+                  req.name,
+                  groupLabel,
+                  t.whatsappMessage
+                );
+                return (
+                  <div key={req.id} className="admin-row">
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: 10,
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                        }}
+                      >
+                        <strong style={{ fontSize: 16 }}>{req.name}</strong>
+                        <span className="time-badge">{groupLabel}</span>
+                        <span className={`status-pill status-${req.status}`}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <div
+                        style={{ fontSize: 13, color: "#cbd5e1", marginTop: 6 }}
+                      >
+                        {t.contactLabel} <strong>{req.contact}</strong>
+                        {req.lang
+                          ? ` • ${t.langLabel} ${req.lang.toUpperCase()}`
+                          : ""}
+                      </div>
+                      {req.notes && (
+                        <div
+                          style={{
+                            fontSize: 13,
+                            color: "var(--muted)",
+                            marginTop: 4,
+                          }}
+                        >
+                          {t.noteLabel} {req.notes}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="admin-actions">
+                      {req.status !== "confirmed" && (
+                        <button
+                          type="button"
+                          className="btn btn-primary"
+                          style={{ padding: "8px 14px", fontSize: 13 }}
+                          onClick={() => handleConfirmRequest(req)}
+                        >
+                          <CheckCircle2 size={16} />
+                          {t.confirmBtn}
+                        </button>
+                      )}
+                      {req.status === "pending" && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          style={{ padding: "8px 14px", fontSize: 13 }}
+                          onClick={() => handleRejectRequest(req.id)}
+                        >
+                          <XCircle size={16} />
+                          {t.rejectBtn}
+                        </button>
+                      )}
+                      {waUrl && (
+                        <a
+                          href={waUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-ghost"
+                          style={{ padding: "8px 14px", fontSize: 13 }}
+                        >
+                          <MessageCircle size={16} />
+                          {t.whatsappBtn}
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost"
+                        style={{ padding: "8px 12px", fontSize: 13 }}
+                        onClick={() => handleDeleteRequest(req.id)}
+                        title={t.deleteRequestTitle}
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        </div>
+      ) : tab === "accounts" ? (
         <div style={{ marginTop: 20 }}>
           <div style={{ marginBottom: 14 }}>
             <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
@@ -1048,108 +1156,7 @@ export default function AdminPanel({ lang = "nl" }) {
             </div>
           )}
         </div>
-      ) : (
-            <div className="admin-list">
-              {filteredRequests.map((req) => {
-                const groupLabel = t.groups?.[req.group_key] || req.group_key;
-                const statusLabel =
-                  t.statusFilters?.[req.status] || req.status;
-                const waUrl = buildWhatsAppLink(
-                  req.contact,
-                  req.name,
-                  groupLabel,
-                  t.whatsappMessage
-                );
-                return (
-                  <div key={req.id} className="admin-row">
-                    <div>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 10,
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <strong style={{ fontSize: 16 }}>{req.name}</strong>
-                        <span className="time-badge">{groupLabel}</span>
-                        <span className={`status-pill status-${req.status}`}>
-                          {statusLabel}
-                        </span>
-                      </div>
-                      <div
-                        style={{ fontSize: 13, color: "#cbd5e1", marginTop: 6 }}
-                      >
-                        {t.contactLabel} <strong>{req.contact}</strong>
-                        {req.lang
-                          ? ` • ${t.langLabel} ${req.lang.toUpperCase()}`
-                          : ""}
-                      </div>
-                      {req.notes && (
-                        <div
-                          style={{
-                            fontSize: 13,
-                            color: "var(--muted)",
-                            marginTop: 4,
-                          }}
-                        >
-                          {t.noteLabel} {req.notes}
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="admin-actions">
-                      {req.status !== "confirmed" && (
-                        <button
-                          type="button"
-                          className="btn btn-primary"
-                          style={{ padding: "8px 14px", fontSize: 13 }}
-                          onClick={() => handleConfirmRequest(req)}
-                        >
-                          <CheckCircle2 size={16} />
-                          {t.confirmBtn}
-                        </button>
-                      )}
-                      {req.status === "pending" && (
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          style={{ padding: "8px 14px", fontSize: 13 }}
-                          onClick={() => handleRejectRequest(req.id)}
-                        >
-                          <XCircle size={16} />
-                          {t.rejectBtn}
-                        </button>
-                      )}
-                      {waUrl && (
-                        <a
-                          href={waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn btn-ghost"
-                          style={{ padding: "8px 14px", fontSize: 13 }}
-                        >
-                          <MessageCircle size={16} />
-                          {t.whatsappBtn}
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-ghost"
-                        style={{ padding: "8px 12px", fontSize: 13 }}
-                        onClick={() => handleDeleteRequest(req.id)}
-                        title={t.deleteRequestTitle}
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      ) : tab === "cms" ? (
+      ) : ) : tab === "cms" ? (
         <div style={{ marginTop: 20, display: "grid", gap: 24 }}>
           <div>
             <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>

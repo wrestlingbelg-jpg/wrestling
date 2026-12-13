@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Calendar,
   MapPin,
@@ -10,6 +10,8 @@ import {
   CheckCircle2,
   Instagram,
   Dumbbell,
+  Menu,
+  X,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
 import { applyContentOverrides, fetchHomepageCmsData } from "./lib/siteCms";
@@ -18,9 +20,26 @@ import MemberPortal from "./components/MemberPortal";
 
 const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
+const LANG_STORAGE_KEY = "wrestling_lang_v1";
+const SUPPORTED_LANGS = ["nl", "en", "ru"];
+const MAPS_URL =
+  "https://www.google.com/maps/search/?api=1&query=August+de+Boeckstraat+2+Sint-Niklaas";
+const INSTAGRAM_URL = "https://www.instagram.com/wrestling_gym/";
+
+function readStoredLang() {
+  try {
+    const stored = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (SUPPORTED_LANGS.includes(stored)) return stored;
+  } catch (_err) {
+    // storage unavailable
+  }
+  return "nl";
+}
 
 export default function App() {
-  const [lang, setLang] = useState("nl");
+  const [lang, setLang] = useState(readStoredLang);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
   const [filter, setFilter] = useState("all");
   const [accountOpen, setAccountOpen] = useState(false);
   const [authRedirectNotice, setAuthRedirectNotice] = useState("");
@@ -52,6 +71,27 @@ export default function App() {
 
   const baseLangPack = TRANSLATIONS[lang] || TRANSLATIONS.nl;
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch (_err) {
+      // ignore storage errors
+    }
+  }, [lang]);
+
+  useEffect(() => {
+    if (!menuOpen && !accountOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        setAccountOpen(false);
+        setAuthRedirectNotice("");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen, accountOpen]);
 
   useEffect(() => {
     document.documentElement.lang = t.htmlLang;
@@ -90,9 +130,7 @@ export default function App() {
     };
 
     if (!isSupabaseConfigured || !supabase) {
-      setSubmitError(
-        "База заявок ещё не подключена: добавьте ключи Supabase в настройках Vercel."
-      );
+      setSubmitError(t.appMessages.dbNotConnected);
       return;
     }
 
@@ -117,9 +155,7 @@ export default function App() {
         // ignore storage errors
       }
       setSubmitting(false);
-      setAuthRedirectNotice(
-        "Заявка сохранена и ждёт входа/регистрации аккаунта. Войдите или зарегистрируйтесь — после входа заявка отправится автоматически."
-      );
+      setAuthRedirectNotice(t.appMessages.requestQueued);
       setAccountOpen(true);
       return;
     }
@@ -137,9 +173,7 @@ export default function App() {
     setSubmitting(false);
 
     if (error) {
-      setSubmitError(
-        "Не удалось отправить заявку. Попробуйте ещё раз или свяжитесь с нами в Instagram."
-      );
+      setSubmitError(t.appMessages.requestFailed);
       return;
     }
 
@@ -150,77 +184,134 @@ export default function App() {
     t.scheduleSection.items.find((item) => item.groupKey === formData.groupKey)
       ?.groupLabel || formData.groupKey;
 
+  const closeMenu = () => setMenuOpen(false);
+
+  const openAccount = () => {
+    setMenuOpen(false);
+    setAuthRedirectNotice("");
+    setAccountOpen(true);
+  };
+
+  const renderLangSwitch = (extraClass) => (
+    <div
+      className={`lang-switch ${extraClass}`.trim()}
+      role="group"
+      aria-label={t.appMessages.langAria}
+    >
+      {SUPPORTED_LANGS.map((code) => (
+        <button
+          key={code}
+          type="button"
+          className={`lang-btn ${lang === code ? "active" : ""}`}
+          aria-pressed={lang === code}
+          onClick={() => setLang(code)}
+        >
+          {code.toUpperCase()}
+        </button>
+      ))}
+    </div>
+  );
+
+  const filterTabs = [
+    { id: "all", label: t.scheduleSection.filters.all },
+    { id: "beginners", label: t.scheduleSection.filters.beginners },
+    { id: "kinderen", label: t.scheduleSection.filters.kinderen },
+    { id: "volwassenen", label: t.scheduleSection.filters.volwassenen },
+  ];
+
   return (
     <>
       <div className="bg-grid" />
 
       <motion.header
         className="navbar"
-        initial={{ y: -24, opacity: 0 }}
+        initial={reduceMotion ? false : { y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55 }}
       >
         <div className="container navbar-inner">
-          <a href="#top" className="brand">
+          <a href="#top" className="brand" onClick={closeMenu}>
             <span className="brand-badge">
               <Dumbbell size={20} color="#fff" />
             </span>
-            <div>
-              <div className="brand-title">WRESTLING GYM</div>
-              <div className="brand-sub">{t.brandSub}</div>
-            </div>
+            <span className="brand-text">
+              <span className="brand-title">WRESTLING GYM</span>
+              <span className="brand-sub">{t.brandSub}</span>
+            </span>
           </a>
 
-          <nav className="nav-links" aria-label="Main navigation">
+          <nav className="nav-links desktop-only" aria-label={t.appMessages.navAria}>
             <a href="#schedule">{t.nav.schedule}</a>
             <a href="#club">{t.nav.club}</a>
-            <a href="#proefles">{t.nav.trial}</a>
             <a href="#locatie">{t.nav.location}</a>
           </nav>
 
           <div className="nav-actions">
-            <div className="lang-switch" role="group" aria-label="Language switch">
-              {["nl", "en", "ru"].map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={`lang-btn ${lang === code ? "active" : ""}`}
-                  onClick={() => setLang(code)}
-                >
-                  {code.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            {renderLangSwitch("desktop-only")}
 
             <button
               type="button"
-              className="btn btn-ghost nav-login-btn"
-              onClick={() => {
-                setAuthRedirectNotice("");
-                setAccountOpen(true);
-              }}
+              className="btn btn-ghost nav-login-btn desktop-only"
+              onClick={openAccount}
             >
               {t.loginSection.navLabel}
             </button>
 
             <a href="#proefles" className="btn btn-primary nav-cta">
-              {t.navCta}
-              <ArrowUpRight size={16} />
+              <span>{t.nav.cta}</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
             </a>
+
+            <button
+              type="button"
+              className="nav-toggle mobile-only"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? t.appMessages.closeMenu : t.appMessages.openMenu}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <div id="mobile-menu" className="mobile-menu mobile-only">
+            <div className="container mobile-menu-inner">
+              <nav className="mobile-menu-links" aria-label={t.appMessages.navAria}>
+                <a href="#schedule" onClick={closeMenu}>{t.nav.schedule}</a>
+                <a href="#club" onClick={closeMenu}>{t.nav.club}</a>
+                <a href="#locatie" onClick={closeMenu}>{t.nav.location}</a>
+              </nav>
+              <a href="#proefles" className="btn btn-primary mobile-menu-cta" onClick={closeMenu}>
+                <span>{t.nav.cta}</span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </a>
+              <div className="mobile-menu-row">
+                {renderLangSwitch("")}
+                <button
+                  type="button"
+                  className="btn btn-ghost nav-login-btn"
+                  onClick={openAccount}
+                >
+                  {t.loginSection.navLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </motion.header>
 
       <main id="top">
         <section className="container hero">
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.65 }}
           >
             <div className="hero-kicker">
               <span className="hero-kicker-dot" />
-              {t.hero.kicker}
+              {t.hero.locationBadge}
             </div>
 
             <h1 className="font-display hero-title">
@@ -232,11 +323,11 @@ export default function App() {
 
             <div className="hero-actions">
               <a href="#proefles" className="btn btn-primary">
-                {t.hero.ctaPrimary}
+                {t.hero.primaryCta}
                 <ArrowUpRight size={18} />
               </a>
               <a href="#schedule" className="btn btn-ghost">
-                {t.hero.ctaSecondary}
+                {t.hero.secondaryCta}
               </a>
             </div>
 
@@ -252,7 +343,7 @@ export default function App() {
 
           <motion.aside
             className="hero-panel"
-            initial={{ opacity: 0, x: 24 }}
+            initial={reduceMotion ? false : { opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: 0.1 }}
           >
@@ -298,16 +389,13 @@ export default function App() {
             <p className="section-desc">{t.scheduleSection.desc}</p>
           </div>
 
-          <div className="filter-bar" role="tablist" aria-label="Schedule filter">
-            {[
-              { id: "all", label: t.scheduleSection.filters.all },
-              { id: "youth", label: t.scheduleSection.filters.youth },
-              { id: "adults", label: t.scheduleSection.filters.adults },
-            ].map((tabItem) => (
+          <div className="filter-bar" role="group" aria-label={t.appMessages.filterAria}>
+            {filterTabs.map((tabItem) => (
               <button
                 key={tabItem.id}
                 type="button"
                 className={`filter-btn ${filter === tabItem.id ? "active" : ""}`}
+                aria-pressed={filter === tabItem.id}
                 onClick={() => setFilter(tabItem.id)}
               >
                 {tabItem.label}
@@ -320,7 +408,7 @@ export default function App() {
               <motion.article
                 className="schedule-card"
                 key={item.groupKey}
-                initial={{ opacity: 0, y: 18 }}
+                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.45, delay: idx * 0.08 }}
@@ -340,11 +428,10 @@ export default function App() {
 
                 <a
                   href="#proefles"
-                  className="btn btn-ghost"
-                  style={{ width: "100%" }}
+                  className="btn btn-ghost schedule-cta"
                   onClick={() => handleGroupSelect(item.groupKey)}
                 >
-                  {item.cta}
+                  {item.cta || `${t.scheduleSection.applyPrefix} ${item.groupLabel}`}
                   <ArrowUpRight size={16} />
                 </a>
               </motion.article>
@@ -368,7 +455,7 @@ export default function App() {
                 <motion.div
                   className="feature-card"
                   key={feat.title}
-                  initial={{ opacity: 0, y: 18 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.2 }}
                   transition={{ duration: 0.45, delay: idx * 0.08 }}
@@ -377,7 +464,7 @@ export default function App() {
                     <Icon size={22} />
                   </div>
                   <h3 className="font-display feature-title">{feat.title}</h3>
-                  <p className="feature-desc">{feat.desc}</p>
+                  <p className="feature-desc">{feat.text ?? feat.desc}</p>
                 </motion.div>
               );
             })}
@@ -388,12 +475,10 @@ export default function App() {
           <section id="news" className="section container">
             <div className="section-head">
               <div>
-                <div className="section-kicker">CLUB UPDATES</div>
-                <h2 className="font-display">NEWS &amp; CHAMPIONS</h2>
+                <div className="section-kicker">{t.newsSection.kicker}</div>
+                <h2 className="font-display">{t.newsSection.title}</h2>
               </div>
-              <p className="section-desc">
-                Latest club announcements, tournaments, and athlete highlights.
-              </p>
+              <p className="section-desc">{t.newsSection.desc}</p>
             </div>
 
             <div className="features-grid">
@@ -403,25 +488,12 @@ export default function App() {
                     <img
                       src={post.image_url}
                       alt={post.title}
-                      style={{
-                        width: "100%",
-                        height: 190,
-                        objectFit: "cover",
-                        borderRadius: 10,
-                        marginBottom: 14,
-                      }}
+                      className="news-image"
+                      loading="lazy"
                     />
                   )}
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                      marginBottom: 8,
-                    }}
-                  >
-                    <span className="badge-level">{post.category || "News"}</span>
+                  <div className="news-meta">
+                    <span className="badge-level">{post.category || t.appMessages.newsFallbackCategory}</span>
                     {post.badge_text && (
                       <span className="time-badge">{post.badge_text}</span>
                     )}
@@ -445,43 +517,45 @@ export default function App() {
 
           <div className="booking-layout" id="locatie">
             <div className="info-panel">
-              <h3 className="font-display" style={{ fontSize: 28, margin: 0 }}>
+              <h3 className="font-display panel-heading">
                 {t.bookingSection.visitTitle}
               </h3>
-              <p
-                style={{ color: "var(--muted)", fontSize: 14, marginTop: 6 }}
-              >
-                {t.bookingSection.visitDesc}
-              </p>
+              <p className="panel-text">{t.bookingSection.visitDesc}</p>
 
               <div className="info-list">
-                <div className="info-row">
-                  <MapPin size={18} color="#f87171" />
-                  <div>
+                <a
+                  className="info-row info-row-link"
+                  href={MAPS_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${t.bookingSection.addressLabel}: ${t.bookingSection.addressValue}. ${t.appMessages.mapsLabel}`}
+                >
+                  <MapPin size={18} color="#f87171" aria-hidden="true" />
+                  <span className="info-text">
                     <strong>{t.bookingSection.addressLabel}</strong>
                     <span>{t.bookingSection.addressValue}</span>
-                  </div>
-                </div>
+                  </span>
+                </a>
 
-                <div className="info-row">
-                  <Instagram size={18} color="#f87171" />
-                  <div>
+                <a
+                  className="info-row info-row-link"
+                  href={INSTAGRAM_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={`${t.bookingSection.instagramLabel}. ${t.appMessages.instagramOpen}`}
+                >
+                  <Instagram size={18} color="#f87171" aria-hidden="true" />
+                  <span className="info-text">
                     <strong>{t.bookingSection.instagramLabel}</strong>
-                    <a
-                      href="https://www.instagram.com/wrestling_gym/"
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {t.bookingSection.instagramValue}
-                    </a>
-                  </div>
-                </div>
+                    <span>{t.bookingSection.instagramValue}</span>
+                  </span>
+                </a>
               </div>
             </div>
 
             <div className="form-panel">
               {pendingRequestBanner && (
-                <div className="success-box" style={{ marginBottom: 14 }}>
+                <div className="success-box success-box-spaced">
                   {pendingRequestBanner}
                 </div>
               )}
@@ -492,20 +566,11 @@ export default function App() {
                   initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      fontWeight: 800,
-                      fontSize: 17,
-                      marginBottom: 6,
-                    }}
-                  >
+                  <div className="success-title">
                     <CheckCircle2 size={20} />
                     {t.bookingSection.successTitle}
                   </div>
-                  <p style={{ margin: "0 0 14px", fontSize: 14 }}>
+                  <p className="success-text">
                     {t.bookingSection.successTextBefore}
                     <strong>
                       {formData.name || t.bookingSection.fallbackAthlete}
@@ -585,13 +650,7 @@ export default function App() {
                   </label>
 
                   {submitError && (
-                    <div
-                      style={{
-                        color: "#fca5a5",
-                        fontSize: 13,
-                        fontWeight: 700,
-                      }}
-                    >
+                    <div className="form-error" role="alert">
                       {submitError}
                     </div>
                   )}
@@ -601,8 +660,8 @@ export default function App() {
                     className="btn btn-primary"
                     disabled={submitting}
                   >
-                    {submitting ? "..." : t.bookingSection.form.submitBtn}
-                    <ArrowUpRight size={18} />
+                    {submitting ? "…" : t.bookingSection.form.submitBtn}
+                    <ArrowUpRight size={18} aria-hidden="true" />
                   </button>
                 </form>
               )}
@@ -627,10 +686,10 @@ export default function App() {
           <div className="account-modal-window">
             <div className="account-modal-header">
               <div>
-                <div className="section-kicker" style={{ marginBottom: 4 }}>
+                <div className="section-kicker modal-kicker">
                   {t.loginSection.kicker}
                 </div>
-                <h2 className="font-display" style={{ margin: 0, fontSize: 30 }}>
+                <h2 className="font-display modal-title">
                   {t.loginSection.title}
                 </h2>
               </div>
@@ -642,12 +701,13 @@ export default function App() {
                   setAuthRedirectNotice("");
                 }}
               >
-                ✕ {t.adminPanel?.cancelNotesBtn || "Закрыть"}
+                <X size={16} aria-hidden="true" />
+                {t.appMessages.close}
               </button>
             </div>
 
             {authRedirectNotice && (
-              <div className="success-box" style={{ margin: "0 0 14px", fontSize: 13 }}>
+              <div className="success-box success-box-spaced">
                 {authRedirectNotice}
               </div>
             )}
@@ -667,9 +727,7 @@ export default function App() {
                       notes: savedPayload.notes || prev.notes,
                     }));
                   }
-                  setPendingRequestBanner(
-                    "Вход выполнен — ваша заявка на пробную тренировку успешно отправлена!"
-                  );
+                  setPendingRequestBanner(t.appMessages.loggedInSent);
                   setSubmitted(true);
                 }}
               />
@@ -679,27 +737,19 @@ export default function App() {
       )}
 
       <footer className="container footer">
-        <div>
-          <strong style={{ color: "#fff" }}>WRESTLING GYM</strong> —{" "}
-          {t.footer.clubText}
+        <div className="footer-brand">
+          <strong>WRESTLING GYM</strong>
+          <span>{t.footer.clubText}</span>
+          <span className="footer-copy">
+            © {new Date().getFullYear()} · {t.appMessages.allRightsReserved}
+          </span>
         </div>
-        <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="footer-account-btn"
-            onClick={() => {
-              setAuthRedirectNotice("");
-              setAccountOpen(true);
-            }}
-          >
+        <div className="footer-links">
+          <button type="button" className="footer-account-btn" onClick={openAccount}>
             {t.loginSection.navLabel}
           </button>
-          <a
-            href="https://www.instagram.com/wrestling_gym/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            {t.footer.instagramText}
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+            {t.footer.igText}
           </a>
         </div>
       </footer>

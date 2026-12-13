@@ -111,6 +111,7 @@ export default function AdminPanel({ lang = "nl" }) {
     clubDesc: "",
   });
   const [editingAccountId, setEditingAccountId] = useState(null);
+  const [accountGroupDrafts, setAccountGroupDrafts] = useState({});
   const [editingAccountForm, setEditingAccountForm] = useState({
     email: "",
     role: "member",
@@ -153,7 +154,6 @@ export default function AdminPanel({ lang = "nl" }) {
   const loadData = useCallback(async () => {
     if (!supabase || !session) return;
     setDataLoading(true);
-    setNotice("");
 
     const [
       { data: reqData, error: reqError },
@@ -355,40 +355,103 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleApproveAccount = async (acc) => {
+  const emailOf = (value) => String(value || "").split("•")[0].trim().toLowerCase();
+  const isAccountRequest = (r) => String(r?.notes || "").includes("[ACCOUNT_APPROVAL_REQUEST]");
+
+  const findAccountRequest = (acc) => {
+    const em = String(acc.email || "").trim().toLowerCase();
+    if (!em) return null;
+    return (
+      requests
+        .filter((r) => isAccountRequest(r) && emailOf(r.contact) === em)
+        .sort((x, y) => String(y.created_at || "").localeCompare(String(x.created_at || "")))[0] ||
+      null
+    );
+  };
+
+  const findCardForAccount = (acc) => {
+    const em = String(acc.email || "").trim().toLowerCase();
+    const linked =
+      members.find((m) => m.user_id === acc.user_id || (acc.member_id && m.id === acc.member_id)) ||
+      null;
+    const waiting =
+      !linked && em
+        ? members.find((m) => !m.user_id && String(m.contact || "").toLowerCase().includes(em)) ||
+          null
+        : null;
+    return { linked, waiting };
+  };
+
+  // One button: approve the account, create (or reuse) the student card, put it in a group.
+  const handleAddAccountToStudents = async (acc) => {
     if (!supabase) return;
     setNotice("");
 
-    const { error } = await supabase
+    const accReq = findAccountRequest(acc);
+    const { linked, waiting } = findCardForAccount(acc);
+    const existing = linked || waiting;
+    const em = String(acc.email || "").trim();
+    const groupKey =
+      accountGroupDrafts[acc.user_id] || existing?.group_key || accReq?.group_key || "Beginners";
+
+    let cardId = existing?.id || null;
+
+    if (existing) {
+      const { error } = await supabase
+        .from("members")
+        .update({ group_key: groupKey, user_id: acc.user_id, active: true })
+        .eq("id", existing.id);
+      if (error) {
+        setNotice(t.memberAddError);
+        return;
+      }
+    } else {
+      const { data: created, error } = await supabase
+        .from("members")
+        .insert([
+          {
+            full_name: accReq?.name || em.split("@")[0] || "—",
+            group_key: groupKey,
+            contact: accReq?.contact || em,
+            coach_notes: null,
+            active: true,
+            user_id: acc.user_id,
+            request_id: accReq?.id || null,
+          },
+        ])
+        .select("id")
+        .single();
+      if (error) {
+        setNotice(t.memberAddError);
+        return;
+      }
+      cardId = created?.id || null;
+    }
+
+    const { error: accErr } = await supabase
       .from("account_profiles")
       .update({
         approved: true,
         active: true,
         status: "active",
+        member_id: cardId,
         updated_at: new Date().toISOString(),
       })
       .eq("user_id", acc.user_id);
 
-    if (error) {
+    if (accErr) {
       setNotice(t.accountSaveError || "Не удалось обновить учётную запись.");
       return;
     }
 
-    // Link a member card with the same e-mail if the account has none yet.
-    const accEmail = String(acc.email || "").trim().toLowerCase();
-    if (!acc.member_id && accEmail) {
-      const card = members.find(
-        (m) => !m.user_id && String(m.contact || "").toLowerCase().includes(accEmail)
-      );
-      if (card) {
-        await supabase.from("members").update({ user_id: acc.user_id }).eq("id", card.id);
-        await supabase.from("account_profiles").update({ member_id: card.id }).eq("user_id", acc.user_id);
-      }
+    if (accReq && accReq.status !== "confirmed") {
+      await supabase.from("trial_requests").update({ status: "confirmed" }).eq("id", accReq.id);
     }
 
     setNotice(
-      interpolate(t.accountApprovedNotice || "Аккаунт «{email}» одобрен.", {
-        email: acc.email || acc.user_id,
+      interpolate(t.accountAddedNotice || "{email}: добавлен в группу {group}.", {
+        email: em || acc.user_id,
+        group: t.groups?.[groupKey] || groupKey,
       })
     );
     await loadData();
@@ -415,17 +478,43 @@ export default function AdminPanel({ lang = "nl" }) {
       return;
     }
 
-    const { error } = await supabase.from("members").insert([
-      {
-        full_name: newMember.full_name.trim(),
-        group_key: newMember.group_key,
-        contact: newMember.contact.trim(),
-        coach_notes: newMember.coach_notes.trim() || null,
-        active: true,
-      },
-    ]);
+    const contactTrim = newMember.contact.trim();
+    const matchedAccount = accounts.find(
+      (a) =>
+        a.email &&
+        a.role === "member" &&
+        contactTrim.toLowerCase().includes(String(a.email).trim().toLowerCase())
+    );
+
+    const { data: created, error } = await supabase
+      .from("members")
+      .insert([
+        {
+          full_name: newMember.full_name.trim(),
+          group_key: newMember.group_key,
+          contact: contactTrim,
+          coach_notes: newMember.coach_notes.trim() || null,
+          active: true,
+          user_id: matchedAccount?.user_id || null,
+        },
+      ])
+      .select("id")
+      .single();
 
     if (!error) {
+      // The person already registered with this e-mail: switch the account on too.
+      if (matchedAccount && created?.id) {
+        await supabase
+          .from("account_profiles")
+          .update({
+            approved: true,
+            active: true,
+            status: "active",
+            member_id: created.id,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("user_id", matchedAccount.user_id);
+      }
       setNewMember({
         full_name: "",
         group_key: "Beginners",
@@ -511,25 +600,11 @@ export default function AdminPanel({ lang = "nl" }) {
     const nextRole = ["member", "coach", "admin"].includes(editingAccountForm.role)
       ? editingAccountForm.role
       : "member";
-    const nextEmail = editingAccountForm.email.trim();
-    const nextMemberId = editingAccountForm.member_id || null;
 
     const { error } = await supabase
       .from("account_profiles")
-      .update({
-        email: nextEmail,
-        role: nextRole,
-        member_id: nextMemberId,
-        updated_at: new Date().toISOString(),
-      })
+      .update({ role: nextRole, updated_at: new Date().toISOString() })
       .eq("user_id", acc.user_id);
-
-    if (!error && nextMemberId) {
-      await supabase
-        .from("members")
-        .update({ user_id: acc.user_id })
-        .eq("id", nextMemberId);
-    }
 
     setSavingAccount(false);
 
@@ -541,7 +616,7 @@ export default function AdminPanel({ lang = "nl" }) {
     setEditingAccountId(null);
     setNotice(
       interpolate(t.accountSavedNotice || "Учётная запись «{email}» обновлена.", {
-        email: nextEmail || acc.email,
+        email: acc.email,
       })
     );
     await loadData();
@@ -966,23 +1041,28 @@ export default function AdminPanel({ lang = "nl" }) {
     );
   }
 
+  const accountEmails = new Set(
+    accounts.map((a) => String(a.email || "").trim().toLowerCase()).filter(Boolean)
+  );
+  // Registrations that already have a login account are handled in the Accounts tab.
+  const visibleRequests = requests.filter(
+    (r) => !(isAccountRequest(r) && accountEmails.has(emailOf(r.contact)))
+  );
+
   const filteredRequests =
     statusFilter === "all"
-      ? requests
-      : requests.filter((item) => item.status === statusFilter);
+      ? visibleRequests
+      : visibleRequests.filter((item) => item.status === statusFilter);
 
-  const pendingCount = requests.filter((r) => r.status === "pending").length;
+  const pendingCount = visibleRequests.filter((r) => r.status === "pending").length;
+  const pendingAccountsCount = accounts.filter((a) => a.approved === false).length;
 
   return (
     <div className="admin-card">
       <div className="admin-topbar">
         <div>
-          <div style={{ fontSize: 12, color: "#94a3b8" }}>
-            {t.loggedInAs}{" "}
-            <strong style={{ color: "#fff" }}>{session.user.email}</strong>
-          </div>
           <div
-            style={{ display: "flex", gap: 10, marginTop: 10, flexWrap: "wrap" }}
+            style={{ display: "flex", gap: 10, flexWrap: "wrap" }}
           >
             <button
               type="button"
@@ -1031,6 +1111,7 @@ export default function AdminPanel({ lang = "nl" }) {
               {interpolate(t.accountsTab || "Аккаунты ({count})", {
                 count: accounts.length,
               })}
+              {pendingAccountsCount > 0 ? ` • ${pendingAccountsCount} ${t.newBadge || "new"}` : ""}
             </button>
             <button
               type="button"
@@ -1052,7 +1133,10 @@ export default function AdminPanel({ lang = "nl" }) {
                 size={15}
                 style={{ marginRight: 6, verticalAlign: "-2px" }}
               />
-              {`Оплаты (${payments.filter((p) => p.period_month === paymentMonth && p.status === "paid").length}/${members.length})`}
+              {interpolate(t.paymentsTab || "Оплаты ({paid}/{total})", {
+                paid: payments.filter((p) => p.period_month === paymentMonth && p.status === "paid").length,
+                total: members.length,
+              })}
             </button>
           </div>
         </div>
@@ -1207,11 +1291,11 @@ export default function AdminPanel({ lang = "nl" }) {
         <div style={{ marginTop: 20 }}>
           <div style={{ marginBottom: 14 }}>
             <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
-              {t.accountsTitle || "УПРАВЛЕНИЕ УЧЁТНЫМИ ЗАПИСЯМИ"}
+              {t.accountsTitle || "АККАУНТЫ"}
             </h3>
             <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
               {t.accountsDesc ||
-                "Редактируйте роли (участник, тренер, админ), привязывайте карточки спортсменов или удаляйте записи аккаунтов."}
+                "Новые регистрации появляются здесь. Выберите группу и нажмите «Добавить в ученики»."}
             </p>
           </div>
 
@@ -1221,168 +1305,146 @@ export default function AdminPanel({ lang = "nl" }) {
             </p>
           ) : (
             <div className="admin-list">
-              {accounts.map((acc) => {
-                const isEditing = editingAccountId === acc.user_id;
-                const linkedMember = members.find((m) => m.id === acc.member_id);
-                const roleLabel =
-                  acc.role === "admin"
-                    ? t.roleAdmin || "Админ"
-                    : acc.role === "coach"
-                    ? t.roleCoach || "Тренер"
-                    : t.roleMember || "Участник";
+              {[...accounts]
+                .sort((x, y) => (x.approved === false ? 0 : 1) - (y.approved === false ? 0 : 1))
+                .map((acc) => {
+                  const isEditing = editingAccountId === acc.user_id;
+                  const isStaff = acc.role === "admin" || acc.role === "coach";
+                  const isPending = acc.approved === false;
+                  const accReq = findAccountRequest(acc);
+                  const { linked, waiting } = findCardForAccount(acc);
+                  const card = linked || waiting;
+                  const groupValue =
+                    accountGroupDrafts[acc.user_id] ||
+                    card?.group_key ||
+                    accReq?.group_key ||
+                    "Beginners";
+                  const displayName = card?.full_name || accReq?.name || "";
+                  const roleLabel =
+                    acc.role === "admin"
+                      ? t.roleAdmin || "Админ"
+                      : acc.role === "coach"
+                      ? t.roleCoach || "Тренер"
+                      : t.roleMember || "Участник";
+                  const groupOptions = Object.entries(t.groups || {});
+                  const alreadyStudent = !!linked && !isPending;
 
-                return (
-                  <div key={acc.user_id} className="admin-row">
-                    <div style={{ flex: "1 1 320px" }}>
-                      {isEditing ? (
-                        <div
-                          style={{
-                            display: "flex",
-                            gap: 8,
-                            flexWrap: "wrap",
-                            alignItems: "center",
-                          }}
-                        >
-                          <input
-                            type="email"
-                            value={editingAccountForm.email}
-                            onChange={(e) =>
-                              setEditingAccountForm((prev) => ({
-                                ...prev,
-                                email: e.target.value,
-                              }))
-                            }
-                            style={{ width: "auto", minWidth: 220, padding: "8px 10px", fontSize: 13 }}
-                          />
-                          <select
-                            value={editingAccountForm.role}
-                            onChange={(e) =>
-                              setEditingAccountForm((prev) => ({
-                                ...prev,
-                                role: e.target.value,
-                              }))
-                            }
-                            style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
-                          >
-                            <option value="member">{t.roleMember || "Участник"}</option>
-                            <option value="coach">{t.roleCoach || "Тренер"}</option>
-                            <option value="admin">{t.roleAdmin || "Админ"}</option>
-                          </select>
-                          <select
-                            value={editingAccountForm.member_id}
-                            onChange={(e) =>
-                              setEditingAccountForm((prev) => ({
-                                ...prev,
-                                member_id: e.target.value,
-                              }))
-                            }
-                            style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
-                          >
-                            <option value="">
-                              {t.unlinkedMemberOption || "Не привязана"}
-                            </option>
-                            {members.map((m) => (
-                              <option key={m.id} value={m.id}>
-                                {m.full_name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      ) : (
-                        <>
-                          <div
-                            style={{
-                              display: "flex",
-                              gap: 10,
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                            }}
-                          >
-                            <strong style={{ fontSize: 15 }}>{acc.email || acc.user_id}</strong>
-                            <span
-                              className={`status-pill ${
-                                acc.role === "admin" || acc.role === "coach"
-                                  ? "status-confirmed"
-                                  : "status-pending"
-                              }`}
-                            >
-                              {roleLabel}
+                  return (
+                    <div key={acc.user_id} className="admin-row">
+                      <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                        <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                          <strong style={{ fontSize: 15, overflowWrap: "anywhere" }}>
+                            {acc.email || acc.user_id}
+                          </strong>
+                          {isStaff && (
+                            <span className="status-pill status-confirmed">{roleLabel}</span>
+                          )}
+                          {isPending && !isStaff && (
+                            <span className="status-pill status-pending">
+                              {t.accountPendingLabel || "Ожидает одобрения"}
                             </span>
-                            {acc.approved === false && (
-                              <span className="status-pill status-pending">
-                                {t.accountPendingLabel || "Ожидает одобрения"}
-                              </span>
-                            )}
-                          </div>
+                          )}
+                          {alreadyStudent && !isStaff && (
+                            <span className="status-pill status-confirmed">
+                              {t.accountStudentLabel || "Ученик"}
+                            </span>
+                          )}
+                        </div>
+                        {!isStaff && displayName && (
                           <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
-                            {t.linkedMemberLabel || "Карточка:"}{" "}
-                            <strong style={{ color: "#e2e8f0" }}>
-                              {linkedMember?.full_name ||
-                                t.unlinkedMemberOption ||
-                                "Не привязана"}
-                            </strong>
+                            {displayName}
                           </div>
-                        </>
-                      )}
-                    </div>
+                        )}
+                      </div>
 
-                    <div className="admin-actions">
-                      {isEditing ? (
-                        <>
-                          <button
-                            type="button"
-                            className="btn btn-primary"
-                            style={{ padding: "8px 12px", fontSize: 13 }}
-                            disabled={savingAccount}
-                            onClick={() => handleSaveAccount(acc)}
-                          >
-                            {t.saveAccountBtn || "Сохранить"}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost"
-                            style={{ padding: "8px 12px", fontSize: 13 }}
-                            onClick={handleCancelEditAccount}
-                          >
-                            {t.cancelAccountBtn || "Отмена"}
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          {acc.approved === false && (
+                      <div className="admin-actions">
+                        {isEditing ? (
+                          <>
+                            <select
+                              value={editingAccountForm.role}
+                              onChange={(e) =>
+                                setEditingAccountForm((prev) => ({ ...prev, role: e.target.value }))
+                              }
+                              style={{ width: "auto", minHeight: 40, padding: "8px 10px", fontSize: 13 }}
+                            >
+                              <option value="member">{t.roleMember || "Участник"}</option>
+                              <option value="coach">{t.roleCoach || "Тренер"}</option>
+                              <option value="admin">{t.roleAdmin || "Админ"}</option>
+                            </select>
                             <button
                               type="button"
                               className="btn btn-primary"
                               style={{ padding: "8px 12px", fontSize: 13 }}
-                              onClick={() => handleApproveAccount(acc)}
+                              disabled={savingAccount}
+                              onClick={() => handleSaveAccount(acc)}
                             >
-                              {t.approveAccountBtn || "Одобрить"}
+                              {t.saveAccountBtn || "Сохранить"}
                             </button>
-                          )}
-                          <button
-                            type="button"
-                            className="btn btn-ghost"
-                            style={{ padding: "8px 12px", fontSize: 13 }}
-                            onClick={() => handleStartEditAccount(acc)}
-                          >
-                            <Pencil size={14} />
-                            {t.editAccountBtn || "Редактировать"}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-ghost"
-                            style={{ padding: "8px 12px", fontSize: 13 }}
-                            onClick={() => handleDeleteAccount(acc)}
-                            title={t.deleteAccountTitle || "Удалить учётную запись"}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </>
-                      )}
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: "8px 12px", fontSize: 13 }}
+                              onClick={handleCancelEditAccount}
+                            >
+                              {t.cancelAccountBtn || "Отмена"}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            {!isStaff && (
+                              <select
+                                value={groupValue}
+                                aria-label="Group"
+                                onChange={(e) => {
+                                  const next = e.target.value;
+                                  setAccountGroupDrafts((prev) => ({ ...prev, [acc.user_id]: next }));
+                                  if (alreadyStudent) handleMemberGroupChange(linked.id, next);
+                                }}
+                                style={{ width: "auto", minHeight: 40, padding: "8px 10px", fontSize: 13 }}
+                              >
+                                {groupOptions.map(([key, label]) => (
+                                  <option key={key} value={key}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {!isStaff && !alreadyStudent && (
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                style={{ padding: "8px 14px", fontSize: 13 }}
+                                onClick={() => handleAddAccountToStudents(acc)}
+                              >
+                                <CheckCircle2 size={16} />
+                                {t.addToStudentsBtn || "Добавить в ученики"}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: "8px 12px", fontSize: 13 }}
+                              onClick={() => handleStartEditAccount(acc)}
+                              title={t.editAccountBtn || "Роль"}
+                            >
+                              <Pencil size={14} />
+                              {t.editAccountBtn || "Роль"}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ padding: "8px 12px", fontSize: 13 }}
+                              onClick={() => handleDeleteAccount(acc)}
+                              title={t.deleteAccountTitle || "Удалить учётную запись"}
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
             </div>
           )}
         </div>

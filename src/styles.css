@@ -1730,3 +1730,34 @@ html[lang="ru"] .section h2 {
 .tr-tabs{display:flex;gap:6px;margin-bottom:10px}
 .tr-tab{padding:6px 14px;font-size:13px}
 .tr-tab.is-active{background:#fff;color:#0b0f17}
+
+/* Mobile: schedule groups as a horizontal swipe carousel */
+@media (max-width: 640px) {
+  .schedule-grid {
+    display: flex;
+    grid-template-columns: none;
+    gap: 14px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -16px;
+    padding: 4px 16px 14px;
+    scroll-padding-left: 16px;
+  }
+
+  .schedule-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .schedule-grid > .schedule-card {
+    flex: 0 0 84%;
+    max-width: 360px;
+    scroll-snap-align: start;
+  }
+
+  .schedule-grid > :last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+}

@@ -18,7 +18,7 @@ import {
   Share2,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
-import { applyContentOverrides, fetchHomepageCmsData, localizePost } from "./lib/siteCms";
+import { applyContentOverrides, fetchHomepageCmsData, getLayout, localizePost } from "./lib/siteCms";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import logoUrl from "./assets/logo.webp";
@@ -276,6 +276,14 @@ export default function App() {
 
   const baseLangPack = TRANSLATIONS[lang] || TRANSLATIONS.nl;
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
+  const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
+  const navItems = layout.order
+    .filter((id) => !layout.hidden.includes(id))
+    .map((id) => ({
+      id,
+      href: id === "booking" ? "#locatie" : `#${id}`,
+      label: id === "booking" ? t.nav.location : t.nav[id],
+    }));
 
   useEffect(() => {
     try {
@@ -576,169 +584,9 @@ export default function App() {
     );
   };
 
-  return (
-    <>
-      {showSplash && <SplashScreen onDone={hideSplash} />}
-      <div className="bg-grid" />
-
-      <motion.header
-        className="navbar"
-        initial={reduceMotion ? false : { y: -24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.55 }}
-      >
-        <div className="container navbar-inner">
-          <a href="#top" className="brand" onClick={closeMenu}>
-            <img
-              src={logoUrl}
-              alt="Wrestling Gym"
-              className="brand-logo"
-              width="63"
-              height="38"
-            />
-            <span className="brand-text">
-              <span className="brand-title">WRESTLING GYM</span>
-              <span className="brand-sub">{t.brandSub}</span>
-            </span>
-          </a>
-
-          <nav className="nav-links desktop-only" aria-label={t.appMessages.navAria}>
-            <a href="#schedule">{t.nav.schedule}</a>
-            <a href="#news">{t.nav.news}</a>
-            <a href="#club">{t.nav.club}</a>
-            <a href="#locatie">{t.nav.location}</a>
-          </nav>
-
-          <div className="nav-actions">
-            {renderLangSwitch("desktop-only")}
-
-            <button
-              type="button"
-              className="btn btn-ghost nav-login-btn desktop-only"
-              onClick={openAccount}
-            >
-              {t.loginSection.navLabel}
-            </button>
-
-            <button
-              type="button"
-              className="nav-toggle mobile-only"
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-              aria-label={menuOpen ? t.appMessages.closeMenu : t.appMessages.openMenu}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          </div>
-        </div>
-
-        {menuOpen && (
-          <div id="mobile-menu" className="mobile-menu mobile-only">
-            <div className="container mobile-menu-inner">
-              <nav className="mobile-menu-links" aria-label={t.appMessages.navAria}>
-                <a href="#schedule" onClick={closeMenu}>{t.nav.schedule}</a>
-                <a href="#news" onClick={closeMenu}>{t.nav.news}</a>
-                <a href="#club" onClick={closeMenu}>{t.nav.club}</a>
-                <a href="#locatie" onClick={closeMenu}>{t.nav.location}</a>
-              </nav>
-              <div className="mobile-menu-row">
-                {renderLangSwitch("")}
-                <button
-                  type="button"
-                  className="btn btn-ghost nav-login-btn"
-                  onClick={openAccount}
-                >
-                  {t.loginSection.navLabel}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </motion.header>
-
-      {route.type === "post" ? (
-        renderPostPage()
-      ) : (
-      <main id="top">
-        <section className="container hero">
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65 }}
-          >
-            <div className="hero-kicker">
-              <span className="hero-kicker-dot" />
-              {t.hero.locationBadge}
-            </div>
-
-            <h1 className="font-display hero-title">
-              {t.hero.titleLine1}
-              <span>{t.hero.titleLine2}</span>
-            </h1>
-
-            <p className="hero-subtitle">{t.hero.subtitle}</p>
-
-            <div className="hero-actions">
-              <a href="#proefles" className="btn btn-primary">
-                {t.hero.primaryCta}
-                <ArrowUpRight size={18} />
-              </a>
-              <a href="#schedule" className="btn btn-ghost">
-                {t.hero.secondaryCta}
-              </a>
-            </div>
-
-            <div className="hero-stats">
-              {(t.hero?.stats ?? []).map((item) => (
-                <div className="stat-card" key={item.label}>
-                  <div className="font-display stat-value">{item.value}</div>
-                  <div className="stat-label">{item.label}</div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.aside
-            className="hero-panel"
-            initial={reduceMotion ? false : { opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-          >
-            <div className="panel-live">
-              <span className="panel-live-dot" />
-              {t.panel.liveTag}
-            </div>
-            <h2 className="font-display panel-title">{t.panel.title}</h2>
-            <p className="panel-sub">{t.panel.subtitle}</p>
-
-            <div className="panel-chips">
-              {(t.panel?.chips ?? []).map((chip) => (
-                <span className="chip" key={chip}>
-                  {chip}
-                </span>
-              ))}
-            </div>
-
-            <div className="panel-rows">
-              {(
-                t.panel?.rows ?? [
-                  { label: t.panel?.row1Title, value: t.panel?.row1Sub },
-                  { label: t.panel?.row2Title, value: t.panel?.row2Sub },
-                ]
-              )
-                .filter((row) => row?.label || row?.value)
-                .map((row, idx) => (
-                  <div className="panel-row" key={row.label || idx}>
-                    <strong>{row.label}</strong>
-                    <span>{row.value}</span>
-                  </div>
-                ))}
-            </div>
-          </motion.aside>
-        </section>
-
-        <section id="schedule" className="section container">
+  const sectionNodes = {
+    schedule: (
+        <section key="schedule" id="schedule" className="section container">
           <div className="section-head">
             <div>
               <div className="section-kicker">{t.scheduleSection.kicker}</div>
@@ -796,8 +644,9 @@ export default function App() {
             ))}
           </div>
         </section>
-
-        <section id="news" className="section container">
+    ),
+    news: (
+        <section key="news" id="news" className="section container">
           <div className="section-head">
             <div>
               <div className="section-kicker">{t.newsSection.kicker}</div>
@@ -823,8 +672,9 @@ export default function App() {
             cmsLoaded && <div className="news-empty">{t.newsSection.empty}</div>
           )}
         </section>
-
-        <section id="club" className="section container">
+    ),
+    club: (
+        <section key="club" id="club" className="section container">
           <div className="section-head">
             <div>
               <div className="section-kicker">{t.clubSection.kicker}</div>
@@ -855,8 +705,9 @@ export default function App() {
             })}
           </div>
         </section>
-
-        <section id="proefles" className="section container">
+    ),
+    booking: (
+        <section key="booking" id="proefles" className="section container">
           <div className="section-head">
             <div>
               <div className="section-kicker">{t.bookingSection.kicker}</div>
@@ -1018,6 +869,172 @@ export default function App() {
             </div>
           </div>
         </section>
+    ),
+  };
+
+  return (
+    <>
+      {showSplash && <SplashScreen onDone={hideSplash} />}
+      <div className="bg-grid" />
+
+      <motion.header
+        className="navbar"
+        initial={reduceMotion ? false : { y: -24, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.55 }}
+      >
+        <div className="container navbar-inner">
+          <a href="#top" className="brand" onClick={closeMenu}>
+            <img
+              src={logoUrl}
+              alt="Wrestling Gym"
+              className="brand-logo"
+              width="63"
+              height="38"
+            />
+            <span className="brand-text">
+              <span className="brand-title">WRESTLING GYM</span>
+              <span className="brand-sub">{t.brandSub}</span>
+            </span>
+          </a>
+
+          <nav className="nav-links desktop-only" aria-label={t.appMessages.navAria}>
+            {navItems.map((item) => (
+              <a key={item.id} href={item.href}>{item.label}</a>
+            ))}
+          </nav>
+
+          <div className="nav-actions">
+            {renderLangSwitch("desktop-only")}
+
+            <button
+              type="button"
+              className="btn btn-ghost nav-login-btn desktop-only"
+              onClick={openAccount}
+            >
+              {t.loginSection.navLabel}
+            </button>
+
+            <button
+              type="button"
+              className="nav-toggle mobile-only"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
+              aria-label={menuOpen ? t.appMessages.closeMenu : t.appMessages.openMenu}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          </div>
+        </div>
+
+        {menuOpen && (
+          <div id="mobile-menu" className="mobile-menu mobile-only">
+            <div className="container mobile-menu-inner">
+              <nav className="mobile-menu-links" aria-label={t.appMessages.navAria}>
+                {navItems.map((item) => (
+                  <a key={item.id} href={item.href} onClick={closeMenu}>{item.label}</a>
+                ))}
+              </nav>
+              <div className="mobile-menu-row">
+                {renderLangSwitch("")}
+                <button
+                  type="button"
+                  className="btn btn-ghost nav-login-btn"
+                  onClick={openAccount}
+                >
+                  {t.loginSection.navLabel}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </motion.header>
+
+      {route.type === "post" ? (
+        renderPostPage()
+      ) : (
+      <main id="top">
+        <section className="container hero">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.65 }}
+          >
+            <div className="hero-kicker">
+              <span className="hero-kicker-dot" />
+              {t.hero.locationBadge}
+            </div>
+
+            <h1 className="font-display hero-title">
+              {t.hero.titleLine1}
+              <span>{t.hero.titleLine2}</span>
+            </h1>
+
+            <p className="hero-subtitle">{t.hero.subtitle}</p>
+
+            <div className="hero-actions">
+              <a href="#proefles" className="btn btn-primary">
+                {t.hero.primaryCta}
+                <ArrowUpRight size={18} />
+              </a>
+              <a href="#schedule" className="btn btn-ghost">
+                {t.hero.secondaryCta}
+              </a>
+            </div>
+
+            <div className="hero-stats">
+              {(t.hero?.stats ?? []).map((item) => (
+                <div className="stat-card" key={item.label}>
+                  <div className="font-display stat-value">{item.value}</div>
+                  <div className="stat-label">{item.label}</div>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+
+          <motion.aside
+            className="hero-panel"
+            initial={reduceMotion ? false : { opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.7, delay: 0.1 }}
+          >
+            <div className="panel-live">
+              <span className="panel-live-dot" />
+              {t.panel.liveTag}
+            </div>
+            <h2 className="font-display panel-title">{t.panel.title}</h2>
+            <p className="panel-sub">{t.panel.subtitle}</p>
+
+            <div className="panel-chips">
+              {(t.panel?.chips ?? []).map((chip) => (
+                <span className="chip" key={chip}>
+                  {chip}
+                </span>
+              ))}
+            </div>
+
+            <div className="panel-rows">
+              {(
+                t.panel?.rows ?? [
+                  { label: t.panel?.row1Title, value: t.panel?.row1Sub },
+                  { label: t.panel?.row2Title, value: t.panel?.row2Sub },
+                ]
+              )
+                .filter((row) => row?.label || row?.value)
+                .map((row, idx) => (
+                  <div className="panel-row" key={row.label || idx}>
+                    <strong>{row.label}</strong>
+                    <span>{row.value}</span>
+                  </div>
+                ))}
+            </div>
+          </motion.aside>
+        </section>
+
+        {layout.order
+          .filter((id) => !layout.hidden.includes(id) && sectionNodes[id])
+          .map((id) => sectionNodes[id])}
       </main>
       )}
 

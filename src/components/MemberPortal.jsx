@@ -11,6 +11,7 @@ import {
   Shield,
   Eye,
   EyeOff,
+  Clock3,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
@@ -44,6 +45,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
+  const [pendingModal, setPendingModal] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -349,7 +351,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
       if (error) {
         setAuthError(t.registerError);
       } else {
-        setAuthNotice(t.registerSuccess);
+        setPendingModal(true);
         setFirstName("");
         setLastName("");
         setPhone("");
@@ -597,6 +599,35 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
             {submittingAuth ? "..." : authMode === "login" ? t.loginBtn : t.registerBtn}
           </button>
         </form>
+        {pendingModal && (
+          <div
+            className="pending-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pending-modal-title"
+          >
+            <div className="pending-modal">
+              <div className="pending-modal-icon">
+                <Clock3 size={30} />
+              </div>
+              <h3 id="pending-modal-title">{t.pendingModalTitle}</h3>
+              <p>{t.pendingModalText}</p>
+              <button
+                type="button"
+                className="btn btn-primary"
+                autoFocus
+                onClick={() => {
+                  setPendingModal(false);
+                  setAuthMode("login");
+                  setAuthError("");
+                  setAuthNotice("");
+                }}
+              >
+                {t.pendingModalBtn}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

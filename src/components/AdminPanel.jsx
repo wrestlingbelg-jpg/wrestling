@@ -1,3 +1,6 @@
+import { useConfirm } from "./ConfirmDialog";
+import { LayoutEditor, ScheduleItemsEditor, FeaturesEditor } from "./SiteEditor";
+import { getLayout } from "../lib/siteCms";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   CheckCircle2,
@@ -18,11 +21,40 @@ import {
   Upload,
   Eye,
   EyeOff,
+  LayoutGrid,
+  LayoutDashboard,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
 
 const GROUP_KEYS = ["Beginners", "Kinderen", "Volwassenen"];
+
+const OVERVIEW_TEXT = {
+  nl: {
+    nav: "Overzicht", title: "OVERZICHT", desc: "Alles wat vandaag aandacht nodig heeft, op één plek.",
+    newRequests: "Nieuwe aanvragen", pendingAccounts: "Accounts wachten", activeMembers: "Actieve leerlingen",
+    paidMonth: "Betaald deze maand", unpaid: "Nog niet betaald", absences: "Afwezigheidsmeldingen",
+    attention: "VEREIST AANDACHT", allClear: "Alles is afgehandeld. Geen openstaande aanvragen.",
+    open: "Openen", requestSub: "Nieuwe aanvraag", accountSub: "Account wacht op goedkeuring",
+    quick: "SNELLE ACTIES", quickPost: "Nieuw bericht", quickSite: "Site bewerken", quickMember: "Leerlingen",
+  },
+  en: {
+    nav: "Overview", title: "OVERVIEW", desc: "Everything that needs attention today, in one place.",
+    newRequests: "New requests", pendingAccounts: "Accounts waiting", activeMembers: "Active students",
+    paidMonth: "Paid this month", unpaid: "Not paid yet", absences: "Absence notices",
+    attention: "NEEDS ATTENTION", allClear: "All clear. No pending requests.",
+    open: "Open", requestSub: "New request", accountSub: "Account waiting for approval",
+    quick: "QUICK ACTIONS", quickPost: "New post", quickSite: "Edit site", quickMember: "Students",
+  },
+  ru: {
+    nav: "Обзор", title: "ОБЗОР", desc: "Всё, что требует внимания сегодня, в одном месте.",
+    newRequests: "Новые заявки", pendingAccounts: "Аккаунты ждут", activeMembers: "Активные ученики",
+    paidMonth: "Оплатили в этом месяце", unpaid: "Ещё не оплатили", absences: "Уведомления о пропусках",
+    attention: "ТРЕБУЕТ ВНИМАНИЯ", allClear: "Всё обработано. Новых заявок нет.",
+    open: "Открыть", requestSub: "Новая заявка", accountSub: "Аккаунт ждёт одобрения",
+    quick: "БЫСТРЫЕ ДЕЙСТВИЯ", quickPost: "Новый пост", quickSite: "Редактировать сайт", quickMember: "Ученики",
+  },
+};
 
 function interpolate(template, vars = {}) {
   return Object.entries(vars).reduce(
@@ -146,7 +178,7 @@ export default function AdminPanel({ lang = "nl" }) {
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState("");
 
-  const [tab, setTab] = useState("requests");
+  const [tab, setTab] = useState("overview");
   const [statusFilter, setStatusFilter] = useState("pending");
   const [requests, setRequests] = useState([]);
   const [members, setMembers] = useState([]);
@@ -200,7 +232,9 @@ export default function AdminPanel({ lang = "nl" }) {
     heroSubtitle: "",
     clubTitle: "",
     clubDesc: "",
+    clubFeaturesJson: "[]",
   });
+  const [layoutDraft, setLayoutDraft] = useState({ order: [], hidden: [] });
   const [editingAccountId, setEditingAccountId] = useState(null);
   const [accountGroupDrafts, setAccountGroupDrafts] = useState({});
   const [editingAccountForm, setEditingAccountForm] = useState({
@@ -352,7 +386,7 @@ export default function AdminPanel({ lang = "nl" }) {
     }
   };
 
-  const handleLogout = async () => {
+  const handleLogoutRun = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
     setRequests([]);
@@ -360,7 +394,7 @@ export default function AdminPanel({ lang = "nl" }) {
     setAbsences([]);
   };
 
-  const handleConfirmRequest = async (req) => {
+  const handleConfirmRequestRun = async (req) => {
     if (!supabase) return;
     setNotice("");
 
@@ -474,7 +508,7 @@ export default function AdminPanel({ lang = "nl" }) {
   };
 
   // One button: approve the account, create (or reuse) the student card, put it in a group.
-  const handleAddAccountToStudents = async (acc) => {
+  const handleAddAccountToStudentsRun = async (acc) => {
     if (!supabase) return;
     setNotice("");
 
@@ -548,7 +582,7 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleRejectRequest = async (id) => {
+  const handleRejectRequestRun = async (id) => {
     if (!supabase) return;
     await supabase
       .from("trial_requests")
@@ -557,13 +591,13 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleDeleteRequest = async (id) => {
+  const handleDeleteRequestRun = async (id) => {
     if (!supabase) return;
     await supabase.from("trial_requests").delete().eq("id", id);
     await loadData();
   };
 
-  const handleAddMember = async (e) => {
+  const handleAddMemberRun = async (e) => {
     e.preventDefault();
     if (!supabase || !newMember.full_name.trim() || !newMember.contact.trim()) {
       return;
@@ -617,7 +651,7 @@ export default function AdminPanel({ lang = "nl" }) {
     }
   };
 
-  const handleMemberGroupChange = async (memberId, nextGroup) => {
+  const handleMemberGroupChangeRun = async (memberId, nextGroup) => {
     if (!supabase) return;
     await supabase
       .from("members")
@@ -626,7 +660,7 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleToggleMemberActive = async (member) => {
+  const handleToggleMemberActiveRun = async (member) => {
     if (!supabase) return;
     await supabase
       .from("members")
@@ -645,7 +679,7 @@ export default function AdminPanel({ lang = "nl" }) {
     setEditingNoteValue("");
   };
 
-  const handleSaveCoachNote = async (memberId) => {
+  const handleSaveCoachNoteRun = async (memberId) => {
     if (!supabase) return;
     setSavingNote(true);
     const trimmed = editingNoteValue.trim();
@@ -663,7 +697,7 @@ export default function AdminPanel({ lang = "nl" }) {
     }
   };
 
-  const handleDeleteAbsence = async (absenceId) => {
+  const handleDeleteAbsenceRun = async (absenceId) => {
     if (!supabase) return;
     await supabase.from("attendance_notices").delete().eq("id", absenceId);
     await loadData();
@@ -683,7 +717,7 @@ export default function AdminPanel({ lang = "nl" }) {
     setEditingAccountForm({ email: "", role: "member", member_id: "" });
   };
 
-  const handleSaveAccount = async (acc) => {
+  const handleSaveAccountRun = async (acc) => {
     if (!supabase) return;
     setSavingAccount(true);
     setNotice("");
@@ -713,16 +747,8 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleDeleteAccount = async (acc) => {
+  const handleDeleteAccountRun = async (acc) => {
     if (!supabase) return;
-    const msg = interpolate(
-      t.deleteAccountConfirm || "Удалить учётную запись «{email}»?",
-      { email: acc.email || acc.user_id }
-    );
-    if (typeof window !== "undefined" && !window.confirm(msg)) {
-      return;
-    }
-
     const { error } = await supabase
       .from("account_profiles")
       .delete()
@@ -757,7 +783,7 @@ export default function AdminPanel({ lang = "nl" }) {
     return data?.publicUrl || null;
   };
 
-  const handleCreatePost = async (e) => {
+  const handleCreatePostRun = async (e) => {
     e.preventDefault();
     if (!supabase || !postForm.title.trim() || !postForm.description.trim()) return;
     setNotice("");
@@ -812,7 +838,7 @@ export default function AdminPanel({ lang = "nl" }) {
     });
   };
 
-  const handleSaveEditPost = async (postId) => {
+  const handleSaveEditPostRun = async (postId) => {
     const post0 = cmsPosts.find((p) => p.id === postId);
     if (!supabase || !editingPostForm.title.trim() || !editingPostForm.description.trim()) return;
     setNotice("");
@@ -848,14 +874,8 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleDeletePost = async (post) => {
+  const handleDeletePostRun = async (post) => {
     if (!supabase) return;
-    const confirmMsg = interpolate(
-      t.cmsPostDeleteConfirm || "Удалить пост «{title}»?",
-      { title: post.title || post.id }
-    );
-    if (typeof window !== "undefined" && !window.confirm(confirmMsg)) return;
-
     const { error } = await supabase.from("site_posts").delete().eq("id", post.id);
     if (error) {
       setNotice(t.cmsPostError || "Не удалось удалить пост.");
@@ -927,10 +947,11 @@ export default function AdminPanel({ lang = "nl" }) {
       heroSubtitle: val.subtitle ?? samplePack.hero?.subtitle ?? "",
       clubTitle: val.title ?? samplePack.clubSection?.title ?? "",
       clubDesc: val.desc ?? samplePack.clubSection?.desc ?? "",
+      clubFeaturesJson: JSON.stringify(val.features || samplePack.clubSection?.features || []),
     });
   }, [contentLang, contentKey, cmsOverrides, lang]);
 
-  const handleSaveContentOverride = async (e) => {
+  const handleSaveContentOverrideRun = async (e) => {
     e.preventDefault();
     if (!supabase) return;
     setNotice("");
@@ -966,9 +987,18 @@ export default function AdminPanel({ lang = "nl" }) {
         subtitle: contentDraft.heroSubtitle.trim(),
       };
     } else if (contentKey === "club") {
+      let features = [];
+      try {
+        features = JSON.parse(contentDraft.clubFeaturesJson || "[]");
+      } catch (_err) {
+        features = [];
+      }
       payload = {
         title: contentDraft.clubTitle.trim(),
         desc: contentDraft.clubDesc.trim(),
+        features: features
+          .map((f) => ({ title: String(f.title || "").trim(), text: String(f.text ?? f.desc ?? "").trim() }))
+          .filter((f) => f.title || f.text),
       };
     }
 
@@ -993,7 +1023,7 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleResetContentOverride = async () => {
+  const handleResetContentOverrideRun = async () => {
     if (!supabase) return;
     setNotice("");
     const { error } = await supabase
@@ -1010,7 +1040,7 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleSaveMemberFee = async (member) => {
+  const handleSaveMemberFeeRun = async (member) => {
     if (!supabase) return;
     setSavingFeeId(member.id);
     setNotice("");
@@ -1032,7 +1062,7 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleTogglePaymentStatus = async (member, existingPayment) => {
+  const handleTogglePaymentStatusRun = async (member, existingPayment) => {
     if (!supabase) return;
     setTogglingPaymentId(`${member.id}-${paymentMonth}`);
     setNotice("");
@@ -1089,11 +1119,110 @@ export default function AdminPanel({ lang = "nl" }) {
     await loadData();
   };
 
-  const handleDeleteMember = async (memberId) => {
+  const handleDeleteMemberRun = async (memberId) => {
     if (!supabase) return;
     await supabase.from("members").delete().eq("id", memberId);
     await loadData();
   };
+
+  const savedLayout = getLayout(cmsOverrides);
+  useEffect(() => {
+    setLayoutDraft(getLayout(cmsOverrides));
+  }, [cmsOverrides]);
+  const layoutDirty =
+    JSON.stringify(layoutDraft.order) !== JSON.stringify(savedLayout.order) ||
+    JSON.stringify([...layoutDraft.hidden].sort()) !== JSON.stringify([...savedLayout.hidden].sort());
+
+  const handleSaveLayoutRun = async () => {
+    if (!supabase) return;
+    setNotice("");
+    const { error } = await supabase.from("site_content_overrides").upsert(
+      [
+        {
+          lang: "all",
+          content_key: "layout",
+          value_json: { order: layoutDraft.order, hidden: layoutDraft.hidden },
+          updated_at: new Date().toISOString(),
+        },
+      ],
+      { onConflict: "lang,content_key" }
+    );
+    if (error) {
+      setNotice(t.cmsContentError || "Не удалось сохранить изменения.");
+      return;
+    }
+    setNotice(t.cmsContentSavedNotice || "Изменения для главной страницы сохранены.");
+    await loadData();
+  };
+
+  const handleResetLayoutRun = async () => {
+    if (!supabase) return;
+    setNotice("");
+    const { error } = await supabase
+      .from("site_content_overrides")
+      .delete()
+      .eq("lang", "all")
+      .eq("content_key", "layout");
+    if (error) {
+      setNotice(t.cmsContentError || "Не удалось сбросить изменения.");
+      return;
+    }
+    setNotice(t.cmsContentResetNotice || "Стандартный текст восстановлен.");
+    await loadData();
+  };
+
+  // ---- every action goes through an explicit confirmation dialog ----
+  const { ask: askConfirm, dialog: confirmDialog } = useConfirm(lang);
+  const memberName = (id) => members.find((m) => m.id === id)?.full_name || "";
+  const run = (key, varsFn, fn) => async (...args) => {
+    const first = args[0];
+    if (first && typeof first.preventDefault === "function") first.preventDefault();
+    const ok = await askConfirm(key, varsFn ? varsFn(...args) : {});
+    if (!ok) return undefined;
+    return fn(...args);
+  };
+  const groupName = (g) => (g ? String(g) : "");
+  const handleLogout = run("logout", null, handleLogoutRun);
+  const handleConfirmRequest = run("confirmRequest", (req) => ({ name: req.name, group: groupName(req.group_key) }), handleConfirmRequestRun);
+  const handleAddAccountToStudents = run(
+    "addAccountToStudents",
+    (acc) => ({ name: acc.full_name || acc.email || "", group: groupName(accountGroupDrafts?.[acc.user_id] || "Beginners") }),
+    handleAddAccountToStudentsRun
+  );
+  const handleRejectRequest = run("rejectRequest", (id) => ({ name: requests.find((r) => r.id === id)?.name || "" }), handleRejectRequestRun);
+  const handleDeleteRequest = run("deleteRequest", (id) => ({ name: requests.find((r) => r.id === id)?.name || "" }), handleDeleteRequestRun);
+  const handleAddMember = run("addMember", () => ({ name: newMember.full_name.trim(), group: groupName(newMember.group_key) }), handleAddMemberRun);
+  const handleMemberGroupChange = run("memberGroup", (id, g) => ({ name: memberName(id), group: groupName(g) }), handleMemberGroupChangeRun);
+  const handleToggleMemberActive = run(
+    "toggleActive",
+    (m) => ({
+      name: m.full_name,
+      state: m.active ? (lang === "ru" ? "станет неактивным" : lang === "en" ? "will become inactive" : "wordt inactief") : (lang === "ru" ? "станет активным" : lang === "en" ? "will become active" : "wordt actief"),
+    }),
+    handleToggleMemberActiveRun
+  );
+  const handleSaveCoachNote = run("saveNote", (id) => ({ name: memberName(id) }), handleSaveCoachNoteRun);
+  const handleDeleteAbsence = run("deleteAbsence", null, handleDeleteAbsenceRun);
+  const handleSaveAccount = run("saveAccount", (acc) => ({ name: acc.email || acc.full_name || "", role: editingAccountForm.role }), handleSaveAccountRun);
+  const handleDeleteAccount = run("deleteAccount", (acc) => ({ name: acc.email || acc.user_id }), handleDeleteAccountRun);
+  const handleCreatePost = run("createPost", () => ({ title: postForm.title.trim() }), handleCreatePostRun);
+  const handleSaveEditPost = run("saveEditPost", () => ({ title: editingPostForm.title.trim() }), handleSaveEditPostRun);
+  const handleDeletePost = run("deletePost", (post) => ({ title: post.title || post.id }), handleDeletePostRun);
+  const handleSaveContentOverride = run("saveContent", null, handleSaveContentOverrideRun);
+  const handleResetContentOverride = run("resetContent", null, handleResetContentOverrideRun);
+  const handleSaveMemberFee = run("saveFee", (m) => ({ name: m.full_name, amount: String(feeDrafts[m.id] ?? m.monthly_fee ?? "0") }), handleSaveMemberFeeRun);
+  const handleTogglePaymentStatus = run(
+    "togglePayment",
+    (m, existing) => ({
+      name: m.full_name,
+      month: paymentMonth,
+      state: existing?.status === "paid" ? (lang === "ru" ? "будет отмечено «не оплачено»" : lang === "en" ? "will be marked unpaid" : "wordt onbetaald") : (lang === "ru" ? "будет отмечено «оплачено»" : lang === "en" ? "will be marked paid" : "wordt betaald"),
+    }),
+    handleTogglePaymentStatusRun
+  );
+  const handleSaveLayout = run("saveLayout", null, handleSaveLayoutRun);
+  const handleResetLayout = run("resetContent", null, handleResetLayoutRun);
+  const handleDeleteMember = run("deleteMember", (id) => ({ name: memberName(id) }), handleDeleteMemberRun);
 
   if (!isSupabaseConfigured) {
     return (
@@ -1199,14 +1328,33 @@ export default function AdminPanel({ lang = "nl" }) {
 
   const pendingCount = visibleRequests.filter((r) => r.status === "pending").length;
   const pendingAccountsCount = accounts.filter((a) => a.approved === false).length;
+  const paidThisMonth = payments.filter((p) => p.period_month === paymentMonth && p.status === "paid").length;
+  const OV = OVERVIEW_TEXT[lang] || OVERVIEW_TEXT.nl;
+  const attentionItems = [
+    ...visibleRequests
+      .filter((r) => r.status === "pending")
+      .slice(0, 5)
+      .map((r) => ({ key: `r-${r.id}`, title: r.name, sub: `${OV.requestSub} • ${r.group_key || ""}`, go: "requests" })),
+    ...accounts
+      .filter((a) => a.approved === false)
+      .slice(0, 5)
+      .map((a) => ({ key: `a-${a.user_id}`, title: a.email || a.full_name || "", sub: OV.accountSub, go: "accounts" })),
+  ];
 
   return (
     <div className="admin-card">
-      <div className="admin-topbar">
-        <div>
-          <div
-            style={{ display: "flex", gap: 10, flexWrap: "wrap" }}
-          >
+      {confirmDialog}
+      <div className="admin-shell">
+      <aside className="admin-sidebar">
+        <nav className="admin-nav" aria-label="Admin">
+            <button
+              type="button"
+              className={`filter-btn ${tab === "overview" ? "active" : ""}`}
+              onClick={() => setTab("overview")}
+            >
+              <LayoutDashboard size={15} style={{ marginRight: 6, verticalAlign: "-2px" }} />
+              {OV.nav}
+            </button>
             <button
               type="button"
               className={`filter-btn ${tab === "requests" ? "active" : ""}`}
@@ -1258,6 +1406,17 @@ export default function AdminPanel({ lang = "nl" }) {
             </button>
             <button
               type="button"
+              className={`filter-btn ${tab === "site" ? "active" : ""}`}
+              onClick={() => setTab("site")}
+            >
+              <LayoutGrid
+                size={15}
+                style={{ marginRight: 6, verticalAlign: "-2px" }}
+              />
+              {lang === "ru" ? "Редактор сайта" : lang === "en" ? "Site editor" : "Site-editor"}
+            </button>
+            <button
+              type="button"
               className={`filter-btn ${tab === "cms" ? "active" : ""}`}
               onClick={() => setTab("cms")}
             >
@@ -1281,10 +1440,9 @@ export default function AdminPanel({ lang = "nl" }) {
                 total: members.length,
               })}
             </button>
-          </div>
-        </div>
+        </nav>
 
-        <div style={{ display: "flex", gap: 10 }}>
+        <div className="admin-side-actions">
           <button
             type="button"
             className="btn btn-ghost"
@@ -1299,15 +1457,64 @@ export default function AdminPanel({ lang = "nl" }) {
             {t.logoutBtn}
           </button>
         </div>
-      </div>
+      </aside>
 
+      <section className="admin-content">
       {notice && (
-        <div className="success-box" style={{ marginTop: 16 }}>
+        <div className="success-box" style={{ marginBottom: 16 }}>
           {notice}
         </div>
       )}
 
-      {tab === "requests" ? (
+      {tab === "overview" ? (
+        <div style={{ display: "grid", gap: 22 }}>
+          <div>
+            <h3 className="font-display" style={{ fontSize: 24, margin: "0 0 4px" }}>{OV.title}</h3>
+            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>{OV.desc}</p>
+          </div>
+          <div className="stat-grid">
+            {[
+              { key: "requests", label: OV.newRequests, value: pendingCount, tone: pendingCount > 0 ? "warn" : "", go: "requests" },
+              { key: "accounts", label: OV.pendingAccounts, value: pendingAccountsCount, tone: pendingAccountsCount > 0 ? "warn" : "", go: "accounts" },
+              { key: "members", label: OV.activeMembers, value: members.filter((m) => m.active !== false).length, tone: "", go: "members" },
+              { key: "paid", label: OV.paidMonth, value: `${paidThisMonth}/${members.length}`, tone: "", go: "payments" },
+              { key: "unpaid", label: OV.unpaid, value: Math.max(members.length - paidThisMonth, 0), tone: members.length - paidThisMonth > 0 ? "bad" : "", go: "payments" },
+              { key: "absences", label: OV.absences, value: absences.length, tone: "", go: "absences" },
+            ].map((card) => (
+              <button key={card.key} type="button" className={`stat-card ${card.tone}`} onClick={() => setTab(card.go)}>
+                <span className="stat-value">{card.value}</span>
+                <span className="stat-label">{card.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="form-panel">
+            <h4 className="font-display" style={{ fontSize: 18, margin: "0 0 12px" }}>{OV.attention}</h4>
+            {attentionItems.length === 0 ? (
+              <p style={{ color: "var(--muted)", margin: 0 }}>{OV.allClear}</p>
+            ) : (
+              <div className="attention-list">
+                {attentionItems.map((item) => (
+                  <button key={item.key} type="button" className="attention-item" onClick={() => setTab(item.go)}>
+                    <span className="attention-dot" />
+                    <span className="attention-text"><strong>{item.title}</strong><small>{item.sub}</small></span>
+                    <span className="attention-go">{OV.open}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="form-panel">
+            <h4 className="font-display" style={{ fontSize: 18, margin: "0 0 12px" }}>{OV.quick}</h4>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab("cms")}>{OV.quickPost}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab("site")}>{OV.quickSite}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab("members")}>{OV.quickMember}</button>
+            </div>
+          </div>
+        </div>
+      ) : tab === "requests" ? (
         <div style={{ marginTop: 20 }}>
           <div className="filter-bar">
             {[
@@ -1889,6 +2096,29 @@ export default function AdminPanel({ lang = "nl" }) {
             </div>
           </div>
 
+        </div>
+      ) : tab === "site" ? (
+        <div style={{ marginTop: 20, display: "grid", gap: 24 }}>
+          <div>
+            <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
+              {lang === "ru" ? "РЕДАКТОР САЙТА" : lang === "en" ? "SITE EDITOR" : "SITE-EDITOR"}
+            </h3>
+            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
+              {lang === "ru"
+                ? "Меняйте порядок секций, тексты, группы и расписание. Каждое сохранение запрашивает подтверждение."
+                : lang === "en"
+                ? "Change the section order, texts, groups and schedule. Every save asks for confirmation."
+                : "Wijzig de volgorde van secties, teksten, groepen en rooster. Elke opslag vraagt om bevestiging."}
+            </p>
+          </div>
+          <LayoutEditor
+            lang={lang}
+            value={layoutDraft}
+            onChange={setLayoutDraft}
+            onSave={handleSaveLayout}
+            onReset={handleResetLayout}
+            dirty={layoutDirty}
+          />
           <div className="form-panel">
             <h4 className="font-display" style={{ fontSize: 20, margin: "0 0 12px" }}>
               {t.cmsContentHeading || "РЕДАКТИРОВАНИЕ РАЗДЕЛОВ И РАСПИСАНИЯ"}
@@ -2012,19 +2242,20 @@ export default function AdminPanel({ lang = "nl" }) {
                       }
                     />
                   </label>
-                  <label>
-                    Группы, дни и время (JSON)
-                    <textarea
-                      rows={7}
-                      value={contentDraft.scheduleItemsJson}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          scheduleItemsJson: e.target.value,
-                        }))
+                  <ScheduleItemsEditor
+                    lang={lang}
+                    items={(() => {
+                      try {
+                        const parsed = JSON.parse(contentDraft.scheduleItemsJson || "[]");
+                        return Array.isArray(parsed) ? parsed : [];
+                      } catch (_err) {
+                        return [];
                       }
-                    />
-                  </label>
+                    })()}
+                    onChange={(next) =>
+                      setContentDraft((d) => ({ ...d, scheduleItemsJson: JSON.stringify(next) }))
+                    }
+                  />
                 </>
               )}
 
@@ -2100,6 +2331,20 @@ export default function AdminPanel({ lang = "nl" }) {
                       }
                     />
                   </label>
+                  <FeaturesEditor
+                    lang={lang}
+                    items={(() => {
+                      try {
+                        const parsed = JSON.parse(contentDraft.clubFeaturesJson || "[]");
+                        return Array.isArray(parsed) ? parsed : [];
+                      } catch (_err) {
+                        return [];
+                      }
+                    })()}
+                    onChange={(next) =>
+                      setContentDraft((d) => ({ ...d, clubFeaturesJson: JSON.stringify(next) }))
+                    }
+                  />
                 </>
               )}
 
@@ -2494,6 +2739,8 @@ export default function AdminPanel({ lang = "nl" }) {
           </div>
         </div>
       )}
+      </section>
+      </div>
     </div>
   );
 }

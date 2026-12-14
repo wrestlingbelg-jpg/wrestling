@@ -114,3 +114,20 @@ export function localizePost(post, lang) {
     description: pick("description"),
   };
 }
+
+export const SECTION_IDS = ["schedule", "news", "club", "booking"];
+
+export function getLayout(overrides = []) {
+  const row = Array.isArray(overrides)
+    ? overrides.find((r) => r.content_key === "layout" && r.lang === "all")
+    : null;
+  const saved = Array.isArray(row?.value_json?.order) ? row.value_json.order : [];
+  const order = [
+    ...saved.filter((id) => SECTION_IDS.includes(id)),
+    ...SECTION_IDS.filter((id) => !saved.includes(id)),
+  ];
+  const hidden = Array.isArray(row?.value_json?.hidden)
+    ? row.value_json.hidden.filter((id) => SECTION_IDS.includes(id))
+    : [];
+  return { order, hidden };
+}

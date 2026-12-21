@@ -31,6 +31,9 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
 import { useAuth } from "./lib/useAuth";
+import HomeDesign from "./designs/HomeDesign";
+import { designText, getSavedDesign, loadDesignFonts, readPreviewDesign } from "./designs/designs";
+import "./designs/designs.css";
 import logoUrl from "./assets/logo.webp";
 import splashLogoUrl from "./assets/splash-logo.webp";
 
@@ -319,6 +322,22 @@ export default function App() {
   const baseLangPack = TRANSLATIONS[lang] || TRANSLATIONS.nl;
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
+  const [previewDesign] = useState(readPreviewDesign);
+  const design = previewDesign || getSavedDesign(cmsOverrides);
+  const isNewDesign = design !== "classic";
+  const [atTop, setAtTop] = useState(true);
+
+  useEffect(() => {
+    if (contentReady) loadDesignFonts(design);
+  }, [design, contentReady]);
+
+  useEffect(() => {
+    if (!isNewDesign) return undefined;
+    const onScroll = () => setAtTop(window.scrollY < 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [isNewDesign]);
   const navItems = layout.order
     .filter((id) => !layout.hidden.includes(id))
     .map((id) => ({
@@ -624,6 +643,138 @@ export default function App() {
     );
   };
 
+  const bookingForm = (
+    <>
+              {pendingRequestBanner && (
+                <div className="success-box success-box-spaced">
+                  {pendingRequestBanner}
+                </div>
+              )}
+
+              {submitted ? (
+                <motion.div
+                  className="success-box"
+                  initial={{ opacity: 0, scale: 0.97 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                >
+                  <div className="success-title">
+                    <CheckCircle2 size={20} />
+                    {t.bookingSection.successTitle}
+                  </div>
+                  <p className="success-text">
+                    {t.bookingSection.successTextBefore}
+                    <strong>
+                      {formData.name || t.bookingSection.fallbackAthlete}
+                    </strong>
+                    {t.bookingSection.successTextMiddle}
+                    <strong>{selectedGroupLabel}</strong>
+                    {t.bookingSection.successTextAfter}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => {
+                      setSubmitted(false);
+                      setSubmitError("");
+                      setPendingRequestBanner("");
+                      setFormData({
+                        name: "",
+                        groupKey: "Beginners",
+                        contact: "",
+                        notes: "",
+                      });
+                    }}
+                  >
+                    {t.bookingSection.resetBtn}
+                  </button>
+                </motion.div>
+              ) : !auth.user ? (
+                <div className="auth-gate">
+                  <div className="auth-gate-icon">
+                    <Lock size={26} aria-hidden="true" />
+                  </div>
+                  <h3 className="font-display">{t.appMessages.authGate.title}</h3>
+                  <p>{t.appMessages.authGate.text}</p>
+                  <div className="auth-gate-actions">
+                    <button type="button" className="btn btn-primary" onClick={() => openAccount({ mode: "register" })}>
+                      {t.appMessages.authGate.register}
+                    </button>
+                    <button type="button" className="btn btn-ghost" onClick={() => openAccount()}>
+                      {t.appMessages.authGate.login}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="form-grid">
+                  <label>
+                    {t.bookingSection.form.nameLabel}
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      placeholder={t.bookingSection.form.namePlaceholder}
+                      value={formData.name}
+                      onChange={handleChange}
+                    />
+                  </label>
+
+                  <label>
+                    {t.bookingSection.form.groupLabel}
+                    <select
+                      name="groupKey"
+                      value={formData.groupKey}
+                      onChange={handleChange}
+                    >
+                      {(t.scheduleSection?.items ?? []).map((item) => (
+                        <option key={item.groupKey} value={item.groupKey}>
+                          {item.groupLabel}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label>
+                    {t.bookingSection.form.contactLabel}
+                    <input
+                      type="text"
+                      name="contact"
+                      required
+                      placeholder={t.bookingSection.form.contactPlaceholder}
+                      value={formData.contact}
+                      onChange={handleChange}
+                    />
+                  </label>
+
+                  <label>
+                    {t.bookingSection.form.notesLabel}
+                    <textarea
+                      name="notes"
+                      rows={3}
+                      placeholder={t.bookingSection.form.notesPlaceholder}
+                      value={formData.notes}
+                      onChange={handleChange}
+                    />
+                  </label>
+
+                  {submitError && (
+                    <div className="form-error" role="alert">
+                      {submitError}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={submitting}
+                  >
+                    {submitting ? "…" : t.bookingSection.form.submitBtn}
+                    <ArrowUpRight size={18} aria-hidden="true" />
+                  </button>
+                </form>
+              )}
+    </>
+  );
+
   const sectionNodes = {
     schedule: (
         <section key="schedule" id="schedule" className="section container">
@@ -795,133 +946,7 @@ export default function App() {
             </div>
 
             <div className="form-panel">
-              {pendingRequestBanner && (
-                <div className="success-box success-box-spaced">
-                  {pendingRequestBanner}
-                </div>
-              )}
-
-              {submitted ? (
-                <motion.div
-                  className="success-box"
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                >
-                  <div className="success-title">
-                    <CheckCircle2 size={20} />
-                    {t.bookingSection.successTitle}
-                  </div>
-                  <p className="success-text">
-                    {t.bookingSection.successTextBefore}
-                    <strong>
-                      {formData.name || t.bookingSection.fallbackAthlete}
-                    </strong>
-                    {t.bookingSection.successTextMiddle}
-                    <strong>{selectedGroupLabel}</strong>
-                    {t.bookingSection.successTextAfter}
-                  </p>
-                  <button
-                    type="button"
-                    className="btn btn-ghost"
-                    onClick={() => {
-                      setSubmitted(false);
-                      setSubmitError("");
-                      setPendingRequestBanner("");
-                      setFormData({
-                        name: "",
-                        groupKey: "Beginners",
-                        contact: "",
-                        notes: "",
-                      });
-                    }}
-                  >
-                    {t.bookingSection.resetBtn}
-                  </button>
-                </motion.div>
-              ) : !auth.user ? (
-                <div className="auth-gate">
-                  <div className="auth-gate-icon">
-                    <Lock size={26} aria-hidden="true" />
-                  </div>
-                  <h3 className="font-display">{t.appMessages.authGate.title}</h3>
-                  <p>{t.appMessages.authGate.text}</p>
-                  <div className="auth-gate-actions">
-                    <button type="button" className="btn btn-primary" onClick={() => openAccount({ mode: "register" })}>
-                      {t.appMessages.authGate.register}
-                    </button>
-                    <button type="button" className="btn btn-ghost" onClick={() => openAccount()}>
-                      {t.appMessages.authGate.login}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="form-grid">
-                  <label>
-                    {t.bookingSection.form.nameLabel}
-                    <input
-                      type="text"
-                      name="name"
-                      required
-                      placeholder={t.bookingSection.form.namePlaceholder}
-                      value={formData.name}
-                      onChange={handleChange}
-                    />
-                  </label>
-
-                  <label>
-                    {t.bookingSection.form.groupLabel}
-                    <select
-                      name="groupKey"
-                      value={formData.groupKey}
-                      onChange={handleChange}
-                    >
-                      {(t.scheduleSection?.items ?? []).map((item) => (
-                        <option key={item.groupKey} value={item.groupKey}>
-                          {item.groupLabel}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <label>
-                    {t.bookingSection.form.contactLabel}
-                    <input
-                      type="text"
-                      name="contact"
-                      required
-                      placeholder={t.bookingSection.form.contactPlaceholder}
-                      value={formData.contact}
-                      onChange={handleChange}
-                    />
-                  </label>
-
-                  <label>
-                    {t.bookingSection.form.notesLabel}
-                    <textarea
-                      name="notes"
-                      rows={3}
-                      placeholder={t.bookingSection.form.notesPlaceholder}
-                      value={formData.notes}
-                      onChange={handleChange}
-                    />
-                  </label>
-
-                  {submitError && (
-                    <div className="form-error" role="alert">
-                      {submitError}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                    disabled={submitting}
-                  >
-                    {submitting ? "…" : t.bookingSection.form.submitBtn}
-                    <ArrowUpRight size={18} aria-hidden="true" />
-                  </button>
-                </form>
-              )}
+              {bookingForm}
             </div>
           </div>
         </section>
@@ -943,10 +968,11 @@ export default function App() {
   return (
     <>
       {showSplash && <SplashScreen onDone={hideSplash} />}
-      <div className="bg-grid" />
+      <div className={`site site-${design} ${isNewDesign ? "is-new" : ""}`}>
+      {!isNewDesign && <div className="bg-grid" />}
 
       <motion.header
-        className="navbar"
+        className={`navbar ${isNewDesign && atTop && !menuOpen && route.type !== "post" ? "is-top" : ""}`}
         initial={reduceMotion ? false : { y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55 }}
@@ -1045,6 +1071,22 @@ export default function App() {
 
       {route.type === "post" ? (
         renderPostPage()
+      ) : isNewDesign ? (
+        <HomeDesign
+          design={design}
+          lang={lang}
+          t={t}
+          layout={layout}
+          posts={cmsPosts}
+          loaded={cmsLoaded}
+          formatDate={formatPostDate}
+          onOpen={rememberHomeScroll}
+          onPickGroup={handleGroupSelect}
+          signedIn={Boolean(auth.user)}
+          form={bookingForm}
+          mapsUrl={MAPS_URL}
+          instagramUrl={INSTAGRAM_URL}
+        />
       ) : (
       <main id="top">
         <section className="container hero">
@@ -1130,6 +1172,32 @@ export default function App() {
       </main>
       )}
 
+      <footer className="container footer">
+        <div className="footer-brand">
+          <strong>WRESTLING GYM</strong>
+          <span>{t.footer.clubText}</span>
+          <span className="footer-copy">
+            © {new Date().getFullYear()} · {t.appMessages.allRightsReserved}
+          </span>
+        </div>
+        <div className="footer-links">
+          <button type="button" className="footer-account-btn" onClick={() => openAccount()}>
+            {t.loginSection.navLabel}
+          </button>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
+            {t.footer.igText}
+          </a>
+        </div>
+      </footer>
+      </div>
+
+      {previewDesign && (
+        <div className="design-preview" role="status">
+          <span>{designText(lang).preview}</span>
+          <a href="/">{designText(lang).previewClose}</a>
+        </div>
+      )}
+
       {accountOpen && (
         <div
           className="account-modal-backdrop"
@@ -1199,23 +1267,6 @@ export default function App() {
         </div>
       )}
 
-      <footer className="container footer">
-        <div className="footer-brand">
-          <strong>WRESTLING GYM</strong>
-          <span>{t.footer.clubText}</span>
-          <span className="footer-copy">
-            © {new Date().getFullYear()} · {t.appMessages.allRightsReserved}
-          </span>
-        </div>
-        <div className="footer-links">
-          <button type="button" className="footer-account-btn" onClick={() => openAccount()}>
-            {t.loginSection.navLabel}
-          </button>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
-            {t.footer.igText}
-          </a>
-        </div>
-      </footer>
     </>
   );
 }

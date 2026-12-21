@@ -26,6 +26,8 @@ import {
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
+import DesignPicker from "../designs/DesignPicker";
+import { DESIGN_KEY, designText, getSavedDesign } from "../designs/designs";
 
 const GROUP_KEYS = ["Beginners", "Kinderen", "Volwassenen"];
 
@@ -1239,6 +1241,22 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     await loadData();
   };
 
+  const handleUseDesignRun = async (id) => {
+    if (!supabase) return;
+    setNotice("");
+    const { error } = await supabase.from("site_content_overrides").upsert(
+      [{ lang: "all", content_key: DESIGN_KEY, value_json: { id }, updated_at: new Date().toISOString() }],
+      { onConflict: "lang,content_key" }
+    );
+    if (error) {
+      setNotice(t.cmsContentError || "Не удалось сохранить изменения.");
+      return;
+    }
+    const x = designText(lang);
+    setNotice(interpolate(x.saved, { name: x.names[id] }));
+    await loadData();
+  };
+
   const handleResetLayoutRun = async () => {
     if (!supabase) return;
     setNotice("");
@@ -1305,6 +1323,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     handleTogglePaymentStatusRun
   );
   const handleSaveLayout = run("saveLayout", null, handleSaveLayoutRun);
+  const handleUseDesign = run("useDesign", (id) => ({ name: designText(lang).names[id] }), handleUseDesignRun);
   const handleResetLayout = run("resetContent", null, handleResetLayoutRun);
   const handleDeleteMember = run("deleteMember", (id) => ({ name: memberName(id) }), handleDeleteMemberRun);
 
@@ -2219,6 +2238,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                 : "Wijzig de volgorde van secties, teksten, groepen en rooster. Elke opslag vraagt om bevestiging."}
             </p>
           </div>
+          <DesignPicker lang={lang} active={getSavedDesign(cmsOverrides)} onUse={handleUseDesign} />
           <LayoutEditor
             lang={lang}
             value={layoutDraft}

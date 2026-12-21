@@ -120,6 +120,12 @@ const ACTIONS = {
     en: ["Restore default?", "Your customisation of this block will be removed."],
     ru: ["Вернуть стандартный текст?", "Ваши правки этого блока будут удалены."],
   },
+  useDesign: {
+    danger: false,
+    nl: ["Ontwerp inschakelen?", "Alle bezoekers zien het ontwerp “{name}”. Je kunt altijd terug."],
+    en: ["Turn on this design?", "All visitors will see the “{name}” design. You can always switch back."],
+    ru: ["Включить этот дизайн?", "Все посетители увидят дизайн «{name}». Вернуться можно в любой момент."],
+  },
   saveLayout: {
     danger: false,
     nl: ["Volgorde opslaan?", "De volgorde en zichtbaarheid van de secties verandert op de website."],

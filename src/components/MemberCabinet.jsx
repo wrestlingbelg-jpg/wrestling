@@ -50,6 +50,10 @@ const CAB = {
     changeHint: "Wil je van groep veranderen? Spreek de coach aan.",
     noProfileTitle: "Je account is actief",
     noProfileDesc: "De coach moet je nog aan een groep toevoegen. Daarna verschijnen je rooster, betalingen en afwezigheden hier.",
+    staffSub: "Je bent ingelogd als beheerder of coach.",
+    staffTitle: "Beheer de club in het beheerpaneel",
+    staffDesc: "Daar vind je aanvragen, leerlingen, betalingen, nieuws en de site-editor. Dit account is niet aan een leerlingkaart gekoppeld, dus een persoonlijk rooster en betalingen zijn er niet.",
+    staffBtn: "Beheerpaneel openen",
     admin: "Beheerpaneel",
     refresh: "Vernieuwen",
     logout: "Uitloggen",
@@ -89,6 +93,10 @@ const CAB = {
     changeHint: "Want to change group? Talk to the coach.",
     noProfileTitle: "Your account is active",
     noProfileDesc: "The coach still needs to add you to a group. After that your schedule, payments and absences will appear here.",
+    staffSub: "You are signed in as an admin or coach.",
+    staffTitle: "Manage the club in the admin panel",
+    staffDesc: "Requests, students, payments, news and the site editor are there. This account is not linked to a student card, so it has no personal schedule or payments.",
+    staffBtn: "Open admin panel",
     admin: "Admin panel",
     refresh: "Refresh",
     logout: "Log out",
@@ -128,6 +136,10 @@ const CAB = {
     changeHint: "Хотите сменить группу? Обратитесь к тренеру.",
     noProfileTitle: "Ваш аккаунт активен",
     noProfileDesc: "Тренеру осталось добавить вас в группу. После этого здесь появятся расписание, оплаты и пропуски.",
+    staffSub: "Вы вошли как админ или тренер.",
+    staffTitle: "Управление клубом — в панели управления",
+    staffDesc: "Там заявки, ученики, оплаты, новости и редактор сайта. Этот аккаунт не привязан к карточке ученика, поэтому личного расписания и оплат здесь нет.",
+    staffBtn: "Открыть панель управления",
     admin: "Панель управления",
     refresh: "Обновить",
     logout: "Выйти",
@@ -288,10 +300,21 @@ export default function MemberCabinet({
                 <h3 className="font-display" style={{ fontSize: 26, margin: "0 0 4px" }}>
                   {c.hello}, {firstName}!
                 </h3>
-                <p style={{ color: "var(--muted)", fontSize: 14, margin: 0 }}>{c.helloSub}</p>
+                <p style={{ color: "var(--muted)", fontSize: 14, margin: 0 }}>{isStaff && !activeProfile ? c.staffSub : c.helloSub}</p>
               </div>
 
-              {!activeProfile ? (
+              {!activeProfile && isStaff ? (
+                <div className="cabinet-empty is-staff">
+                  <Shield size={26} />
+                  <div>
+                    <strong>{c.staffTitle}</strong>
+                    <span>{c.staffDesc}</span>
+                    <button type="button" className="btn btn-primary" onClick={onOpenAdmin}>
+                      {c.staffBtn}
+                    </button>
+                  </div>
+                </div>
+              ) : !activeProfile ? (
                 <div className="cabinet-empty">
                   <Clock3 size={26} />
                   <div>

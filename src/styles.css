@@ -1941,6 +1941,8 @@ html.splash-lock body {
 .cabinet-card-head h4{margin:0;font-size:18px;color:var(--text)}
 .cabinet-time{margin-top:4px;color:#93c5fd;font-weight:700;font-size:14px}
 .cabinet-empty{display:flex;gap:14px;align-items:flex-start;padding:18px;border-radius:16px;border:1px solid rgba(251,191,36,.35);background:rgba(251,191,36,.07);color:#fbbf24}
+.cabinet-empty.is-staff{border-color:var(--border-strong);background:rgba(255,255,255,.03);color:#f87171}
+.cabinet-empty .btn{justify-self:start;margin-top:12px}
 .cabinet-empty div{display:grid;gap:4px;color:var(--text)}
 .cabinet-empty span{color:var(--muted);line-height:1.5}
 .cabinet-alert{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:14px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);color:#fbbf24}
@@ -1962,3 +1964,7 @@ html.splash-lock body {
 .profile-line span{color:var(--muted);min-width:90px}
 .profile-line strong{overflow-wrap:anywhere}
 @media (max-width:640px){.pay-row{grid-template-columns:1fr 1fr}.pay-row>span:last-child{grid-column:1/-1}}
+
+/* First visit: wait for the club's own texts instead of flashing the defaults */
+.page-loading{min-height:100vh;display:grid;place-items:center;opacity:0;animation:page-loading .4s ease .25s forwards}
+@keyframes page-loading{to{opacity:.7}}

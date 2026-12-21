@@ -79,7 +79,7 @@ export function applyContentOverrides(baseTranslations, overrides = [], currentL
 
 export async function fetchHomepageCmsData(includeUnpublished = false) {
   if (!isSupabaseConfigured || !supabase) {
-    return { posts: [], overrides: [] };
+    return { posts: [], overrides: [], ok: true };
   }
 
   let postsQuery = supabase
@@ -91,7 +91,7 @@ export async function fetchHomepageCmsData(includeUnpublished = false) {
     postsQuery = postsQuery.eq("published", true);
   }
 
-  const [{ data: postsData }, { data: overridesData }] = await Promise.all([
+  const [{ data: postsData, error: postsError }, { data: overridesData, error: overridesError }] = await Promise.all([
     postsQuery,
     supabase.from("site_content_overrides").select("*"),
   ]);
@@ -99,7 +99,30 @@ export async function fetchHomepageCmsData(includeUnpublished = false) {
   return {
     posts: postsData || [],
     overrides: overridesData || [],
+    ok: !postsError && !overridesError,
   };
+}
+
+// The last loaded home page content, so a returning visitor sees the club's own
+// texts at once instead of the built-in defaults.
+const CMS_CACHE_KEY = "wrestling_cms_cache_v1";
+
+export function readCmsCache() {
+  try {
+    const cached = JSON.parse(window.localStorage.getItem(CMS_CACHE_KEY));
+    if (Array.isArray(cached?.posts) && Array.isArray(cached?.overrides)) return cached;
+  } catch (_err) {
+    // storage unavailable or broken
+  }
+  return null;
+}
+
+export function writeCmsCache({ posts, overrides }) {
+  try {
+    window.localStorage.setItem(CMS_CACHE_KEY, JSON.stringify({ posts, overrides }));
+  } catch (_err) {
+    // storage unavailable or full
+  }
 }
 
 export function localizePost(post, lang) {

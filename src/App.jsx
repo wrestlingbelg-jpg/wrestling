@@ -19,7 +19,14 @@ import {
   Share2,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
-import { applyContentOverrides, fetchHomepageCmsData, getLayout, localizePost } from "./lib/siteCms";
+import {
+  applyContentOverrides,
+  fetchHomepageCmsData,
+  getLayout,
+  localizePost,
+  readCmsCache,
+  writeCmsCache,
+} from "./lib/siteCms";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
@@ -174,6 +181,8 @@ function NewsCarousel({ posts, lang, labels, onOpen }) {
   );
 }
 
+// First visit: how long to wait for the club's own texts before showing the defaults.
+const CONTENT_WAIT_MS = 2500;
 const SPLASH_KEY = "wrestling_splash_seen_v1";
 
 function shouldShowSplash() {
@@ -265,7 +274,9 @@ export default function App() {
     }));
   }, [auth.user]);
 
-  const [rawCmsPosts, setCmsPosts] = useState([]);
+  const [cachedCms] = useState(readCmsCache);
+  const [contentReady, setContentReady] = useState(Boolean(cachedCms) || !isSupabaseConfigured);
+  const [rawCmsPosts, setCmsPosts] = useState(cachedCms?.posts || []);
   const cmsPosts = useMemo(
     () => rawCmsPosts.map((post) => localizePost(post, lang)),
     [rawCmsPosts, lang]
@@ -275,20 +286,35 @@ export default function App() {
   const [linkCopied, setLinkCopied] = useState(false);
   const homeScrollRef = useRef(0);
   const prevRouteType = useRef(route.type);
-  const [cmsOverrides, setCmsOverrides] = useState([]);
+  const [cmsOverrides, setCmsOverrides] = useState(cachedCms?.overrides || []);
+
+  const loadCms = useCallback(async () => {
+    try {
+      const { posts, overrides, ok } = await fetchHomepageCmsData(false);
+      if (ok) {
+        setCmsPosts(posts);
+        setCmsOverrides(overrides);
+        if (isSupabaseConfigured) writeCmsCache({ posts, overrides });
+      }
+    } catch (_err) {
+      // offline: keep what is already shown
+    }
+    setCmsLoaded(true);
+    setContentReady(true);
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    fetchHomepageCmsData(false).then(({ posts, overrides }) => {
-      if (!active) return;
-      setCmsPosts(posts);
-      setCmsOverrides(overrides);
-      setCmsLoaded(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    loadCms();
+    const timer = window.setTimeout(() => setContentReady(true), CONTENT_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [loadCms]);
+
+  // After the admin panel is closed, show the saved changes without a page reload.
+  const accountWasOpen = useRef(false);
+  useEffect(() => {
+    if (accountWasOpen.current && !accountOpen) loadCms();
+    accountWasOpen.current = accountOpen;
+  }, [accountOpen, loadCms]);
 
   const baseLangPack = TRANSLATIONS[lang] || TRANSLATIONS.nl;
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
@@ -902,6 +928,18 @@ export default function App() {
     ),
   };
 
+  if (!contentReady) {
+    return (
+      <>
+        {showSplash && <SplashScreen onDone={hideSplash} />}
+        <div className="bg-grid" />
+        <div className="page-loading" role="status" aria-label={t.appMessages.postLoading}>
+          <img src={logoUrl} alt="" width="105" height="63" />
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       {showSplash && <SplashScreen onDone={hideSplash} />}
@@ -1097,7 +1135,7 @@ export default function App() {
           className="account-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label={t.loginSection.title}
+          aria-label={auth.user ? t.appMessages.userMenu.myCabinet : t.loginSection.title}
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setAccountOpen(false);
@@ -1109,7 +1147,7 @@ export default function App() {
             <div className="account-modal-header">
               <div>
                 <div className="section-kicker modal-kicker">
-                  {t.loginSection.kicker}
+                  {auth.user ? "Wrestling Gym" : t.loginSection.kicker}
                 </div>
                 <h2 className="font-display modal-title">
                   {auth.user ? t.appMessages.userMenu.myCabinet : t.loginSection.title}

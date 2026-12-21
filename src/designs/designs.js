@@ -1,6 +1,6 @@
-// The home page has four looks. The admin picks one in "Site editor";
+// The site has two looks. The admin picks one in "Site editor";
 // the choice is stored in site_content_overrides (content_key = "design").
-export const DESIGN_IDS = ["classic", "cinema", "poster", "champions"];
+export const DESIGN_IDS = ["poster", "cinema"];
 export const DESIGN_KEY = "design";
 
 export function getSavedDesign(overrides = []) {
@@ -8,7 +8,7 @@ export function getSavedDesign(overrides = []) {
     ? overrides.find((r) => r.content_key === DESIGN_KEY && r.lang === "all")
     : null;
   const id = row?.value_json?.id;
-  return DESIGN_IDS.includes(id) ? id : "classic";
+  return DESIGN_IDS.includes(id) ? id : DESIGN_IDS[0];
 }
 
 // /?design=cinema shows a look only to the person who opened the link.
@@ -24,7 +24,6 @@ export function readPreviewDesign() {
 const FONTS = {
   cinema: "family=Sofia+Sans+Extra+Condensed:wght@800;900&family=Sofia+Sans:wght@400;600;700",
   poster: "family=Fira+Sans+Extra+Condensed:ital,wght@1,900&family=Fira+Sans:wght@400;600;700",
-  champions: "family=Montserrat:wght@400;500;600;700;800",
 };
 
 // Loads only the fonts of the look that is in use.
@@ -61,12 +60,10 @@ export const DESIGN_TEXT = {
     photoChampions: "Jonge kampioenen van de club met een gordel en een diploma",
     preview: "Voorbeeld. Alleen jij ziet dit ontwerp.",
     previewClose: "Sluiten",
-    names: { classic: "Klassiek", cinema: "Cinema", poster: "Affiche", champions: "Kampioenen" },
+    names: { cinema: "Cinema", poster: "Affiche" },
     notes: {
-      classic: "De vorige vormgeving van de site.",
       cinema: "Het hele team in kleur, met een grote titel.",
       poster: "Zwart-witfoto en rood, als een wedstrijdaffiche.",
-      champions: "Rustig, met alle groepen en tijden meteen in beeld.",
     },
     title: "Ontwerp van de website",
     hint: "Bekijk eerst het voorbeeld. Bezoekers zien pas iets anders als je op ‘Inschakelen’ klikt. Teksten, nieuws en rooster blijven gelijk.",
@@ -97,12 +94,10 @@ export const DESIGN_TEXT = {
     photoChampions: "Young champions of the club with a belt and a diploma",
     preview: "Preview. Only you see this design.",
     previewClose: "Close",
-    names: { classic: "Classic", cinema: "Cinema", poster: "Poster", champions: "Champions" },
+    names: { cinema: "Cinema", poster: "Poster" },
     notes: {
-      classic: "The previous look of the site.",
       cinema: "The whole team in colour, with a large headline.",
       poster: "Black and white photo with red, like a tournament poster.",
-      champions: "Calm, with every group and time in view at once.",
     },
     title: "Website design",
     hint: "Open the preview first. Visitors see a change only after you click “Turn on”. Texts, news and schedule stay the same.",
@@ -133,12 +128,10 @@ export const DESIGN_TEXT = {
     photoChampions: "Юные чемпионы клуба с поясом и дипломом",
     preview: "Предпросмотр. Этот дизайн видите только вы.",
     previewClose: "Закрыть",
-    names: { classic: "Классический", cinema: "Кино", poster: "Афиша", champions: "Чемпионы" },
+    names: { cinema: "Кино", poster: "Афиша" },
     notes: {
-      classic: "Прежний вид сайта.",
       cinema: "Вся команда в цвете и крупный заголовок.",
       poster: "Чёрно-белое фото и красный цвет, как афиша турнира.",
-      champions: "Спокойный: все группы и время сразу на экране.",
     },
     title: "Дизайн сайта",
     hint: "Сначала откройте предпросмотр. Посетители увидят новый вид только после кнопки «Включить». Тексты, новости и расписание не меняются.",

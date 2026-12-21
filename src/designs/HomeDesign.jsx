@@ -27,13 +27,6 @@ const MEDAL = "/designs/medal.webp";
 // One icon style for the whole site.
 const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 
-// Texts in the editor are typed in capitals; the "champions" look uses sentence case.
-function heading(text, design) {
-  const value = String(text || "").trim();
-  if (design !== "champions" || value !== value.toUpperCase()) return value;
-  return value.charAt(0) + value.slice(1).toLowerCase();
-}
-
 // "Дети (Kinderen)": the part in brackets is shown small under the name.
 function GroupName({ label }) {
   const match = String(label || "").match(/^(.+?)\s*\((.+)\)$/);
@@ -101,46 +94,32 @@ function FitText({ text, lines, className }) {
   );
 }
 
-const HERO_LINES = { cinema: [2, 2], poster: [2, 1], champions: [2, 2] };
+const HERO_LINES = { cinema: [2, 2], poster: [2, 1] };
 
-function Hero({ design, lang, t, onPickGroup }) {
+function Hero({ design, lang, t }) {
   const x = designText(lang);
-  const champions = design === "champions";
   return (
     <section className="d-hero">
       <img
         className="d-hero-photo"
-        src={champions ? CHAMPIONS : TEAM}
-        srcSet={champions ? undefined : `${TEAM_SMALL} 900w, ${TEAM} 1747w`}
-        sizes={champions ? undefined : "(max-width: 760px) 130vw, 100vw"}
-        alt={champions ? x.photoChampions : x.photoTeam}
+        src={TEAM}
+        srcSet={`${TEAM_SMALL} 900w, ${TEAM} 1747w`}
+        sizes="(max-width: 760px) 130vw, 100vw"
+        alt={x.photoTeam}
         fetchPriority="high"
       />
       <div className="d-hero-shade" aria-hidden="true" />
       <div className="d-hero-panel">
         <div className="d-wrap d-hero-in">
           <h1 className="d-hero-title">
-            <FitText text={heading(t.hero.titleLine1, design)} lines={HERO_LINES[design]} className="d-hero-line1" />{" "}
-            <span className="d-hero-line2">{heading(t.hero.titleLine2, design)}</span>
+            <FitText text={t.hero.titleLine1} lines={HERO_LINES[design]} className="d-hero-line1" />{" "}
+            <span className="d-hero-line2">{t.hero.titleLine2}</span>
           </h1>
           <div className="d-hero-side">
             <p className="d-hero-lead">{t.hero.subtitle}</p>
-            {champions && (
-              <ul className="d-quick" aria-label={x.groupsLabel}>
-                {t.scheduleSection.items.map((item, idx) => (
-                  <li key={item.id || idx}>
-                    <a href={PATHS.trial} onClick={() => onPickGroup(item.groupKey)}>
-                      <strong><GroupName label={item.groupLabel} /></strong>
-                      <span>{item.days}</span>
-                      <span className="d-quick-time">{item.time}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
             <div className="d-actions">
               <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}<ArrowRight size={20} {...ICON} /></a>
-              {!champions && <a href={PATHS.schedule} className="d-link">{t.nav.schedule}<ArrowRight size={18} {...ICON} /></a>}
+              <a href={PATHS.schedule} className="d-link">{t.nav.schedule}<ArrowRight size={18} {...ICON} /></a>
             </div>
           </div>
         </div>
@@ -183,7 +162,7 @@ function PageHead({ design, title, lead, photo, position }) {
     <header className="d-pagehead">
       <img src={photo} alt="" style={position ? { objectPosition: position } : undefined} />
       <div className="d-wrap">
-        <h1>{heading(String(title || "").replace(/ & /g, " &\u00a0"), design)}</h1>
+        <h1>{String(title || "").replace(/ & /g, " &\u00a0")}</h1>
         {lead && <p className="d-lead">{lead}</p>}
       </div>
     </header>
@@ -195,7 +174,7 @@ function CallToAction({ design, lang, t }) {
     <section className="d-cta">
       <img src={MEDAL} alt="" loading="lazy" />
       <div className="d-wrap d-cta-in">
-        <h2>{heading(designText(lang).ctaTitle, design)}</h2>
+        <h2>{designText(lang).ctaTitle}</h2>
         <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}<ArrowRight size={20} {...ICON} /></a>
       </div>
     </section>
@@ -365,11 +344,10 @@ function Facts({ lang, t }) {
 
 function HomeSchedule(props) {
   const { design, lang, t } = props;
-  if (design === "champions") return null; // its hero already lists the groups
   return (
     <section className="d-sec d-schedule">
       <div className="d-wrap">
-        <SectionHead title={heading(t.scheduleSection.title, design)} href={PATHS.schedule} link={designText(lang).fullSchedule} />
+        <SectionHead title={t.scheduleSection.title} href={PATHS.schedule} link={designText(lang).fullSchedule} />
         <GroupRows {...props} />
       </div>
     </section>
@@ -384,7 +362,7 @@ function HomeNews(props) {
   return (
     <section className="d-sec d-news">
       <div className="d-wrap">
-        <SectionHead title={heading(x.latest, design)} href={PATHS.news} link={x.allNews} />
+        <SectionHead title={x.latest} href={PATHS.news} link={x.allNews} />
         <div className={`d-feature is-${shown.length}`}>
           {shown.map((post, idx) => (
             <PostLink key={post.id} {...props} post={post} className={idx === 0 ? "is-main" : ""} />
@@ -397,16 +375,15 @@ function HomeNews(props) {
 
 function HomeClub({ design, lang, t }) {
   const x = designText(lang);
-  const team = design === "champions";
   return (
     <section className="d-sec d-club">
       <div className="d-wrap d-club-in">
         <div className="d-duo">
-          <Photo src={team ? TEAM_SMALL : CHAMPIONS} alt={team ? x.photoTeam : x.photoChampions} loading="lazy" />
+          <Photo src={CHAMPIONS} alt={x.photoChampions} loading="lazy" />
           <Photo className="is-detail" src={BELT} alt="" loading="lazy" />
         </div>
         <div className="d-club-text">
-          <h2>{heading(t.clubSection.title, design)}</h2>
+          <h2>{t.clubSection.title}</h2>
           <p className="d-lead">{t.clubSection.desc}</p>
           <a href={PATHS.club} className="d-btn d-btn-line">{x.aboutClub}<ArrowRight size={20} {...ICON} /></a>
         </div>

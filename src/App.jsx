@@ -1,14 +1,8 @@
 import React, { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
-  Calendar,
-  MapPin,
-  ShieldCheck,
-  Trophy,
-  Users,
   ArrowUpRight,
   CheckCircle2,
-  Instagram,
   Lock,
   Menu,
   X,
@@ -39,7 +33,6 @@ import "./designs/designs.css";
 import logoUrl from "./assets/logo.webp";
 import splashLogoUrl from "./assets/splash-logo.webp";
 
-const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 const LANG_STORAGE_KEY = "wrestling_lang_v1";
 const SUPPORTED_LANGS = ["nl", "en", "ru"];
@@ -240,11 +233,6 @@ export default function App() {
   const hideSplash = useCallback(() => setShowSplash(false), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const [filter, setFilter] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches
-      ? "beginners"
-      : "all"
-  );
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountMode, setAccountMode] = useState("login");
   const [accountView, setAccountView] = useState("auto");
@@ -316,7 +304,6 @@ export default function App() {
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
   const [previewDesign] = useState(readPreviewDesign);
   const design = previewDesign || getSavedDesign(cmsOverrides);
-  const isNewDesign = design !== "classic";
   const [atTop, setAtTop] = useState(true);
 
   useEffect(() => {
@@ -324,12 +311,11 @@ export default function App() {
   }, [design, contentReady]);
 
   useEffect(() => {
-    if (!isNewDesign) return undefined;
     const onScroll = () => setAtTop(window.scrollY < 40);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [isNewDesign]);
+  }, []);
   const navItems = [
     { id: "home", href: PATHS.home, label: designText(lang).home },
     ...layout.order
@@ -370,11 +356,6 @@ export default function App() {
       metaDesc.setAttribute("content", t.pageDesc);
     }
   }, [t]);
-
-  const visibleSchedule =
-    filter === "all"
-      ? t.scheduleSection.items
-      : t.scheduleSection.items.filter((item) => item.category === filter);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -478,13 +459,6 @@ export default function App() {
       ))}
     </div>
   );
-
-  const filterTabs = [
-    { id: "all", label: t.scheduleSection.filters.all },
-    { id: "beginners", label: t.scheduleSection.filters.beginners },
-    { id: "kinderen", label: t.scheduleSection.filters.kinderen },
-    { id: "volwassenen", label: t.scheduleSection.filters.volwassenen },
-  ];
 
   const activePost =
     route.type === "post" ? cmsPosts.find((post) => String(post.id) === String(route.id)) : null;
@@ -741,188 +715,10 @@ export default function App() {
     </>
   );
 
-  const sectionNodes = {
-    schedule: (
-        <section key="schedule" id="schedule" className="section container">
-          <div className="section-head">
-            <div>
-              <div className="section-kicker">{t.scheduleSection.kicker}</div>
-              <h2 className="font-display">{t.scheduleSection.title}</h2>
-            </div>
-            <p className="section-desc">{t.scheduleSection.desc}</p>
-          </div>
-
-          <div className="filter-bar" role="group" aria-label={t.appMessages.filterAria}>
-            {filterTabs.map((tabItem) => (
-              <button
-                key={tabItem.id}
-                type="button"
-                className={`filter-btn ${filter === tabItem.id ? "active" : ""}`}
-                aria-pressed={filter === tabItem.id}
-                onClick={() => setFilter(tabItem.id)}
-              >
-                {tabItem.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="schedule-grid">
-            {visibleSchedule.map((item, idx) => (
-              <motion.article
-                className="schedule-card"
-                key={item.groupKey}
-                initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
-              >
-                <div className="schedule-top">
-                  <span className="badge-level">{item.level}</span>
-                  <span className="time-badge">{item.time}</span>
-                </div>
-
-                <h3 className="font-display schedule-title">{item.groupLabel}</h3>
-                <p className="schedule-desc">{item.desc}</p>
-
-                <div className="days-list">
-                  <Calendar size={15} color="#f87171" />
-                  <span>{item.days}</span>
-                </div>
-
-                <a
-                  href={PATHS.trial}
-                  className="btn btn-ghost schedule-cta"
-                  onClick={() => handleGroupSelect(item.groupKey)}
-                >
-                  {item.cta || `${t.scheduleSection.applyPrefix} ${item.groupLabel}`}
-                  <ArrowUpRight size={16} />
-                </a>
-              </motion.article>
-            ))}
-          </div>
-        </section>
-    ),
-    news: (
-        <section key="news" id="news" className="section container">
-          <div className="section-head">
-            <div>
-              <div className="section-kicker">{t.newsSection.kicker}</div>
-              <h2 className="font-display">{t.newsSection.title}</h2>
-            </div>
-            <p className="section-desc">{t.newsSection.desc}</p>
-          </div>
-
-          {cmsPosts.length > 0 ? (
-            <NewsCarousel
-              posts={cmsPosts}
-              lang={lang}
-              labels={{
-                prev: t.appMessages.prevPosts,
-                next: t.appMessages.nextPosts,
-                region: t.newsSection.title,
-                readMore: t.appMessages.readMore,
-                fallbackCategory: t.appMessages.newsFallbackCategory,
-              }}
-            />
-          ) : (
-            cmsLoaded && <div className="news-empty">{t.newsSection.empty}</div>
-          )}
-        </section>
-    ),
-    club: (
-        <section key="club" id="club" className="section container">
-          <div className="section-head">
-            <div>
-              <div className="section-kicker">{t.clubSection.kicker}</div>
-              <h2 className="font-display">{t.clubSection.title}</h2>
-            </div>
-            <p className="section-desc">{t.clubSection.desc}</p>
-          </div>
-
-          <div className="features-grid">
-            {(t.clubSection?.features ?? []).map((feat, idx) => {
-              const Icon = FEATURE_ICONS[idx % FEATURE_ICONS.length];
-              return (
-                <motion.div
-                  className="feature-card"
-                  key={feat.title}
-                  initial={reduceMotion ? false : { opacity: 0, y: 18 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.45, delay: idx * 0.08 }}
-                >
-                  <div className="feature-icon">
-                    <Icon size={22} />
-                  </div>
-                  <h3 className="font-display feature-title">{feat.title}</h3>
-                  <p className="feature-desc">{feat.text ?? feat.desc}</p>
-                </motion.div>
-              );
-            })}
-          </div>
-        </section>
-    ),
-    booking: (
-        <section key="booking" id="proefles" className="section container">
-          <div className="section-head">
-            <div>
-              <div className="section-kicker">{t.bookingSection.kicker}</div>
-              <h2 className="font-display">{t.bookingSection.title}</h2>
-            </div>
-            <p className="section-desc">{t.bookingSection.desc}</p>
-          </div>
-
-          <div className="booking-layout" id="locatie">
-            <div className="info-panel">
-              <h3 className="font-display panel-heading">
-                {t.bookingSection.visitTitle}
-              </h3>
-              <p className="panel-text">{t.bookingSection.visitDesc}</p>
-
-              <div className="info-list">
-                <a
-                  className="info-row info-row-link"
-                  href={MAPS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${t.bookingSection.addressLabel}: ${t.bookingSection.addressValue}. ${t.appMessages.mapsLabel}`}
-                >
-                  <MapPin size={18} color="#f87171" aria-hidden="true" />
-                  <span className="info-text">
-                    <strong>{t.bookingSection.addressLabel}</strong>
-                    <span>{t.bookingSection.addressValue}</span>
-                  </span>
-                </a>
-
-                <a
-                  className="info-row info-row-link"
-                  href={INSTAGRAM_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${t.bookingSection.instagramLabel}. ${t.appMessages.instagramOpen}`}
-                >
-                  <Instagram size={18} color="#f87171" aria-hidden="true" />
-                  <span className="info-text">
-                    <strong>{t.bookingSection.instagramLabel}</strong>
-                    <span>{t.bookingSection.instagramValue}</span>
-                  </span>
-                </a>
-              </div>
-            </div>
-
-            <div className="form-panel">
-              {bookingForm}
-            </div>
-          </div>
-        </section>
-    ),
-  };
-
   if (!contentReady) {
     return (
       <>
         {showSplash && <SplashScreen onDone={hideSplash} />}
-        <div className="bg-grid" />
         <div className="page-loading" role="status" aria-label={t.appMessages.postLoading}>
           <img src={logoUrl} alt="" width="105" height="63" />
         </div>
@@ -933,11 +729,9 @@ export default function App() {
   return (
     <>
       {showSplash && <SplashScreen onDone={hideSplash} />}
-      <div className={`site site-${design} ${isNewDesign ? "is-new" : ""}`}>
-      {!isNewDesign && <div className="bg-grid" />}
-
+      <div className={`site site-${design} is-new`}>
       <motion.header
-        className={`navbar ${isNewDesign && atTop && !menuOpen && route.type === "home" ? "is-top" : ""}`}
+        className={`navbar ${atTop && !menuOpen && route.type === "home" ? "is-top" : ""}`}
         initial={reduceMotion ? false : { y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55 }}
@@ -982,20 +776,18 @@ export default function App() {
                 className="btn btn-ghost nav-login-btn desktop-only"
                 onClick={() => openAccount()}
               >
-                {isNewDesign && <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />}
+                <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />
                 {t.loginSection.navLabel}
               </button>
             )}
 
-            {isNewDesign && (
-              <a
-                href={PATHS.trial}
-                className="d-btn d-nav-cta"
-                aria-current={route.type === "trial" ? "page" : undefined}
-              >
-                {t.nav.cta}
-              </a>
-            )}
+            <a
+              href={PATHS.trial}
+              className="d-btn d-nav-cta"
+              aria-current={route.type === "trial" ? "page" : undefined}
+            >
+              {t.nav.cta}
+            </a>
 
             <button
               type="button"
@@ -1047,7 +839,7 @@ export default function App() {
 
       {route.type === "post" ? (
         renderPostPage()
-      ) : isNewDesign ? (
+      ) : (
         <HomeDesign
           key={route.type}
           page={route.type}
@@ -1064,122 +856,17 @@ export default function App() {
           mapsUrl={MAPS_URL}
           instagramUrl={INSTAGRAM_URL}
         />
-      ) : route.type !== "home" ? (
-      <main className="classic-page" tabIndex={-1}>
-        {sectionNodes[route.type === "trial" ? "booking" : route.type]}
-      </main>
-      ) : (
-      <main id="top" tabIndex={-1}>
-        <section className="container hero">
-          <motion.div
-            initial={reduceMotion ? false : { opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65 }}
-          >
-            <div className="hero-kicker">
-              <span className="hero-kicker-dot" />
-              {t.hero.locationBadge}
-            </div>
-
-            <h1 className="font-display hero-title">
-              {t.hero.titleLine1}
-              <span>{t.hero.titleLine2}</span>
-            </h1>
-
-            <p className="hero-subtitle">{t.hero.subtitle}</p>
-
-            <div className="hero-actions">
-              <a href={PATHS.trial} className="btn btn-primary">
-                {t.hero.primaryCta}
-                <ArrowUpRight size={18} />
-              </a>
-              <a href={PATHS.schedule} className="btn btn-ghost">
-                {t.hero.secondaryCta}
-              </a>
-            </div>
-
-            <div className="hero-stats">
-              {(t.hero?.stats ?? []).map((item) => (
-                <div className="stat-card" key={item.label}>
-                  <div className="font-display stat-value">{item.value}</div>
-                  <div className="stat-label">{item.label}</div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          <motion.aside
-            className="hero-panel"
-            initial={reduceMotion ? false : { opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, delay: 0.1 }}
-          >
-            <div className="panel-live">
-              <span className="panel-live-dot" />
-              {t.panel.liveTag}
-            </div>
-            <h2 className="font-display panel-title">{t.panel.title}</h2>
-            <p className="panel-sub">{t.panel.subtitle}</p>
-
-            <div className="panel-chips">
-              {(t.panel?.chips ?? []).map((chip) => (
-                <span className="chip" key={chip}>
-                  {chip}
-                </span>
-              ))}
-            </div>
-
-            <div className="panel-rows">
-              {(
-                t.panel?.rows ?? [
-                  { label: t.panel?.row1Title, value: t.panel?.row1Sub },
-                  { label: t.panel?.row2Title, value: t.panel?.row2Sub },
-                ]
-              )
-                .filter((row) => row?.label || row?.value)
-                .map((row, idx) => (
-                  <div className="panel-row" key={row.label || idx}>
-                    <strong>{row.label}</strong>
-                    <span>{row.value}</span>
-                  </div>
-                ))}
-            </div>
-          </motion.aside>
-        </section>
-
-        {!layout.hidden.includes("news") && sectionNodes.news}
-      </main>
       )}
 
-      {isNewDesign ? (
-        <DesignFooter
-          lang={lang}
-          t={t}
-          navItems={navItems}
-          logo={logoUrl}
-          mapsUrl={MAPS_URL}
-          instagramUrl={INSTAGRAM_URL}
-          onAccount={() => openAccount()}
-        />
-      ) : (
-      <footer className="container footer">
-        <div className="footer-brand">
-          <strong>WRESTLING GYM</strong>
-          <span>{t.footer.clubText}</span>
-          <span className="footer-copy">
-            © {new Date().getFullYear()} · {t.appMessages.allRightsReserved}
-          </span>
-        </div>
-        <div className="footer-links">
-          <button type="button" className="footer-account-btn" onClick={() => openAccount()}>
-            {t.loginSection.navLabel}
-          </button>
-          <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">
-            {t.footer.igText}
-          </a>
-        </div>
-      </footer>
-      )}
+      <DesignFooter
+        lang={lang}
+        t={t}
+        navItems={navItems}
+        logo={logoUrl}
+        mapsUrl={MAPS_URL}
+        instagramUrl={INSTAGRAM_URL}
+        onAccount={() => openAccount()}
+      />
       </div>
 
       {previewDesign && (

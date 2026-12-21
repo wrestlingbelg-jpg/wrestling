@@ -2298,48 +2298,16 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
               </div>
 
               {contentKey === "group_enrollment" && (
-                <>
-                  <label>
-                    Live Tag / Статус набора
-                    <input
-                      type="text"
-                      value={contentDraft.liveTag}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({ ...d, liveTag: e.target.value }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Заголовок блока
-                    <input
-                      type="text"
-                      value={contentDraft.title}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({ ...d, title: e.target.value }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Описание блока
-                    <textarea
-                      rows={2}
-                      value={contentDraft.subtitle}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({ ...d, subtitle: e.target.value }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Метки через запятую
-                    <input
-                      type="text"
-                      value={contentDraft.chipsText}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({ ...d, chipsText: e.target.value }))
-                      }
-                    />
-                  </label>
-                </>
+                <label>
+                  {t.cmsFieldGroupEnrollment}
+                  <textarea
+                    rows={3}
+                    value={contentDraft.subtitle}
+                    onChange={(e) =>
+                      setContentDraft((d) => ({ ...d, subtitle: e.target.value }))
+                    }
+                  />
+                </label>
               )}
 
               {contentKey === "schedule" && (
@@ -2353,19 +2321,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                         setContentDraft((d) => ({
                           ...d,
                           scheduleTitle: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Описание расписания
-                    <input
-                      type="text"
-                      value={contentDraft.scheduleDesc}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          scheduleDesc: e.target.value,
                         }))
                       }
                     />

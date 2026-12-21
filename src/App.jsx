@@ -31,6 +31,7 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
 import { useAuth } from "./lib/useAuth";
+import { PATHS, postPath, useRouter } from "./lib/router";
 import HomeDesign from "./designs/HomeDesign";
 import { designText, getSavedDesign, loadDesignFonts, readPreviewDesign } from "./designs/designs";
 import "./designs/designs.css";
@@ -69,12 +70,6 @@ function readStoredLang() {
   return "nl";
 }
 
-function parseRoute() {
-  if (typeof window === "undefined") return { type: "home" };
-  const match = window.location.hash.match(/^#\/news\/(.+)$/);
-  return match ? { type: "post", id: decodeURIComponent(match[1]) } : { type: "home" };
-}
-
 function splitParagraphs(text) {
   return String(text || "")
     .split(/\n\s*\n|\r\n\s*\r\n/)
@@ -82,12 +77,11 @@ function splitParagraphs(text) {
     .filter(Boolean);
 }
 
-function PostCard({ post, lang, readMore, fallbackCategory, onOpen }) {
+function PostCard({ post, lang, readMore, fallbackCategory }) {
   return (
     <a
       className="news-card"
-      href={`#/news/${encodeURIComponent(post.id)}`}
-      onClick={onOpen}
+      href={postPath(post.id)}
     >
       <div className="news-media">
         {post.image_url ? (
@@ -116,7 +110,7 @@ function PostCard({ post, lang, readMore, fallbackCategory, onOpen }) {
   );
 }
 
-function NewsCarousel({ posts, lang, labels, onOpen }) {
+function NewsCarousel({ posts, lang, labels }) {
   const trackRef = useRef(null);
   const [edges, setEdges] = useState({ prev: false, next: false });
 
@@ -176,7 +170,6 @@ function NewsCarousel({ posts, lang, labels, onOpen }) {
             lang={lang}
             readMore={labels.readMore}
             fallbackCategory={labels.fallbackCategory}
-            onOpen={onOpen}
           />
         ))}
       </div>
@@ -285,10 +278,8 @@ export default function App() {
     [rawCmsPosts, lang]
   );
   const [cmsLoaded, setCmsLoaded] = useState(false);
-  const [route, setRoute] = useState(parseRoute);
+  const { route } = useRouter(() => setMenuOpen(false));
   const [linkCopied, setLinkCopied] = useState(false);
-  const homeScrollRef = useRef(0);
-  const prevRouteType = useRef(route.type);
   const [cmsOverrides, setCmsOverrides] = useState(cachedCms?.overrides || []);
 
   const loadCms = useCallback(async () => {
@@ -338,13 +329,17 @@ export default function App() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, [isNewDesign]);
-  const navItems = layout.order
-    .filter((id) => !layout.hidden.includes(id))
-    .map((id) => ({
-      id,
-      href: id === "booking" ? "#locatie" : `#${id}`,
-      label: id === "booking" ? t.nav.location : t.nav[id],
-    }));
+  const navItems = [
+    { id: "home", href: PATHS.home, label: designText(lang).home },
+    ...layout.order
+      .filter((id) => !layout.hidden.includes(id))
+      .map((id) => ({
+        id,
+        href: PATHS[id],
+        label: id === "booking" ? t.nav.location : t.nav[id],
+      })),
+  ];
+  const activeNav = route.type === "post" ? "news" : route.type;
 
   useEffect(() => {
     try {
@@ -368,37 +363,7 @@ export default function App() {
   }, [menuOpen, accountOpen]);
 
   useEffect(() => {
-    const onHash = () => {
-      setMenuOpen(false);
-      setRoute(parseRoute());
-    };
-    window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-
-  useEffect(() => {
-    const previous = prevRouteType.current;
-    prevRouteType.current = route.type;
-    if (route.type === "post") {
-      window.scrollTo({ top: 0, behavior: "auto" });
-      return;
-    }
-    if (previous === "post") {
-      const id = window.location.hash.replace("#", "");
-      requestAnimationFrame(() => {
-        const target = id ? document.getElementById(id) : null;
-        if (target) {
-          target.scrollIntoView({ behavior: "auto" });
-        } else {
-          window.scrollTo({ top: homeScrollRef.current || 0, behavior: "auto" });
-        }
-      });
-    }
-  }, [route]);
-
-  useEffect(() => {
     document.documentElement.lang = t.htmlLang;
-    document.title = t.pageTitle;
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc) {
       metaDesc.setAttribute("content", t.pageDesc);
@@ -520,20 +485,21 @@ export default function App() {
     { id: "volwassenen", label: t.scheduleSection.filters.volwassenen },
   ];
 
-  const rememberHomeScroll = () => {
-    homeScrollRef.current = window.scrollY;
-  };
-
   const activePost =
     route.type === "post" ? cmsPosts.find((post) => String(post.id) === String(route.id)) : null;
 
+  const pageName =
+    route.type === "post"
+      ? activePost?.title
+      : route.type === "trial"
+      ? t.nav.cta
+      : route.type === "home"
+      ? ""
+      : navItems.find((item) => item.id === route.type)?.label;
+  const documentTitle = pageName ? `${pageName} — WRESTLING GYM` : t.pageTitle;
   useEffect(() => {
-    if (!activePost) return undefined;
-    document.title = `${activePost.title} — WRESTLING GYM`;
-    return () => {
-      document.title = t.pageTitle;
-    };
-  }, [activePost, t.pageTitle]);
+    document.title = documentTitle;
+  }, [documentTitle]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -553,8 +519,8 @@ export default function App() {
   const renderPostPage = () => {
     if (!activePost) {
       return (
-        <main className="container post-page">
-          <a href="#news" className="post-back">
+        <main className="container post-page" tabIndex={-1}>
+          <a href={PATHS.news} className="post-back">
             <ArrowLeft size={18} aria-hidden="true" />
             {t.appMessages.backToNews}
           </a>
@@ -569,8 +535,8 @@ export default function App() {
     const otherPosts = cmsPosts.filter((post) => post.id !== activePost.id).slice(0, 6);
 
     return (
-      <main className="container post-page">
-        <a href="#news" className="post-back">
+      <main className="container post-page" tabIndex={-1}>
+        <a href={PATHS.news} className="post-back">
           <ArrowLeft size={18} aria-hidden="true" />
           {t.appMessages.backToNews}
         </a>
@@ -613,7 +579,7 @@ export default function App() {
               <Share2 size={16} aria-hidden="true" />
               {linkCopied ? t.appMessages.linkCopied : t.appMessages.share}
             </button>
-            <a href="#proefles" className="btn btn-primary">
+            <a href={PATHS.trial} className="btn btn-primary">
               {t.hero.primaryCta}
               <ArrowUpRight size={18} aria-hidden="true" />
             </a>
@@ -628,7 +594,6 @@ export default function App() {
             <NewsCarousel
               posts={otherPosts}
               lang={lang}
-              onOpen={rememberHomeScroll}
               labels={{
                 prev: t.appMessages.prevPosts,
                 next: t.appMessages.nextPosts,
@@ -824,7 +789,7 @@ export default function App() {
                 </div>
 
                 <a
-                  href="#proefles"
+                  href={PATHS.trial}
                   className="btn btn-ghost schedule-cta"
                   onClick={() => handleGroupSelect(item.groupKey)}
                 >
@@ -850,7 +815,6 @@ export default function App() {
             <NewsCarousel
               posts={cmsPosts}
               lang={lang}
-              onOpen={rememberHomeScroll}
               labels={{
                 prev: t.appMessages.prevPosts,
                 next: t.appMessages.nextPosts,
@@ -972,13 +936,13 @@ export default function App() {
       {!isNewDesign && <div className="bg-grid" />}
 
       <motion.header
-        className={`navbar ${isNewDesign && atTop && !menuOpen && route.type !== "post" ? "is-top" : ""}`}
+        className={`navbar ${isNewDesign && atTop && !menuOpen && route.type === "home" ? "is-top" : ""}`}
         initial={reduceMotion ? false : { y: -24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55 }}
       >
         <div className="container navbar-inner">
-          <a href="#top" className="brand" onClick={closeMenu}>
+          <a href={PATHS.home} className="brand" onClick={closeMenu}>
             <img
               src={logoUrl}
               alt="Wrestling Gym"
@@ -994,7 +958,7 @@ export default function App() {
 
           <nav className="nav-links desktop-only" aria-label={t.appMessages.navAria}>
             {navItems.map((item) => (
-              <a key={item.id} href={item.href}>{item.label}</a>
+              <a key={item.id} href={item.href} aria-current={item.id === activeNav ? "page" : undefined}>{item.label}</a>
             ))}
           </nav>
 
@@ -1039,7 +1003,7 @@ export default function App() {
             <div className="container mobile-menu-inner">
               <nav className="mobile-menu-links" aria-label={t.appMessages.navAria}>
                 {navItems.map((item) => (
-                  <a key={item.id} href={item.href} onClick={closeMenu}>{item.label}</a>
+                  <a key={item.id} href={item.href} aria-current={item.id === activeNav ? "page" : undefined} onClick={closeMenu}>{item.label}</a>
                 ))}
               </nav>
               {auth.user && (
@@ -1073,6 +1037,8 @@ export default function App() {
         renderPostPage()
       ) : isNewDesign ? (
         <HomeDesign
+          key={route.type}
+          page={route.type}
           design={design}
           lang={lang}
           t={t}
@@ -1080,15 +1046,18 @@ export default function App() {
           posts={cmsPosts}
           loaded={cmsLoaded}
           formatDate={formatPostDate}
-          onOpen={rememberHomeScroll}
           onPickGroup={handleGroupSelect}
           signedIn={Boolean(auth.user)}
           form={bookingForm}
           mapsUrl={MAPS_URL}
           instagramUrl={INSTAGRAM_URL}
         />
+      ) : route.type !== "home" ? (
+      <main className="classic-page" tabIndex={-1}>
+        {sectionNodes[route.type === "trial" ? "booking" : route.type]}
+      </main>
       ) : (
-      <main id="top">
+      <main id="top" tabIndex={-1}>
         <section className="container hero">
           <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 24 }}
@@ -1108,11 +1077,11 @@ export default function App() {
             <p className="hero-subtitle">{t.hero.subtitle}</p>
 
             <div className="hero-actions">
-              <a href="#proefles" className="btn btn-primary">
+              <a href={PATHS.trial} className="btn btn-primary">
                 {t.hero.primaryCta}
                 <ArrowUpRight size={18} />
               </a>
-              <a href="#schedule" className="btn btn-ghost">
+              <a href={PATHS.schedule} className="btn btn-ghost">
                 {t.hero.secondaryCta}
               </a>
             </div>
@@ -1166,9 +1135,7 @@ export default function App() {
           </motion.aside>
         </section>
 
-        {layout.order
-          .filter((id) => !layout.hidden.includes(id) && sectionNodes[id])
-          .map((id) => sectionNodes[id])}
+        {!layout.hidden.includes("news") && sectionNodes.news}
       </main>
       )}
 
@@ -1194,7 +1161,7 @@ export default function App() {
       {previewDesign && (
         <div className="design-preview" role="status">
           <span>{designText(lang).preview}</span>
-          <a href="/">{designText(lang).previewClose}</a>
+          <a href="/" data-reload="">{designText(lang).previewClose}</a>
         </div>
       )}
 

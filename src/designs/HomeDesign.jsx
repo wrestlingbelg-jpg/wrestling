@@ -1,10 +1,31 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Calendar,
+  Clock3,
+  Footprints,
+  GlassWater,
+  Instagram,
+  MapPin,
+  Navigation,
+  Shirt,
+  ShieldCheck,
+  Trophy,
+  Users,
+} from "lucide-react";
+import { TRANSLATIONS } from "../translations";
 import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
+import { dayNames, parseDays } from "./schedule";
 
 const TEAM = "/designs/team.webp";
 const TEAM_SMALL = "/designs/team-900.webp";
 const CHAMPIONS = "/designs/champions.webp";
+const BELT = "/designs/belt.webp";
+const MEDAL = "/designs/medal.webp";
+// One icon style for the whole site.
+const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 
 // Texts in the editor are typed in capitals; the "champions" look uses sentence case.
 function heading(text, design) {
@@ -22,6 +43,13 @@ function GroupName({ label }) {
       {match[1]} <span className="d-alt">{match[2]}</span>
     </>
   );
+}
+
+// Keeps "Sint-Niklaas" on one line.
+function Place({ text }) {
+  return String(text || "")
+    .split(/(\S+-\S+)/)
+    .map((part, idx) => (idx % 2 ? <span key={idx} className="d-nowrap">{part}</span> : part));
 }
 
 // Headlines come from the admin, so their length is unknown: shrink until they fit.
@@ -111,8 +139,8 @@ function Hero({ design, lang, t, onPickGroup }) {
               </ul>
             )}
             <div className="d-actions">
-              <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}</a>
-              {!champions && <a href={PATHS.schedule} className="d-link">{t.nav.schedule}</a>}
+              <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}<ArrowRight size={20} {...ICON} /></a>
+              {!champions && <a href={PATHS.schedule} className="d-link">{t.nav.schedule}<ArrowRight size={18} {...ICON} /></a>}
             </div>
           </div>
         </div>
@@ -122,12 +150,40 @@ function Hero({ design, lang, t, onPickGroup }) {
 }
 
 // ---------- shared parts ----------
-function PageHead({ design, title, lead, photo }) {
+// A photo is uncovered once, when it scrolls into view.
+function Photo({ className = "", ...img }) {
+  const ref = useRef(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) {
+      setSeen(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setSeen(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <header className={`d-pagehead ${photo ? "has-photo" : ""}`}>
-      {photo && <img src={TEAM} srcSet={`${TEAM_SMALL} 900w, ${TEAM} 1747w`} sizes="(max-width: 760px) 100vw, 60vw" alt="" />}
+    <span ref={ref} className={`d-photo ${seen ? "is-seen" : ""} ${className}`}>
+      <img {...img} />
+    </span>
+  );
+}
+
+function PageHead({ design, title, lead, photo, position }) {
+  return (
+    <header className="d-pagehead">
+      <img src={photo} alt="" style={position ? { objectPosition: position } : undefined} />
       <div className="d-wrap">
-        <h1>{heading(title, design)}</h1>
+        <h1>{heading(String(title || "").replace(/ & /g, " &\u00a0"), design)}</h1>
         {lead && <p className="d-lead">{lead}</p>}
       </div>
     </header>
@@ -137,37 +193,47 @@ function PageHead({ design, title, lead, photo }) {
 function CallToAction({ design, lang, t }) {
   return (
     <section className="d-cta">
+      <img src={MEDAL} alt="" loading="lazy" />
       <div className="d-wrap d-cta-in">
         <h2>{heading(designText(lang).ctaTitle, design)}</h2>
-        <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}</a>
+        <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}<ArrowRight size={20} {...ICON} /></a>
       </div>
     </section>
   );
 }
 
-function Groups({ t, onPickGroup, compact = false }) {
+// The week as five (or more) boxes; training days are filled.
+function WeekDays({ lang, days }) {
+  const active = parseDays(days);
+  if (!active) return null;
+  const last = active[6] ? 7 : active[5] ? 6 : 5;
+  const names = dayNames(lang, "short");
   return (
-    <ul className={`d-groups ${compact ? "is-compact" : ""}`}>
+    <span className="d-week" aria-hidden="true">
+      {names.slice(0, last).map((name, idx) => (
+        <span key={name} className={active[idx] ? "is-on" : ""}>{name}</span>
+      ))}
+    </span>
+  );
+}
+
+function GroupRows({ lang, t, onPickGroup }) {
+  return (
+    <ul className="d-rows">
       {t.scheduleSection.items.map((item, idx) => (
-        <li key={item.id || idx} className="d-group">
-          <h3><GroupName label={item.groupLabel} /></h3>
-          <div className="d-group-when">
-            <strong>{item.days}</strong>
-            <span>{item.time}</span>
-          </div>
-          {!compact && (
-            <div className="d-group-about">
-              {item.level && <span className="d-tag">{item.level}</span>}
-              <p>{item.desc}</p>
-            </div>
-          )}
+        <li key={item.id || idx}>
           <a
             href={PATHS.trial}
-            className="d-link"
-            aria-label={`${t.scheduleSection.applyPrefix} ${item.groupLabel}`}
+            aria-label={`${item.groupLabel}, ${item.days}, ${item.time}. ${t.nav.cta}`}
             onClick={() => onPickGroup(item.groupKey)}
           >
-            {t.nav.cta}
+            <h3><GroupName label={item.groupLabel} /></h3>
+            <span className="d-rows-days">
+              <WeekDays lang={lang} days={item.days} />
+              <span className="d-rows-text">{item.days}</span>
+            </span>
+            <span className="d-rows-time"><Clock3 size={20} {...ICON} />{item.time}</span>
+            <span className="d-go"><ArrowRight size={24} {...ICON} /></span>
           </a>
         </li>
       ))}
@@ -175,50 +241,136 @@ function Groups({ t, onPickGroup, compact = false }) {
   );
 }
 
-function Posts({ lang, t, posts, formatDate, className = "" }) {
+// Rows are groups, columns are days. Shown only when every text could be read.
+function WeekTable({ lang, t }) {
+  const items = t.scheduleSection.items;
+  const parsed = items.map((item) => parseDays(item.days));
+  if (parsed.length === 0 || parsed.some((days) => !days)) return null;
+  const last = parsed.some((d) => d[6]) ? 7 : parsed.some((d) => d[5]) ? 6 : 5;
+  const names = dayNames(lang, "long").slice(0, last);
   return (
-    <div className={`d-posts ${posts.length === 1 ? "is-single" : ""} ${className}`}>
-      {posts.map((post) => (
-        <a key={post.id} className="d-post" href={postPath(post.id)}>
-          <span className="d-post-media">{post.image_url && <img src={post.image_url} alt="" loading="lazy" />}</span>
-          <span className="d-post-text">
-            <span className="d-post-meta">
-              <span>{post.category || t.appMessages.newsFallbackCategory}</span>
-              {post.created_at && <time dateTime={post.created_at}>{formatDate(post.created_at, lang)}</time>}
-            </span>
-            <h3>{post.title}</h3>
-          </span>
-        </a>
-      ))}
+    <div className="d-table-box">
+      <table className="d-table">
+        <thead>
+          <tr>
+            <td />
+            {names.map((name) => <th key={name} scope="col">{name}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item, row) => (
+            <tr key={item.id || row}>
+              <th scope="row"><GroupName label={item.groupLabel} /></th>
+              {names.map((name, day) => (
+                <td key={name}>{parsed[row][day] ? <span className="is-on">{item.time}</span> : <span aria-hidden="true" />}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function ClubFeatures({ t }) {
+function GroupCards({ lang, t, onPickGroup }) {
   return (
-    <ul>
-      {(t.clubSection.features ?? []).map((feature, idx) => (
-        <li key={idx}>
-          <h3>{feature.title}</h3>
-          <p>{feature.text ?? feature.desc}</p>
+    <ul className="d-cards">
+      {t.scheduleSection.items.map((item, idx) => (
+        <li key={item.id || idx}>
+          {item.level && <span className="d-tag">{item.level}</span>}
+          <h2><GroupName label={item.groupLabel} /></h2>
+          <p>{item.desc}</p>
+          <dl>
+            <div><dt><Calendar size={20} {...ICON} /></dt><dd>{item.days}</dd></div>
+            <div><dt><Clock3 size={20} {...ICON} /></dt><dd>{item.time}</dd></div>
+          </dl>
+          <a
+            href={PATHS.trial}
+            className="d-btn d-btn-line"
+            aria-label={`${t.scheduleSection.applyPrefix} ${item.groupLabel}`}
+            onClick={() => onPickGroup(item.groupKey)}
+          >
+            {t.nav.cta}<ArrowRight size={20} {...ICON} />
+          </a>
         </li>
       ))}
     </ul>
   );
 }
 
-// ---------- short blocks of the home page, each leads to its own page ----------
+function Bring({ lang, t }) {
+  const x = designText(lang);
+  const text = t.panel.subtitle;
+  // The icons say the same as the standard text; a text written by the admin wins.
+  const standard = Object.values(TRANSLATIONS).some((pack) => pack.panel.subtitle === text);
+  const icons = [Shirt, Footprints, GlassWater];
+  return (
+    <div className="d-bring">
+      <h2>{x.bring}</h2>
+      {standard ? (
+        <ul>
+          {x.bringItems.map((label, idx) => {
+            const Icon = icons[idx];
+            return <li key={label}><Icon size={34} {...ICON} strokeWidth={1.5} /><span>{label}</span></li>;
+          })}
+        </ul>
+      ) : (
+        <p>{text}</p>
+      )}
+    </div>
+  );
+}
+
+function PostLink({ lang, t, post, formatDate, className = "" }) {
+  return (
+    <a className={`d-post ${className}`} href={postPath(post.id)}>
+      <span className="d-post-media">{post.image_url && <img src={post.image_url} alt="" loading="lazy" />}</span>
+      <span className="d-post-text">
+        <span className="d-post-meta">
+          <span>{post.category || t.appMessages.newsFallbackCategory}</span>
+          {post.created_at && <time dateTime={post.created_at}>{formatDate(post.created_at, lang)}</time>}
+        </span>
+        <h3>{post.title}</h3>
+        <span className="d-post-more">{t.appMessages.readMore}<ArrowRight size={18} {...ICON} /></span>
+      </span>
+    </a>
+  );
+}
+
+function SectionHead({ title, href, link }) {
+  return (
+    <div className="d-sec-head">
+      <h2>{title}</h2>
+      <a href={href} className="d-link">{link}<ArrowRight size={18} {...ICON} /></a>
+    </div>
+  );
+}
+
+// ---------- home page ----------
+function Facts({ lang, t }) {
+  const x = designText(lang);
+  const items = t.scheduleSection.items;
+  const times = [...new Set(items.map((item) => item.time).filter(Boolean))];
+  const names = items.map((item) => String(item.groupLabel || "").replace(/\s*\(.+\)$/, "")).filter(Boolean);
+  return (
+    <div className="d-facts">
+      <ul className="d-wrap">
+        <li><MapPin size={26} {...ICON} /><span><strong>{t.bookingSection.addressLabel}</strong><Place text={t.footer.clubText} /></span></li>
+        <li><Clock3 size={26} {...ICON} /><span><strong>{x.hours}</strong>{times.join(", ")}</span></li>
+        <li><Users size={26} {...ICON} /><span><strong>{x.groupsLabel}</strong>{names.join(", ")}</span></li>
+      </ul>
+    </div>
+  );
+}
+
 function HomeSchedule(props) {
   const { design, lang, t } = props;
   if (design === "champions") return null; // its hero already lists the groups
   return (
     <section className="d-sec d-schedule">
       <div className="d-wrap">
-        <div className="d-sec-head">
-          <h2>{heading(t.scheduleSection.title, design)}</h2>
-          <a href={PATHS.schedule} className="d-link">{designText(lang).fullSchedule}</a>
-        </div>
-        <Groups {...props} compact />
+        <SectionHead title={heading(t.scheduleSection.title, design)} href={PATHS.schedule} link={designText(lang).fullSchedule} />
+        <GroupRows {...props} />
       </div>
     </section>
   );
@@ -228,14 +380,16 @@ function HomeNews(props) {
   const { design, lang, posts } = props;
   if (posts.length === 0) return null;
   const x = designText(lang);
+  const shown = posts.slice(0, 3);
   return (
     <section className="d-sec d-news">
       <div className="d-wrap">
-        <div className="d-sec-head">
-          <h2>{heading(x.latest, design)}</h2>
-          <a href={PATHS.news} className="d-link">{x.allNews}</a>
+        <SectionHead title={heading(x.latest, design)} href={PATHS.news} link={x.allNews} />
+        <div className={`d-feature is-${shown.length}`}>
+          {shown.map((post, idx) => (
+            <PostLink key={post.id} {...props} post={post} className={idx === 0 ? "is-main" : ""} />
+          ))}
         </div>
-        <Posts {...props} posts={posts.slice(0, 3)} />
       </div>
     </section>
   );
@@ -247,13 +401,14 @@ function HomeClub({ design, lang, t }) {
   return (
     <section className="d-sec d-club">
       <div className="d-wrap d-club-in">
-        <div className="d-club-photo">
-          <img src={team ? TEAM_SMALL : CHAMPIONS} alt={team ? x.photoTeam : x.photoChampions} loading="lazy" />
+        <div className="d-duo">
+          <Photo src={team ? TEAM_SMALL : CHAMPIONS} alt={team ? x.photoTeam : x.photoChampions} loading="lazy" />
+          <Photo className="is-detail" src={BELT} alt="" loading="lazy" />
         </div>
         <div className="d-club-text">
           <h2>{heading(t.clubSection.title, design)}</h2>
           <p className="d-lead">{t.clubSection.desc}</p>
-          <a href={PATHS.club} className="d-btn d-btn-line">{x.aboutClub}</a>
+          <a href={PATHS.club} className="d-btn d-btn-line">{x.aboutClub}<ArrowRight size={20} {...ICON} /></a>
         </div>
       </div>
     </section>
@@ -266,6 +421,7 @@ function Home(props) {
   return (
     <>
       <Hero {...props} />
+      <Facts {...props} />
       {layout.order
         .filter((id) => !layout.hidden.includes(id) && blocks[id])
         .map((id) => {
@@ -282,12 +438,16 @@ function NewsPage(props) {
   const { t, posts, loaded } = props;
   return (
     <>
-      <PageHead {...props} title={t.newsSection.title} lead={t.newsSection.desc} />
+      <PageHead {...props} title={t.newsSection.title} lead={t.newsSection.desc} photo={CHAMPIONS} position="50% 12%" />
       <section className="d-page-body">
         <div className="d-wrap">
-          {posts.length > 0 && <Posts {...props} posts={posts.slice(0, 1)} className="is-lead" />}
-          {posts.length > 1 && <Posts {...props} posts={posts.slice(1)} className="is-grid" />}
           {posts.length === 0 && loaded && <p className="d-empty">{t.newsSection.empty}</p>}
+          {posts.length > 0 && <PostLink {...props} post={posts[0]} className="is-lead" />}
+          {posts.length > 1 && (
+            <div className="d-grid">
+              {posts.slice(1).map((post) => <PostLink key={post.id} {...props} post={post} />)}
+            </div>
+          )}
         </div>
       </section>
       <CallToAction {...props} />
@@ -296,17 +456,15 @@ function NewsPage(props) {
 }
 
 function SchedulePage(props) {
-  const { t, lang } = props;
+  const { t } = props;
   return (
     <>
-      <PageHead {...props} title={t.scheduleSection.title} photo />
+      <PageHead {...props} title={t.scheduleSection.title} photo={BELT} />
       <section className="d-page-body d-schedule">
         <div className="d-wrap">
-          <Groups {...props} />
-          <div className="d-note">
-            <h2>{designText(lang).bring}</h2>
-            <p>{t.panel.subtitle}</p>
-          </div>
+          <WeekTable {...props} />
+          <GroupCards {...props} />
+          <Bring {...props} />
         </div>
       </section>
       <CallToAction {...props} />
@@ -314,18 +472,28 @@ function SchedulePage(props) {
   );
 }
 
+const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 function ClubPage(props) {
   const { t, lang } = props;
   const x = designText(lang);
   return (
     <>
-      <PageHead {...props} title={t.clubSection.title} lead={t.clubSection.desc} />
+      <PageHead {...props} title={t.clubSection.title} lead={t.clubSection.desc} photo={BELT} />
       <section className="d-page-body">
         <div className="d-wrap">
-          <img className="d-wide-photo" src={TEAM} srcSet={`${TEAM_SMALL} 900w, ${TEAM} 1747w`} sizes="100vw" alt={x.photoTeam} />
-          <div className="d-club-text d-club-list">
-            <ClubFeatures t={t} />
-          </div>
+          <Photo className="d-wide" src={TEAM} srcSet={`${TEAM_SMALL} 900w, ${TEAM} 1747w`} sizes="100vw" alt={x.photoTeam} />
+          <ul className="d-features">
+            {(t.clubSection.features ?? []).map((feature, idx) => {
+              const Icon = FEATURE_ICONS[idx % FEATURE_ICONS.length];
+              return (
+                <li key={idx}>
+                  <Icon size={36} {...ICON} strokeWidth={1.5} />
+                  <h2>{feature.title}</h2>
+                  <p>{feature.text ?? feature.desc}</p>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       </section>
       <CallToAction {...props} />
@@ -340,31 +508,9 @@ function LocationPage(props) {
   const address = t.bookingSection.addressValue;
   return (
     <>
-      <PageHead {...props} title={t.bookingSection.visitTitle} lead={t.bookingSection.visitDesc} />
+      <PageHead {...props} title={t.bookingSection.visitTitle} lead={t.bookingSection.visitDesc} photo={TEAM} position="50% 18%" />
       <section className="d-page-body">
         <div className="d-wrap d-location">
-          <div className="d-location-text">
-            <div>
-              <h2>{t.bookingSection.addressLabel}</h2>
-              <p className="d-address">{address}</p>
-              <a href={mapsUrl} target="_blank" rel="noreferrer" className="d-btn">{x.route}</a>
-            </div>
-            <div>
-              <h2>{x.hours}</h2>
-              <ul className="d-hours">
-                {t.scheduleSection.items.map((item, idx) => (
-                  <li key={item.id || idx}>
-                    <strong><GroupName label={item.groupLabel} /></strong>
-                    <span>{item.days}<br />{item.time}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h2>{t.bookingSection.instagramLabel}</h2>
-              <a href={instagramUrl} target="_blank" rel="noreferrer" className="d-link">@wrestling_gym</a>
-            </div>
-          </div>
           <div className="d-map">
             {map ? (
               <iframe
@@ -374,10 +520,34 @@ function LocationPage(props) {
               />
             ) : (
               <div className="d-map-ask">
+                <MapPin size={52} {...ICON} strokeWidth={1.4} />
+                <strong><Place text={address} /></strong>
                 <button type="button" className="d-btn d-btn-line" onClick={() => setMap(true)}>{x.showMap}</button>
-                <p>{x.mapNote}</p>
+                <small>{x.mapNote}</small>
               </div>
             )}
+          </div>
+          <div className="d-contact">
+            <div>
+              <h2><MapPin size={24} {...ICON} />{t.bookingSection.addressLabel}</h2>
+              <p><Place text={address} /></p>
+              <a href={mapsUrl} target="_blank" rel="noreferrer" className="d-btn">{x.route}<Navigation size={19} {...ICON} /></a>
+            </div>
+            <div>
+              <h2><Clock3 size={24} {...ICON} />{x.hours}</h2>
+              <ul>
+                {t.scheduleSection.items.map((item, idx) => (
+                  <li key={item.id || idx}>
+                    <strong><GroupName label={item.groupLabel} /></strong>
+                    <span>{item.days}<br />{item.time}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h2><Instagram size={24} {...ICON} />{t.bookingSection.instagramLabel}</h2>
+              <a href={instagramUrl} target="_blank" rel="noreferrer" className="d-link">@wrestling_gym<ArrowUpRight size={18} {...ICON} /></a>
+            </div>
           </div>
         </div>
       </section>
@@ -391,20 +561,22 @@ function TrialPage(props) {
   const x = designText(lang);
   return (
     <>
-      <PageHead {...props} title={t.bookingSection.title} lead={t.bookingSection.desc} />
+      <PageHead {...props} title={t.bookingSection.title} lead={t.bookingSection.desc} photo={MEDAL} />
       <section className="d-page-body d-booking">
         <div className="d-wrap d-booking-in">
           <div className="form-panel d-form">{form}</div>
           <div className="d-booking-text">
             {!signedIn && (
-              <ol className="d-steps">
-                {x.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
+              <>
+                <h2>{x.stepsTitle}</h2>
+                <ol className="d-steps">
+                  {x.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </>
             )}
-            <h2>{x.bring}</h2>
-            <p>{t.panel.subtitle}</p>
+            <Bring {...props} />
           </div>
         </div>
       </section>
@@ -427,5 +599,46 @@ export default function HomeDesign(props) {
     <main className="d-main" tabIndex={-1}>
       <Page {...props} />
     </main>
+  );
+}
+
+export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, onAccount }) {
+  const x = designText(lang);
+  return (
+    <footer className="d-footer">
+      <div className="d-wrap d-footer-in">
+        <div className="d-footer-brand">
+          <img src={logo} alt="" width="105" height="63" loading="lazy" />
+          <strong>Wrestling Gym</strong>
+          <p>{t.brandSub.replace(/\s*•\s*/g, ", ")}</p>
+        </div>
+        <nav aria-label={x.pages}>
+          <h2>{x.pages}</h2>
+          <ul>
+            {navItems.map((item) => <li key={item.id}><a href={item.href}>{item.label}</a></li>)}
+            <li><a href={PATHS.trial}>{t.nav.cta}</a></li>
+          </ul>
+        </nav>
+        <div>
+          <h2>{x.hours}</h2>
+          <ul>
+            {t.scheduleSection.items.map((item, idx) => (
+              <li key={item.id || idx}><strong>{String(item.groupLabel || "").replace(/\s*\(.+\)$/, "")}</strong>{item.days}, <span className="d-nowrap">{item.time}</span></li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2>{x.contact}</h2>
+          <ul>
+            <li><a href={mapsUrl} target="_blank" rel="noreferrer"><MapPin size={20} {...ICON} /><span><Place text={t.footer.clubText} /></span></a></li>
+            <li><a href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={20} {...ICON} />@wrestling_gym</a></li>
+          </ul>
+        </div>
+      </div>
+      <div className="d-wrap d-footer-end">
+        <span>© {new Date().getFullYear()} Wrestling Gym. {t.appMessages.allRightsReserved}</span>
+        <button type="button" onClick={onAccount}>{t.loginSection.navLabel}</button>
+      </div>
+    </footer>
   );
 }

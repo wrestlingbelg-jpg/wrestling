@@ -17,6 +17,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Share2,
+  UserRound,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
 import {
@@ -32,7 +33,7 @@ import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
 import { useAuth } from "./lib/useAuth";
 import { PATHS, postPath, useRouter } from "./lib/router";
-import HomeDesign from "./designs/HomeDesign";
+import HomeDesign, { DesignFooter } from "./designs/HomeDesign";
 import { designText, getSavedDesign, loadDesignFonts, readPreviewDesign } from "./designs/designs";
 import "./designs/designs.css";
 import logoUrl from "./assets/logo.webp";
@@ -981,8 +982,19 @@ export default function App() {
                 className="btn btn-ghost nav-login-btn desktop-only"
                 onClick={() => openAccount()}
               >
+                {isNewDesign && <UserRound size={18} strokeWidth={1.75} aria-hidden="true" />}
                 {t.loginSection.navLabel}
               </button>
+            )}
+
+            {isNewDesign && (
+              <a
+                href={PATHS.trial}
+                className="d-btn d-nav-cta"
+                aria-current={route.type === "trial" ? "page" : undefined}
+              >
+                {t.nav.cta}
+              </a>
             )}
 
             <button
@@ -1139,6 +1151,17 @@ export default function App() {
       </main>
       )}
 
+      {isNewDesign ? (
+        <DesignFooter
+          lang={lang}
+          t={t}
+          navItems={navItems}
+          logo={logoUrl}
+          mapsUrl={MAPS_URL}
+          instagramUrl={INSTAGRAM_URL}
+          onAccount={() => openAccount()}
+        />
+      ) : (
       <footer className="container footer">
         <div className="footer-brand">
           <strong>WRESTLING GYM</strong>
@@ -1156,6 +1179,7 @@ export default function App() {
           </a>
         </div>
       </footer>
+      )}
       </div>
 
       {previewDesign && (

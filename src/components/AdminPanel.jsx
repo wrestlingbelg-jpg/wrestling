@@ -164,7 +164,7 @@ async function buildPostTranslations(fields, previousFields = null, previous = n
   return out;
 }
 
-export default function AdminPanel({ lang = "nl" }) {
+export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
   const t = TRANSLATIONS[lang]?.adminPanel || TRANSLATIONS.nl.adminPanel;
   const groupOptions = GROUP_KEYS.map((key) => ({
     key,
@@ -427,7 +427,8 @@ export default function AdminPanel({ lang = "nl" }) {
             full_name: req.name,
             group_key: req.group_key,
             contact: req.contact,
-            coach_notes: req.notes || t.defaultCoachNote,
+            // members see this field, so the service text of account requests must not go in
+            coach_notes: isAccountRequest ? null : req.notes || t.defaultCoachNote,
             active: true,
             request_id: req.id,
           },
@@ -728,7 +729,14 @@ export default function AdminPanel({ lang = "nl" }) {
 
     const { error } = await supabase
       .from("account_profiles")
-      .update({ role: nextRole, updated_at: new Date().toISOString() })
+      .update({
+        role: nextRole,
+        // a coach/admin must be able to log in right away
+        ...(nextRole !== "member"
+          ? { approved: true, active: true, status: "active" }
+          : {}),
+        updated_at: new Date().toISOString(),
+      })
       .eq("user_id", acc.user_id);
 
     setSavingAccount(false);
@@ -749,13 +757,15 @@ export default function AdminPanel({ lang = "nl" }) {
 
   const handleDeleteAccountRun = async (acc) => {
     if (!supabase) return;
-    const { error } = await supabase
-      .from("account_profiles")
-      .delete()
-      .eq("user_id", acc.user_id);
+    // Removes the login itself, not only the profile row (SQL script 7).
+    const { error } = await supabase.rpc("delete_account", { target_user_id: acc.user_id });
 
     if (error) {
-      setNotice(t.accountDeleteError || "Не удалось удалить учётную запись.");
+      setNotice(
+        error.code === "PGRST202"
+          ? t.accountDeleteNeedsSql
+          : `${t.accountDeleteError} (${error.message})`
+      );
       return;
     }
 
@@ -1770,25 +1780,29 @@ export default function AdminPanel({ lang = "nl" }) {
                                 {t.addToStudentsBtn || "Добавить в ученики"}
                               </button>
                             )}
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
-                              onClick={() => handleStartEditAccount(acc)}
-                              title={t.editAccountBtn || "Роль"}
-                            >
-                              <Pencil size={14} />
-                              {t.editAccountBtn || "Роль"}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
-                              onClick={() => handleDeleteAccount(acc)}
-                              title={t.deleteAccountTitle || "Удалить учётную запись"}
-                            >
-                              <Trash2 size={16} />
-                            </button>
+                            {canManageRoles && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{ padding: "8px 12px", fontSize: 13 }}
+                                onClick={() => handleStartEditAccount(acc)}
+                                title={t.editAccountBtn || "Роль"}
+                              >
+                                <Pencil size={14} />
+                                {t.editAccountBtn || "Роль"}
+                              </button>
+                            )}
+                            {acc.user_id !== session.user.id && (canManageRoles || !isStaff) && (
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                style={{ padding: "8px 12px", fontSize: 13 }}
+                                onClick={() => handleDeleteAccount(acc)}
+                                title={t.deleteAccountTitle || "Удалить учётную запись"}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            )}
                           </>
                         )}
                       </div>

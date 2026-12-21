@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Instagram,
+  Lock,
   Menu,
   X,
   ArrowRight,
@@ -21,6 +22,8 @@ import { TRANSLATIONS } from "./translations";
 import { applyContentOverrides, fetchHomepageCmsData, getLayout, localizePost } from "./lib/siteCms";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
+import UserMenu from "./components/UserMenu";
+import { useAuth } from "./lib/useAuth";
 import logoUrl from "./assets/logo.webp";
 import splashLogoUrl from "./assets/splash-logo.webp";
 
@@ -237,6 +240,9 @@ export default function App() {
       : "all"
   );
   const [accountOpen, setAccountOpen] = useState(false);
+  const [accountMode, setAccountMode] = useState("login");
+  const [accountView, setAccountView] = useState("auto");
+  const auth = useAuth();
   const [authRedirectNotice, setAuthRedirectNotice] = useState("");
   const [pendingRequestBanner, setPendingRequestBanner] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -248,6 +254,16 @@ export default function App() {
     contact: "",
     notes: "",
   });
+
+  useEffect(() => {
+    if (!auth.user) return;
+    const meta = auth.user.user_metadata || {};
+    setFormData((prev) => ({
+      ...prev,
+      name: prev.name || meta.full_name || "",
+      contact: prev.contact || [meta.phone, auth.user.email].filter(Boolean).join(" • "),
+    }));
+  }, [auth.user]);
 
   const [rawCmsPosts, setCmsPosts] = useState([]);
   const cmsPosts = useMemo(
@@ -386,19 +402,8 @@ export default function App() {
     }
 
     if (!currentUser) {
-      try {
-        if (typeof window !== "undefined") {
-          window.sessionStorage.setItem(
-            PENDING_REQUEST_STORAGE_KEY,
-            JSON.stringify(payload)
-          );
-        }
-      } catch (_err) {
-        // ignore storage errors
-      }
       setSubmitting(false);
-      setAuthRedirectNotice(t.appMessages.requestQueued);
-      setAccountOpen(true);
+      openAccount();
       return;
     }
 
@@ -428,10 +433,19 @@ export default function App() {
 
   const closeMenu = () => setMenuOpen(false);
 
-  const openAccount = () => {
+  const openAccount = (options = {}) => {
     setMenuOpen(false);
     setAuthRedirectNotice("");
+    setAccountMode(options.mode === "register" ? "register" : "login");
+    setAccountView(options.view || "auto");
     setAccountOpen(true);
+  };
+  const openCabinet = () => openAccount({ view: "member" });
+  const openAdminPanel = () => openAccount({ view: "admin" });
+  const handleSignOut = async () => {
+    setMenuOpen(false);
+    setAccountOpen(false);
+    await auth.signOut();
   };
 
   const renderLangSwitch = (extraClass) => (
@@ -798,6 +812,22 @@ export default function App() {
                     {t.bookingSection.resetBtn}
                   </button>
                 </motion.div>
+              ) : !auth.user ? (
+                <div className="auth-gate">
+                  <div className="auth-gate-icon">
+                    <Lock size={26} aria-hidden="true" />
+                  </div>
+                  <h3 className="font-display">{t.appMessages.authGate.title}</h3>
+                  <p>{t.appMessages.authGate.text}</p>
+                  <div className="auth-gate-actions">
+                    <button type="button" className="btn btn-primary" onClick={() => openAccount({ mode: "register" })}>
+                      {t.appMessages.authGate.register}
+                    </button>
+                    <button type="button" className="btn btn-ghost" onClick={() => openAccount()}>
+                      {t.appMessages.authGate.login}
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <form onSubmit={handleSubmit} className="form-grid">
                   <label>
@@ -907,13 +937,25 @@ export default function App() {
           <div className="nav-actions">
             {renderLangSwitch("desktop-only")}
 
-            <button
-              type="button"
-              className="btn btn-ghost nav-login-btn desktop-only"
-              onClick={openAccount}
-            >
-              {t.loginSection.navLabel}
-            </button>
+            {auth.user ? (
+              <div className="desktop-only">
+                <UserMenu
+                  auth={auth}
+                  labels={t.appMessages.userMenu}
+                  onOpenCabinet={openCabinet}
+                  onOpenAdmin={openAdminPanel}
+                  onSignOut={handleSignOut}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-ghost nav-login-btn desktop-only"
+                onClick={() => openAccount()}
+              >
+                {t.loginSection.navLabel}
+              </button>
+            )}
 
             <button
               type="button"
@@ -936,15 +978,27 @@ export default function App() {
                   <a key={item.id} href={item.href} onClick={closeMenu}>{item.label}</a>
                 ))}
               </nav>
+              {auth.user && (
+                <UserMenu
+                  inline
+                  auth={auth}
+                  labels={t.appMessages.userMenu}
+                  onOpenCabinet={openCabinet}
+                  onOpenAdmin={openAdminPanel}
+                  onSignOut={handleSignOut}
+                />
+              )}
               <div className="mobile-menu-row">
                 {renderLangSwitch("")}
-                <button
-                  type="button"
-                  className="btn btn-ghost nav-login-btn"
-                  onClick={openAccount}
-                >
-                  {t.loginSection.navLabel}
-                </button>
+                {!auth.user && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost nav-login-btn"
+                    onClick={() => openAccount()}
+                  >
+                    {t.loginSection.navLabel}
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1058,7 +1112,7 @@ export default function App() {
                   {t.loginSection.kicker}
                 </div>
                 <h2 className="font-display modal-title">
-                  {t.loginSection.title}
+                  {auth.user ? t.appMessages.userMenu.myCabinet : t.loginSection.title}
                 </h2>
               </div>
               <button
@@ -1083,6 +1137,9 @@ export default function App() {
             <div className="account-modal-body">
               <MemberPortal
                 lang={lang}
+                initialAuthMode={accountMode}
+                initialView={accountView}
+                scheduleItems={t.scheduleSection.items}
                 onQueuedRequestSubmitted={(savedPayload) => {
                   setAuthRedirectNotice("");
                   setAccountOpen(false);
@@ -1113,7 +1170,7 @@ export default function App() {
           </span>
         </div>
         <div className="footer-links">
-          <button type="button" className="footer-account-btn" onClick={openAccount}>
+          <button type="button" className="footer-account-btn" onClick={() => openAccount()}>
             {t.loginSection.navLabel}
           </button>
           <a href={INSTAGRAM_URL} target="_blank" rel="noreferrer">

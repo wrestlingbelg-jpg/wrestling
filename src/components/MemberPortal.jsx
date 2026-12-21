@@ -16,6 +16,7 @@ import {
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
 import AdminPanel from "./AdminPanel";
+import MemberCabinet from "./MemberCabinet";
 
 function getTodayIso() {
   const d = new Date();
@@ -34,12 +35,12 @@ function isAdminUser(user) {
 
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 
-export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) {
+export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [] }) {
   const t = TRANSLATIONS[lang]?.loginPortal || TRANSLATIONS.nl.loginPortal;
 
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [authMode, setAuthMode] = useState("login");
+  const [authMode, setAuthMode] = useState(initialAuthMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -53,11 +54,12 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
   const [requestNotes, setRequestNotes] = useState("");
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
-  const [viewMode, setViewMode] = useState("auto");
+  const [viewMode, setViewMode] = useState(initialView);
   const [dbRole, setDbRole] = useState("");
   const [profiles, setProfiles] = useState([]);
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [notices, setNotices] = useState([]);
+  const [payments, setPayments] = useState([]);
   const [dataLoading, setDataLoading] = useState(false);
 
   const [contactInput, setContactInput] = useState("");
@@ -109,6 +111,10 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
   const userIsAdmin =
     isAdminUser(session?.user) ||
     ["admin", "coach"].includes(String(dbRole).toLowerCase());
+  // only real admins may change roles; coaches manage everything else
+  const canManageRoles =
+    String(session?.user?.app_metadata?.role || "").toLowerCase() === "admin" ||
+    String(dbRole).toLowerCase() === "admin";
   const effectiveView = !userIsAdmin
     ? "member"
     : viewMode === "auto"
@@ -117,8 +123,8 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
   const showAdminView = effectiveView === "admin";
 
   useEffect(() => {
-    setViewMode("auto");
-  }, [session?.user?.id]);
+    setViewMode(initialView);
+  }, [session?.user?.id, initialView]);
 
   const loadMemberData = useCallback(async () => {
     if (!supabase || !session?.user || showAdminView) return;
@@ -174,6 +180,18 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
     }
 
     setNotices(noticeRows || []);
+
+    const memberIds = (memberRows || []).map((m) => m.id);
+    if (memberIds.length > 0) {
+      const { data: paymentRows } = await supabase
+        .from("membership_payments")
+        .select("*")
+        .in("member_id", memberIds)
+        .order("period_month", { ascending: false });
+      setPayments(paymentRows || []);
+    } else {
+      setPayments([]);
+    }
     setDataLoading(false);
   }, [session, userIsAdmin]);
 
@@ -183,6 +201,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
     } else {
       setProfiles([]);
       setNotices([]);
+      setPayments([]);
       setSelectedMemberId("");
     }
   }, [session, userIsAdmin, loadMemberData]);
@@ -219,19 +238,27 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
 
       const signedUser = signInData?.user;
       if (signedUser) {
-        const { data: accProfile } = await supabase
+        const { data: accProfile, error: accProfileError } = await supabase
           .from("account_profiles")
           .select("status, active, approved, role")
           .eq("user_id", signedUser.id)
           .maybeSingle();
 
+        const staffRole = ["admin", "coach"].includes(
+          String(accProfile?.role || "").toLowerCase()
+        );
+        const statusText = String(accProfile?.status || "").toLowerCase();
+        // coaches/admins are trusted by role; they are only blocked if explicitly disabled
+        // no profile row = the account was deleted in the admin panel
+        const isDeletedAccount = !accProfile && !accProfileError && !isAdminUser(signedUser);
         const isBlockedByApproval =
-          accProfile &&
-          (accProfile.active === false ||
-            accProfile.approved === false ||
-            ["pending", "rejected", "disabled", "inactive"].includes(
-              String(accProfile.status || "").toLowerCase()
-            ));
+          isDeletedAccount ||
+          (accProfile &&
+          (staffRole
+            ? ["rejected", "disabled"].includes(statusText)
+            : accProfile.active === false ||
+              accProfile.approved === false ||
+              ["pending", "rejected", "disabled", "inactive"].includes(statusText)));
 
         if (isBlockedByApproval) {
           await supabase.auth.signOut();
@@ -667,347 +694,42 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted }) 
             </button>
           </div>
         </div>
-        <AdminPanel lang={lang} />
+        <AdminPanel lang={lang} canManageRoles={canManageRoles} />
       </div>
     );
   }
 
-  const groupKey = activeProfile?.group_key || "Beginners";
-  const groupLabel = t.groups?.[groupKey] || groupKey;
-  const scheduleInfo =
-    t.scheduleByGroup?.[groupKey] || t.scheduleByGroup.Beginners;
-
   return (
-    <div className="admin-card">
-      <div className="admin-topbar">
-        <div>
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              alignItems: "center",
-              flexWrap: "wrap",
-            }}
-          >
-            <span className="time-badge">
-              <Shield
-                size={13}
-                style={{ marginRight: 5, verticalAlign: "-2px" }}
-              />
-              {t.memberBadge}
-            </span>
-            <span style={{ fontSize: 12, color: "#94a3b8" }}>
-              {t.loggedInAs}{" "}
-              <strong style={{ color: "#fff" }}>{session.user.email}</strong>
-            </span>
-          </div>
-
-          {profiles.length > 1 && (
-            <div
-              style={{
-                display: "flex",
-                gap: 8,
-                alignItems: "center",
-                marginTop: 10,
-                flexWrap: "wrap",
-              }}
-            >
-              <span style={{ fontSize: 13, color: "var(--muted)" }}>
-                {t.selectAthleteLabel}
-              </span>
-              {profiles.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`filter-btn ${
-                    activeProfile?.id === p.id ? "active" : ""
-                  }`}
-                  onClick={() => setSelectedMemberId(p.id)}
-                >
-                  {p.full_name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          {userIsAdmin && (
-            <button
-              type="button"
-              className="btn btn-ghost"
-              onClick={() => setViewMode("admin")}
-            >
-              {t.switchToAdminBtn}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={loadMemberData}
-            disabled={dataLoading}
-          >
-            <RefreshCw size={16} />
-            {t.refreshBtn}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={handleLogout}>
-            <LogOut size={16} />
-            {t.logoutBtn}
-          </button>
-        </div>
-      </div>
-
-      {!activeProfile ? (
-        <div className="info-row" style={{ marginTop: 20 }}>
-          <User size={20} color="#f87171" />
-          <div>
-            <strong>{t.noProfileTitle}</strong>
-            <span>{t.noProfileDesc}</span>
-          </div>
-        </div>
-      ) : (
-        <div style={{ marginTop: 20, display: "grid", gap: 20 }}>
-          <div className="admin-row">
-            <div>
-              <div
-                style={{
-                  display: "flex",
-                  gap: 10,
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                }}
-              >
-                <strong style={{ fontSize: 20 }}>
-                  {activeProfile.full_name}
-                </strong>
-                <span className="time-badge">{groupLabel}</span>
-                <span
-                  className={`status-pill ${
-                    activeProfile.active ? "status-confirmed" : "status-rejected"
-                  }`}
-                >
-                  {activeProfile.active ? t.activeStatus : t.pausedStatus}
-                </span>
-              </div>
-              <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 6 }}>
-                {t.groupLabel}:{" "}
-                <strong style={{ color: "#e2e8f0" }}>{groupLabel}</strong> •{" "}
-                {t.statusLabel}:{" "}
-                <strong style={{ color: "#e2e8f0" }}>
-                  {activeProfile.active ? t.activeStatus : t.pausedStatus}
-                </strong>
-              </div>
-            </div>
-          </div>
-
-          <div className="schedule-grid">
-            <div className="feature-card">
-              <div className="icon-box">
-                <Calendar size={20} />
-              </div>
-              <h3 className="feature-title">{t.scheduleTitle}</h3>
-              <div className="days-text" style={{ marginTop: 4 }}>
-                {scheduleInfo.days}
-              </div>
-              <div
-                style={{
-                  fontSize: 13,
-                  color: "#93c5fd",
-                  fontWeight: 700,
-                  marginTop: 4,
-                }}
-              >
-                {scheduleInfo.time}
-              </div>
-              <p className="feature-text" style={{ marginTop: 8 }}>
-                {t.gearReminder}
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="icon-box">
-                <FileText size={20} />
-              </div>
-              <h3 className="feature-title">{t.coachNotesTitle}</h3>
-              <p className="feature-text">
-                {activeProfile.coach_notes || t.noCoachNotes}
-              </p>
-            </div>
-
-            <div className="feature-card">
-              <div className="icon-box">
-                <Phone size={20} />
-              </div>
-              <h3 className="feature-title">{t.contactCardTitle}</h3>
-              <form
-                onSubmit={handleSaveContact}
-                className="form-grid"
-                style={{ gap: 10 }}
-              >
-                <label style={{ fontSize: 12 }}>
-                  {t.contactLabel}
-                  <input
-                    type="text"
-                    required
-                    value={contactInput}
-                    onChange={(e) => setContactInput(e.target.value)}
-                  />
-                </label>
-                {profileError && (
-                  <div
-                    style={{ color: "#fca5a5", fontSize: 12, fontWeight: 700 }}
-                  >
-                    {profileError}
-                  </div>
-                )}
-                {profileNotice && (
-                  <div
-                    style={{ color: "#6ee7b7", fontSize: 12, fontWeight: 700 }}
-                  >
-                    {profileNotice}
-                  </div>
-                )}
-                <button
-                  type="submit"
-                  className="btn btn-ghost"
-                  style={{ padding: "9px 14px", fontSize: 13 }}
-                >
-                  {t.saveContactBtn}
-                </button>
-              </form>
-            </div>
-          </div>
-
-          <div className="booking-layout">
-            <div className="form-panel">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  marginBottom: 6,
-                }}
-              >
-                <BellOff size={18} color="#f87171" />
-                <h3 className="font-display" style={{ fontSize: 24, margin: 0 }}>
-                  {t.absenceTitle}
-                </h3>
-              </div>
-              <p
-                style={{ color: "var(--muted)", fontSize: 13, margin: "0 0 14px" }}
-              >
-                {t.absenceDesc}
-              </p>
-
-              <form onSubmit={handleSendAbsence} className="form-grid">
-                <label>
-                  {t.absenceDateLabel}
-                  <input
-                    type="date"
-                    required
-                    value={noticeDate}
-                    onChange={(e) => setNoticeDate(e.target.value)}
-                  />
-                </label>
-
-                <label>
-                  {t.absenceReasonLabel}
-                  <select
-                    value={reason}
-                    onChange={(e) => setReason(e.target.value)}
-                  >
-                    {Object.entries(t.reasons || {}).map(([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <label>
-                  {t.absenceCommentLabel}
-                  <input
-                    type="text"
-                    placeholder={t.absenceCommentPlaceholder}
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                  />
-                </label>
-
-                {absenceError && (
-                  <div
-                    style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}
-                  >
-                    {absenceError}
-                  </div>
-                )}
-                {absenceNotice && (
-                  <div
-                    className="success-box"
-                    style={{ padding: 12, fontSize: 13 }}
-                  >
-                    <CheckCircle2
-                      size={15}
-                      style={{ marginRight: 6, verticalAlign: "-2px" }}
-                    />
-                    {absenceNotice}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={sendingAbsence}
-                >
-                  {sendingAbsence ? "..." : t.absenceSubmitBtn}
-                </button>
-              </form>
-            </div>
-
-            <div className="info-panel">
-              <h3
-                className="font-display"
-                style={{ fontSize: 24, margin: "0 0 12px" }}
-              >
-                {t.recentNoticesTitle}
-              </h3>
-              {notices.length === 0 ? (
-                <p style={{ color: "var(--muted)", fontSize: 14, margin: 0 }}>
-                  {t.noNoticesYet}
-                </p>
-              ) : (
-                <div className="admin-list">
-                  {notices.map((n) => (
-                    <div
-                      key={n.id}
-                      className="admin-row"
-                      style={{ padding: 12 }}
-                    >
-                      <div>
-                        <strong style={{ fontSize: 14 }}>{n.notice_date}</strong>
-                        <span className="time-badge" style={{ marginLeft: 8 }}>
-                          {t.reasons?.[n.reason] || n.reason}
-                        </span>
-                        {n.comment && (
-                          <div
-                            style={{
-                              fontSize: 13,
-                              color: "var(--muted)",
-                              marginTop: 4,
-                            }}
-                          >
-                            {n.comment}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+    <MemberCabinet
+      lang={lang}
+      t={t}
+      session={session}
+      scheduleItems={scheduleItems}
+      profiles={profiles}
+      activeProfile={activeProfile}
+      onSelectProfile={setSelectedMemberId}
+      notices={notices}
+      payments={payments}
+      dataLoading={dataLoading}
+      isStaff={userIsAdmin}
+      onOpenAdmin={() => setViewMode("admin")}
+      onRefresh={loadMemberData}
+      onLogout={handleLogout}
+      contactInput={contactInput}
+      setContactInput={setContactInput}
+      profileNotice={profileNotice}
+      profileError={profileError}
+      onSaveContact={handleSaveContact}
+      noticeDate={noticeDate}
+      setNoticeDate={setNoticeDate}
+      reason={reason}
+      setReason={setReason}
+      comment={comment}
+      setComment={setComment}
+      absenceNotice={absenceNotice}
+      absenceError={absenceError}
+      sendingAbsence={sendingAbsence}
+      onSendAbsence={handleSendAbsence}
+    />
   );
 }

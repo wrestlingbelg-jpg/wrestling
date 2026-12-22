@@ -6,6 +6,7 @@ export const TRANSLATIONS = {
       "Professionele worstelclub voor beginners, kinderen en volwassenen in Sint-Niklaas (August de Boeckstraat 2). Boek een gratis proefles op de mat.",
     brandSub: "Sint-Niklaas • Vrij Worstelen",
     nav: {
+      video: "Video's",
       schedule: "Rooster",
       club: "Club",
       location: "Locatie",
@@ -381,6 +382,7 @@ export const TRANSLATIONS = {
       },
     },
     appMessages: {
+      unsavedLeave: "Je hebt wijzigingen die nog niet zijn opgeslagen. Toch sluiten?",
       dbNotConnected: "De aanvraagdatabase is nog niet gekoppeld: voeg de Supabase-sleutels toe in de Vercel-instellingen.",
       requestQueued: "Je aanvraag is bewaard en wacht op inloggen of registreren. Na het inloggen wordt ze automatisch verstuurd.",
       requestFailed: "Aanvraag versturen mislukt. Probeer het opnieuw of neem contact op via Instagram.",
@@ -411,6 +413,11 @@ export const TRANSLATIONS = {
       clubText: "August de Boeckstraat 2, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
+    videoSection: {
+      title: "VIDEO'S VAN DE CLUB",
+      desc: "Trainingen, wedstrijden en momenten van het team.",
+      empty: "Hier komen binnenkort onze eerste video's.",
+    },
     newsSection: {
       kicker: "Clubnieuws & Toernooien",
       title: "NIEUWS, TOERNOOIEN & KAMPIOENEN",
@@ -425,6 +432,7 @@ export const TRANSLATIONS = {
       "Wrestling club for beginners, kids, and adults in Sint-Niklaas (August de Boeckstraat 2). Book a trial session on the mat.",
     brandSub: "Sint-Niklaas • Freestyle Wrestling",
     nav: {
+      video: "Videos",
       schedule: "Schedule",
       club: "Club",
       location: "Location",
@@ -800,6 +808,7 @@ export const TRANSLATIONS = {
       },
     },
     appMessages: {
+      unsavedLeave: "You have changes that are not saved yet. Close anyway?",
       dbNotConnected: "The request database is not connected yet: add the Supabase keys in the Vercel settings.",
       requestQueued: "Your request is saved and waiting for sign-in or registration. It will be sent automatically after you sign in.",
       requestFailed: "Could not send the request. Please try again or contact us on Instagram.",
@@ -830,6 +839,11 @@ export const TRANSLATIONS = {
       clubText: "August de Boeckstraat 2, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
+    videoSection: {
+      title: "CLUB VIDEOS",
+      desc: "Training, matches and team moments.",
+      empty: "Our first videos will appear here soon.",
+    },
     newsSection: {
       kicker: "Club News & Tournaments",
       title: "NEWS, TOURNAMENTS & CHAMPIONS",
@@ -844,6 +858,7 @@ export const TRANSLATIONS = {
       "Клуб вольной борьбы для начинающих, детей и взрослых в Синт-Никласе (August de Boeckstraat 2). Запишитесь на пробную тренировку.",
     brandSub: "Синт-Никлас • Вольная борьба",
     nav: {
+      video: "Видео",
       schedule: "Расписание",
       club: "О клубе",
       location: "Адрес",
@@ -1219,6 +1234,7 @@ export const TRANSLATIONS = {
       },
     },
     appMessages: {
+      unsavedLeave: "Есть несохранённые изменения. Всё равно закрыть?",
       dbNotConnected: "База заявок ещё не подключена: добавьте ключи Supabase в настройках Vercel.",
       requestQueued: "Заявка сохранена и ждёт входа или регистрации. После входа она отправится автоматически.",
       requestFailed: "Не удалось отправить заявку. Попробуйте ещё раз или напишите нам в Instagram.",
@@ -1248,6 +1264,11 @@ export const TRANSLATIONS = {
     footer: {
       clubText: "August de Boeckstraat 2, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
+    },
+    videoSection: {
+      title: "ВИДЕО КЛУБА",
+      desc: "Тренировки, схватки и жизнь команды.",
+      empty: "Скоро здесь появятся наши первые видео.",
     },
     newsSection: {
       kicker: "Новости клуба и турниры",

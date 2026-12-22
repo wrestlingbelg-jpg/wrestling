@@ -1,5 +1,18 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 
+// Texts of content_key "pages": name in the database -> place in the language pack.
+export const PAGE_TEXTS = {
+  ctaTitle: [null, "ctaTitle"],
+  newsTitle: ["newsSection", "title"],
+  newsDesc: ["newsSection", "desc"],
+  videoTitle: ["videoSection", "title"],
+  videoDesc: ["videoSection", "desc"],
+  visitTitle: ["bookingSection", "visitTitle"],
+  visitDesc: ["bookingSection", "visitDesc"],
+  trialTitle: ["bookingSection", "title"],
+  trialDesc: ["bookingSection", "desc"],
+};
+
 export function applyContentOverrides(baseTranslations, overrides = [], currentLang = "nl") {
   if (!baseTranslations || !Array.isArray(overrides) || overrides.length === 0) {
     return baseTranslations;
@@ -17,6 +30,9 @@ export function applyContentOverrides(baseTranslations, overrides = [], currentL
       ...baseTranslations.clubSection,
       features: [...(baseTranslations.clubSection?.features || [])],
     },
+    newsSection: { ...baseTranslations.newsSection },
+    videoSection: { ...baseTranslations.videoSection },
+    bookingSection: { ...baseTranslations.bookingSection },
   };
 
   const applicable = overrides.filter(
@@ -57,6 +73,14 @@ export function applyContentOverrides(baseTranslations, overrides = [], currentL
         { label: next.panel.row1Title, value: next.panel.row1Sub },
         { label: next.panel.row2Title, value: next.panel.row2Sub },
       ];
+    } else if (row.content_key === "pages") {
+      // a title cannot be empty, a description can
+      Object.entries(PAGE_TEXTS).forEach(([key, [section, field]]) => {
+        const text = val[key];
+        if (typeof text !== "string" || (field.toLowerCase().includes("title") && !text.trim())) return;
+        if (section) next[section][field] = text;
+        else next[field] = text;
+      });
     } else if (row.content_key === "hero") {
       if (typeof val.titleLine1 === "string") next.hero.titleLine1 = val.titleLine1;
       if (typeof val.titleLine2 === "string") next.hero.titleLine2 = val.titleLine2;
@@ -138,17 +162,19 @@ export function localizePost(post, lang) {
   };
 }
 
-export const SECTION_IDS = ["schedule", "news", "club", "booking"];
+export const SECTION_IDS = ["schedule", "news", "video", "club", "booking"];
 
 export function getLayout(overrides = []) {
   const row = Array.isArray(overrides)
     ? overrides.find((r) => r.content_key === "layout" && r.lang === "all")
     : null;
   const saved = Array.isArray(row?.value_json?.order) ? row.value_json.order : [];
-  const order = [
-    ...saved.filter((id) => SECTION_IDS.includes(id)),
-    ...SECTION_IDS.filter((id) => !saved.includes(id)),
-  ];
+  const order = saved.filter((id) => SECTION_IDS.includes(id));
+  // A page that is newer than the saved order gets its usual place, after the page before it.
+  SECTION_IDS.forEach((id, index) => {
+    if (order.includes(id)) return;
+    order.splice(index === 0 ? 0 : order.indexOf(SECTION_IDS[index - 1]) + 1, 0, id);
+  });
   const hidden = Array.isArray(row?.value_json?.hidden)
     ? row.value_json.hidden.filter((id) => SECTION_IDS.includes(id))
     : [];

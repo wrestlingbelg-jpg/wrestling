@@ -1,60 +1,64 @@
-import { useConfirm } from "./ConfirmDialog";
-import { LayoutEditor, ScheduleItemsEditor, FeaturesEditor } from "./SiteEditor";
-import { getLayout } from "../lib/siteCms";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  CheckCircle2,
-  XCircle,
-  Trash2,
-  UserPlus,
-  Users,
-  ClipboardList,
-  LogOut,
-  MessageCircle,
-  RefreshCw,
+  ArrowLeft,
   BellOff,
-  Pencil,
-  UserCog,
-  Shield,
-  Newspaper,
-  Wallet,
-  Upload,
+  CheckCircle2,
+  ClipboardList,
   Eye,
   EyeOff,
-  LayoutGrid,
   LayoutDashboard,
+  LogOut,
+  MessageCircle,
+  Newspaper,
+  PanelsTopLeft,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  Trash2,
+  UserCog,
+  UserPlus,
+  UserRound,
+  Users,
+  Wallet,
+  X,
+  XCircle,
 } from "lucide-react";
+import { useConfirm } from "./ConfirmDialog";
+import SiteEditor from "./SiteEditor";
+import VideoManager from "./admin/VideoManager";
+import { PostPhotoField } from "./admin/PhotoField";
+import { adminText } from "./admin/adminText";
+import { prepareImage } from "../lib/images";
+import { hasCyrillic, mtTranslate } from "../lib/translate";
+import { unsaved } from "../lib/unsaved";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
-import DesignPicker from "../designs/DesignPicker";
-import { DESIGN_KEY, designText, getSavedDesign } from "../designs/designs";
+import logoUrl from "../assets/logo.webp";
 
 const GROUP_KEYS = ["Beginners", "Kinderen", "Volwassenen"];
 
 const OVERVIEW_TEXT = {
   nl: {
-    nav: "Overzicht", title: "OVERZICHT", desc: "Alles wat vandaag aandacht nodig heeft, op één plek.",
-    newRequests: "Nieuwe aanvragen", pendingAccounts: "Accounts wachten", activeMembers: "Actieve leerlingen",
+        newRequests: "Nieuwe aanvragen", pendingAccounts: "Accounts wachten", activeMembers: "Actieve leerlingen",
     paidMonth: "Betaald deze maand", unpaid: "Nog niet betaald", absences: "Afwezigheidsmeldingen",
-    attention: "VEREIST AANDACHT", allClear: "Alles is afgehandeld. Geen openstaande aanvragen.",
+    allClear: "Alles is afgehandeld. Geen openstaande aanvragen.",
     open: "Openen", requestSub: "Nieuwe aanvraag", accountSub: "Account wacht op goedkeuring",
-    quick: "SNELLE ACTIES", quickPost: "Nieuw bericht", quickSite: "Site bewerken", quickMember: "Leerlingen",
+    quickPost: "Nieuw bericht", quickSite: "Site bewerken", quickMember: "Leerlingen",
   },
   en: {
-    nav: "Overview", title: "OVERVIEW", desc: "Everything that needs attention today, in one place.",
-    newRequests: "New requests", pendingAccounts: "Accounts waiting", activeMembers: "Active students",
+        newRequests: "New requests", pendingAccounts: "Accounts waiting", activeMembers: "Active students",
     paidMonth: "Paid this month", unpaid: "Not paid yet", absences: "Absence notices",
-    attention: "NEEDS ATTENTION", allClear: "All clear. No pending requests.",
+    allClear: "All clear. No pending requests.",
     open: "Open", requestSub: "New request", accountSub: "Account waiting for approval",
-    quick: "QUICK ACTIONS", quickPost: "New post", quickSite: "Edit site", quickMember: "Students",
+    quickPost: "New post", quickSite: "Edit site", quickMember: "Students",
   },
   ru: {
-    nav: "Обзор", title: "ОБЗОР", desc: "Всё, что требует внимания сегодня, в одном месте.",
-    newRequests: "Новые заявки", pendingAccounts: "Аккаунты ждут", activeMembers: "Активные ученики",
+        newRequests: "Новые заявки", pendingAccounts: "Аккаунты ждут", activeMembers: "Активные ученики",
     paidMonth: "Оплатили в этом месяце", unpaid: "Ещё не оплатили", absences: "Уведомления о пропусках",
-    attention: "ТРЕБУЕТ ВНИМАНИЯ", allClear: "Всё обработано. Новых заявок нет.",
+    allClear: "Всё обработано. Новых заявок нет.",
     open: "Открыть", requestSub: "Новая заявка", accountSub: "Аккаунт ждёт одобрения",
-    quick: "БЫСТРЫЕ ДЕЙСТВИЯ", quickPost: "Новый пост", quickSite: "Редактировать сайт", quickMember: "Ученики",
+    quickPost: "Новый пост", quickSite: "Редактировать сайт", quickMember: "Ученики",
   },
 };
 
@@ -102,48 +106,6 @@ const cleanTr = (tr) => {
   });
   return out;
 };
-
-async function mtTranslate(text, target, source = "ru") {
-  const src = String(text || "").trim();
-  if (!src) return "";
-  const chunks = [];
-  src.split(/\n/).forEach((line) => {
-    if (!line.trim()) {
-      chunks.push(null);
-      return;
-    }
-    let buf = "";
-    line.split(/(?<=[.!?…])\s+/).forEach((sentence) => {
-      if ((buf + " " + sentence).trim().length > 450 && buf) {
-        chunks.push(buf.trim());
-        buf = sentence;
-      } else {
-        buf = (buf + " " + sentence).trim();
-      }
-    });
-    if (buf) chunks.push(buf.trim());
-    chunks.push("\n");
-  });
-  let out = "";
-  for (const chunk of chunks) {
-    if (chunk === null || chunk === "\n") {
-      out += "\n";
-      continue;
-    }
-    const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=${source}|${target}`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("translate http " + res.status);
-    const json = await res.json();
-    const text2 = json?.responseData?.translatedText;
-    // the text is already in the target language
-    if (/DISTINCT LANGUAGES/i.test(`${text2 || ""} ${json?.responseDetails || ""}`)) return src;
-    if (!text2 || Number(json.responseStatus) !== 200) throw new Error("translate failed");
-    out += (out && !out.endsWith("\n") ? " " : "") + text2;
-  }
-  return out.replace(/\n{3,}/g, "\n\n").trim();
-}
-
-const hasCyrillic = (text) => /[\u0400-\u04FF]/.test(String(text || ""));
 
 const TR_FIELDS = ["title", "category", "badge_text", "description"];
 const isRussianPost = (fields) => hasCyrillic(`${fields.title} ${fields.description}`);
@@ -236,7 +198,61 @@ function PostTranslationsEditor({ t, form, onChange }) {
   );
 }
 
-export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
+// The panel fills the window only while the real panel is on screen (not a login or a message).
+function FullScreen({ onChange }) {
+  useEffect(() => {
+    onChange?.(true);
+    return () => onChange?.(false);
+  }, [onChange]);
+  return null;
+}
+
+function PostForm({ t, x, form, setForm, upload, busy, isNew, onSubmit, onCancel }) {
+  const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
+  return (
+    <form className="adm-panel adm-post-form" onSubmit={onSubmit}>
+      <PostPhotoField x={x} value={form.image_url} upload={upload} onChange={(image_url) => setForm((f) => ({ ...f, image_url }))} />
+      <div className="adm-fields">
+        <label>
+          {x.title}
+          <input type="text" required value={form.title} onChange={set("title")} />
+        </label>
+        <div className="adm-two">
+          <label>
+            {x.category}
+            <input type="text" placeholder={x.categoryHint} value={form.category} onChange={set("category")} />
+          </label>
+          <label>
+            {x.badge} ({x.optional})
+            <input type="text" value={form.badge_text} onChange={set("badge_text")} />
+          </label>
+        </div>
+        <label>
+          {x.text}
+          <textarea rows={9} required value={form.description} onChange={set("description")} />
+        </label>
+        <label className="adm-check">
+          <input type="checkbox" checked={form.published} onChange={(e) => setForm((f) => ({ ...f, published: e.target.checked }))} />
+          {x.published}
+        </label>
+        {isNew ? (
+          <p className="adm-hint">{x.autoTranslate}</p>
+        ) : (
+          <PostTranslationsEditor t={t} form={form} onChange={(translations) => setForm((f) => ({ ...f, translations }))} />
+        )}
+        <div className="admin-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? x.busy : isNew ? x.publish : x.save}</button>
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>{x.cancel}</button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+const DATE_LOCALE = { nl: "nl-BE", en: "en-GB", ru: "ru-RU" };
+
+export default function AdminPanel({ lang = "nl", canManageRoles = false, onFullScreen, onClose, onMemberView }) {
+  const x = adminText(lang);
   const t = TRANSLATIONS[lang]?.adminPanel || TRANSLATIONS.nl.adminPanel;
   const groupOptions = GROUP_KEYS.map((key) => ({
     key,
@@ -287,27 +303,9 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     published: true,
     translations: emptyTr(),
   });
-  const [uploadingImage, setUploadingImage] = useState(false);
   const [savingPost, setSavingPost] = useState(false);
 
-  const [contentLang, setContentLang] = useState("all");
-  const [contentKey, setContentKey] = useState("group_enrollment");
-  const [contentDraft, setContentDraft] = useState({
-    liveTag: "",
-    title: "",
-    subtitle: "",
-    chipsText: "",
-    scheduleTitle: "",
-    scheduleDesc: "",
-    scheduleItemsJson: "",
-    heroTitle1: "",
-    heroTitle2: "",
-    heroSubtitle: "",
-    clubTitle: "",
-    clubDesc: "",
-    clubFeaturesJson: "[]",
-  });
-  const [layoutDraft, setLayoutDraft] = useState({ order: [], hidden: [] });
+  const [creatingPost, setCreatingPost] = useState(false);
   const [editingAccountId, setEditingAccountId] = useState(null);
   const [accountGroupDrafts, setAccountGroupDrafts] = useState({});
   const [editingAccountForm, setEditingAccountForm] = useState({
@@ -318,6 +316,15 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
   const [savingAccount, setSavingAccount] = useState(false);
   const [dataLoading, setDataLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const [noticeBad, setNoticeBad] = useState(false);
+  useEffect(() => {
+    if (!notice) {
+      setNoticeBad(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setNotice(""), 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const [editingNoteId, setEditingNoteId] = useState(null);
   const [editingNoteValue, setEditingNoteValue] = useState("");
   const [savingNote, setSavingNote] = useState(false);
@@ -849,28 +856,37 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     await loadData();
   };
 
-  const uploadMediaFile = async (file) => {
+  const uploadMediaFile = async (file, folder) => {
     if (!supabase || !file) return null;
-    setUploadingImage(true);
-    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-    const path = `posts/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    let image;
+    try {
+      image = await prepareImage(file);
+    } catch (_err) {
+      setNotice(x.badImage);
+      setNoticeBad(true);
+      return null;
+    }
+    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${image.ext}`;
     const { error: upErr } = await supabase.storage
       .from("site-media")
-      .upload(path, file, { upsert: false });
-    setUploadingImage(false);
+      .upload(path, image.blob, { upsert: false, contentType: image.blob.type || undefined, cacheControl: "31536000" });
     if (upErr) {
-      setNotice(t.cmsPostError || "Не удалось загрузить изображение.");
+      setNotice(x.uploadError);
+      setNoticeBad(true);
       return null;
     }
     const { data } = supabase.storage.from("site-media").getPublicUrl(path);
     return data?.publicUrl || null;
   };
+  const uploadSitePhoto = (file) => uploadMediaFile(file, "site");
+  const uploadPostPhoto = (file) => uploadMediaFile(file, "posts");
 
   const handleCreatePostRun = async (e) => {
     e.preventDefault();
     if (!supabase || !postForm.title.trim() || !postForm.description.trim()) return;
     setNotice("");
 
+    setSavingPost(true);
     const built = await buildPostTranslations(postForm);
     // incomplete: save the post without translations, they are retried when the admin panel opens
     const translations = built.failed.length ? null : built.translations;
@@ -887,6 +903,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
       },
     ]);
 
+    setSavingPost(false);
+
     if (error) {
       setNotice(t.cmsPostError || "Не удалось сохранить пост.");
       return;
@@ -901,6 +919,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
       published: true,
       translations: emptyTr(),
     });
+    setCreatingPost(false);
     setNotice(t.cmsPostSavedNotice || "Пост сохранён.");
     await loadData();
   };
@@ -1004,126 +1023,30 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     };
   }, [cmsPosts, loadData]);
 
-  useEffect(() => {
-    const samplePack =
-      contentLang === "all"
-        ? TRANSLATIONS[lang] || TRANSLATIONS.nl
-        : TRANSLATIONS[contentLang] || TRANSLATIONS.nl;
-    const existing = cmsOverrides.find(
-      (r) => r.lang === contentLang && r.content_key === contentKey
-    );
-    const val = existing?.value_json || {};
-
-    setContentDraft({
-      liveTag: val.liveTag ?? samplePack.panel?.liveTag ?? "",
-      title: val.title ?? samplePack.panel?.title ?? "",
-      subtitle: val.subtitle ?? samplePack.panel?.subtitle ?? "",
-      chipsText: Array.isArray(val.chips)
-        ? val.chips.join(", ")
-        : (samplePack.panel?.chips || []).join(", "),
-      scheduleTitle: val.title ?? samplePack.scheduleSection?.title ?? "",
-      scheduleDesc: val.desc ?? samplePack.scheduleSection?.desc ?? "",
-      scheduleItemsJson: JSON.stringify(
-        val.items || samplePack.scheduleSection?.items || [],
-        null,
-        2
-      ),
-      heroTitle1: val.titleLine1 ?? samplePack.hero?.titleLine1 ?? "",
-      heroTitle2: val.titleLine2 ?? samplePack.hero?.titleLine2 ?? "",
-      heroSubtitle: val.subtitle ?? samplePack.hero?.subtitle ?? "",
-      clubTitle: val.title ?? samplePack.clubSection?.title ?? "",
-      clubDesc: val.desc ?? samplePack.clubSection?.desc ?? "",
-      clubFeaturesJson: JSON.stringify(val.features || samplePack.clubSection?.features || []),
-    });
-  }, [contentLang, contentKey, cmsOverrides, lang]);
-
-  const handleSaveContentOverrideRun = async (e) => {
-    e.preventDefault();
-    if (!supabase) return;
+  // Rows of site_content_overrides: [{ lang, content_key, value_json }]
+  const handleSaveSite = async (rows) => {
+    if (!supabase || rows.length === 0) return false;
     setNotice("");
-
-    let payload = {};
-    if (contentKey === "group_enrollment") {
-      payload = {
-        liveTag: contentDraft.liveTag.trim(),
-        title: contentDraft.title.trim(),
-        subtitle: contentDraft.subtitle.trim(),
-        chips: contentDraft.chipsText
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-      };
-    } else if (contentKey === "schedule") {
-      let parsedItems = [];
-      try {
-        parsedItems = JSON.parse(contentDraft.scheduleItemsJson);
-      } catch (_err) {
-        setNotice("Ошибка в JSON списка групп расписания.");
-        return;
-      }
-      payload = {
-        title: contentDraft.scheduleTitle.trim(),
-        desc: contentDraft.scheduleDesc.trim(),
-        items: parsedItems,
-      };
-    } else if (contentKey === "hero") {
-      payload = {
-        titleLine1: contentDraft.heroTitle1.trim(),
-        titleLine2: contentDraft.heroTitle2.trim(),
-        subtitle: contentDraft.heroSubtitle.trim(),
-      };
-    } else if (contentKey === "club") {
-      let features = [];
-      try {
-        features = JSON.parse(contentDraft.clubFeaturesJson || "[]");
-      } catch (_err) {
-        features = [];
-      }
-      payload = {
-        title: contentDraft.clubTitle.trim(),
-        desc: contentDraft.clubDesc.trim(),
-        features: features
-          .map((f) => ({ title: String(f.title || "").trim(), text: String(f.text ?? f.desc ?? "").trim() }))
-          .filter((f) => f.title || f.text),
-      };
-    }
-
+    const now = new Date().toISOString();
     const { error } = await supabase.from("site_content_overrides").upsert(
-      [
-        {
-          lang: contentLang,
-          content_key: contentKey,
-          value_json: payload,
-          updated_at: new Date().toISOString(),
-        },
-      ],
+      rows.map((row) => {
+        const saved = cmsOverrides.find((o) => o.content_key === row.content_key && o.lang === row.lang);
+        // fields of this row that the editor does not show stay as they are
+        const value_json = ["photos", "videos", "design", "layout"].includes(row.content_key)
+          ? row.value_json
+          : { ...(saved?.value_json || {}), ...row.value_json };
+        return { lang: row.lang, content_key: row.content_key, value_json, updated_at: now };
+      }),
       { onConflict: "lang,content_key" }
     );
-
     if (error) {
-      setNotice(t.cmsContentError || "Не удалось сохранить изменения.");
-      return;
+      setNotice(x.saveError);
+      setNoticeBad(true);
+      return false;
     }
-
-    setNotice(t.cmsContentSavedNotice || "Изменения для главной страницы сохранены.");
     await loadData();
-  };
-
-  const handleResetContentOverrideRun = async () => {
-    if (!supabase) return;
-    setNotice("");
-    const { error } = await supabase
-      .from("site_content_overrides")
-      .delete()
-      .eq("lang", contentLang)
-      .eq("content_key", contentKey);
-
-    if (error) {
-      setNotice(t.cmsContentError || "Не удалось сбросить изменения.");
-      return;
-    }
-    setNotice(t.cmsContentResetNotice || "Стандартный текст восстановлен.");
-    await loadData();
+    setNotice(x.saved);
+    return true;
   };
 
   const handleSaveMemberFeeRun = async (member) => {
@@ -1211,68 +1134,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     await loadData();
   };
 
-  const savedLayout = getLayout(cmsOverrides);
-  useEffect(() => {
-    setLayoutDraft(getLayout(cmsOverrides));
-  }, [cmsOverrides]);
-  const layoutDirty =
-    JSON.stringify(layoutDraft.order) !== JSON.stringify(savedLayout.order) ||
-    JSON.stringify([...layoutDraft.hidden].sort()) !== JSON.stringify([...savedLayout.hidden].sort());
-
-  const handleSaveLayoutRun = async () => {
-    if (!supabase) return;
-    setNotice("");
-    const { error } = await supabase.from("site_content_overrides").upsert(
-      [
-        {
-          lang: "all",
-          content_key: "layout",
-          value_json: { order: layoutDraft.order, hidden: layoutDraft.hidden },
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      { onConflict: "lang,content_key" }
-    );
-    if (error) {
-      setNotice(t.cmsContentError || "Не удалось сохранить изменения.");
-      return;
-    }
-    setNotice(t.cmsContentSavedNotice || "Изменения для главной страницы сохранены.");
-    await loadData();
-  };
-
-  const handleUseDesignRun = async (id) => {
-    if (!supabase) return;
-    setNotice("");
-    const { error } = await supabase.from("site_content_overrides").upsert(
-      [{ lang: "all", content_key: DESIGN_KEY, value_json: { id }, updated_at: new Date().toISOString() }],
-      { onConflict: "lang,content_key" }
-    );
-    if (error) {
-      setNotice(t.cmsContentError || "Не удалось сохранить изменения.");
-      return;
-    }
-    const x = designText(lang);
-    setNotice(interpolate(x.saved, { name: x.names[id] }));
-    await loadData();
-  };
-
-  const handleResetLayoutRun = async () => {
-    if (!supabase) return;
-    setNotice("");
-    const { error } = await supabase
-      .from("site_content_overrides")
-      .delete()
-      .eq("lang", "all")
-      .eq("content_key", "layout");
-    if (error) {
-      setNotice(t.cmsContentError || "Не удалось сбросить изменения.");
-      return;
-    }
-    setNotice(t.cmsContentResetNotice || "Стандартный текст восстановлен.");
-    await loadData();
-  };
-
   // ---- every action goes through an explicit confirmation dialog ----
   const { ask: askConfirm, dialog: confirmDialog } = useConfirm(lang);
   const memberName = (id) => members.find((m) => m.id === id)?.full_name || "";
@@ -1310,8 +1171,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
   const handleCreatePost = run("createPost", () => ({ title: postForm.title.trim() }), handleCreatePostRun);
   const handleSaveEditPost = run("saveEditPost", () => ({ title: editingPostForm.title.trim() }), handleSaveEditPostRun);
   const handleDeletePost = run("deletePost", (post) => ({ title: post.title || post.id }), handleDeletePostRun);
-  const handleSaveContentOverride = run("saveContent", null, handleSaveContentOverrideRun);
-  const handleResetContentOverride = run("resetContent", null, handleResetContentOverrideRun);
   const handleSaveMemberFee = run("saveFee", (m) => ({ name: m.full_name, amount: String(feeDrafts[m.id] ?? m.monthly_fee ?? "0") }), handleSaveMemberFeeRun);
   const handleTogglePaymentStatus = run(
     "togglePayment",
@@ -1322,9 +1181,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     }),
     handleTogglePaymentStatusRun
   );
-  const handleSaveLayout = run("saveLayout", null, handleSaveLayoutRun);
-  const handleUseDesign = run("useDesign", (id) => ({ name: designText(lang).names[id] }), handleUseDesignRun);
-  const handleResetLayout = run("resetContent", null, handleResetLayoutRun);
+  const confirmSaveSite = run("saveContent", null, handleSaveSite);
   const handleDeleteMember = run("deleteMember", (id) => ({ name: memberName(id) }), handleDeleteMemberRun);
 
   if (!isSupabaseConfigured) {
@@ -1404,7 +1261,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
             </div>
           </label>
           {loginError && (
-            <div style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>
+            <div style={{ color: "#fca5a5", fontSize: 14, fontWeight: 700 }}>
               {loginError}
             </div>
           )}
@@ -1437,144 +1294,117 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
     ...visibleRequests
       .filter((r) => r.status === "pending")
       .slice(0, 5)
-      .map((r) => ({ key: `r-${r.id}`, title: r.name, sub: `${OV.requestSub} • ${r.group_key || ""}`, go: "requests" })),
+      .map((r) => ({ key: `r-${r.id}`, title: r.name, sub: [OV.requestSub, t.groups?.[r.group_key] || r.group_key].filter(Boolean).join(", "), go: "requests" })),
     ...accounts
       .filter((a) => a.approved === false)
       .slice(0, 5)
       .map((a) => ({ key: `a-${a.user_id}`, title: a.email || a.full_name || "", sub: OV.accountSub, go: "accounts" })),
   ];
 
-  return (
-    <div className="admin-card">
-      {confirmDialog}
-      <div className="admin-shell">
-      <aside className="admin-sidebar">
-        <nav className="admin-nav" aria-label="Admin">
-            <button
-              type="button"
-              className={`filter-btn ${tab === "overview" ? "active" : ""}`}
-              onClick={() => setTab("overview")}
-            >
-              <LayoutDashboard size={15} style={{ marginRight: 6, verticalAlign: "-2px" }} />
-              {OV.nav}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "requests" ? "active" : ""}`}
-              onClick={() => setTab("requests")}
-            >
-              <ClipboardList
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {interpolate(t.requestsTab, { count: pendingCount })}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "members" ? "active" : ""}`}
-              onClick={() => setTab("members")}
-            >
-              <Users
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {interpolate(t.membersTab, { count: members.length })}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "absences" ? "active" : ""}`}
-              onClick={() => setTab("absences")}
-            >
-              <BellOff
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {interpolate(t.absencesTab || "Пропуски ({count})", {
-                count: absences.length,
-              })}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "accounts" ? "active" : ""}`}
-              onClick={() => setTab("accounts")}
-            >
-              <UserCog
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {interpolate(t.accountsTab || "Аккаунты ({count})", {
-                count: accounts.length,
-              })}
-              {pendingAccountsCount > 0 ? ` • ${pendingAccountsCount} ${t.newBadge || "new"}` : ""}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "site" ? "active" : ""}`}
-              onClick={() => setTab("site")}
-            >
-              <LayoutGrid
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {lang === "ru" ? "Редактор сайта" : lang === "en" ? "Site editor" : "Site-editor"}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "cms" ? "active" : ""}`}
-              onClick={() => setTab("cms")}
-            >
-              <Newspaper
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {t.cmsTab || "Сайт и новости"}
-            </button>
-            <button
-              type="button"
-              className={`filter-btn ${tab === "payments" ? "active" : ""}`}
-              onClick={() => setTab("payments")}
-            >
-              <Wallet
-                size={15}
-                style={{ marginRight: 6, verticalAlign: "-2px" }}
-              />
-              {interpolate(t.paymentsTab || "Оплаты ({paid}/{total})", {
-                paid: payments.filter((p) => p.period_month === paymentMonth && p.status === "paid").length,
-                total: members.length,
-              })}
-            </button>
-        </nav>
+  const openTab = async (next) => {
+    if (next === tab) return;
+    if (unsaved.current && !(await askConfirm("leaveEditor", {}))) return;
+    setNotice("");
+    setEditingPostId(null);
+    setCreatingPost(false);
+    setTab(next);
+  };
+  const unpaidCount = members.filter((m) => m.active !== false).length
+    ? Math.max(members.length - paidThisMonth, 0)
+    : 0;
+  const navigation = [
+    [null, [["overview", LayoutDashboard]]],
+    [x.groupClub, [
+      ["requests", ClipboardList, pendingCount],
+      ["accounts", UserCog, pendingAccountsCount],
+      ["members", Users],
+      ["absences", BellOff, absences.length, "quiet"],
+      ["payments", Wallet, unpaidCount, "quiet"],
+    ]],
+    [x.groupSite, [
+      ["site", PanelsTopLeft],
+      ["cms", Newspaper],
+      ["videos", Play],
+    ]],
+  ];
 
+  return (
+    <div className="admin-shell">
+      <FullScreen onChange={onFullScreen} />
+      {confirmDialog}
+      <aside className="admin-sidebar">
+        <div className="adm-brand">
+          <img src={logoUrl} alt="" width="105" height="63" />
+          <strong>{x.brand}</strong>
+        </div>
+        <nav className="admin-nav" aria-label={x.menu}>
+          {navigation.map(([title, items]) => (
+            <div key={title || "top"} className="adm-nav-group">
+              {title && <span className="adm-nav-title">{title}</span>}
+              {items.map(([id, Icon, count, tone]) => (
+                <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => openTab(id)}>
+                  <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{x.nav[id]}</span>
+                  {count > 0 && <em className={tone || ""}>{count}</em>}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
         <div className="admin-side-actions">
-          <button
-            type="button"
-            className="btn btn-ghost"
-            onClick={loadData}
-            disabled={dataLoading}
-          >
-            <RefreshCw size={16} />
-            {t.refreshBtn}
-          </button>
-          <button type="button" className="btn btn-ghost" onClick={handleLogout}>
-            <LogOut size={16} />
-            {t.logoutBtn}
+          <span className="adm-user" title={session.user.email}>{x.signedIn}<strong>{session.user.email}</strong></span>
+          {onMemberView && (
+            <button type="button" onClick={async () => (!unsaved.current || (await askConfirm("leaveEditor", {}))) && onMemberView()}>
+              <UserRound size={17} strokeWidth={1.75} aria-hidden="true" />{x.memberView}
+            </button>
+          )}
+          <button type="button" onClick={handleLogout}>
+            <LogOut size={17} strokeWidth={1.75} aria-hidden="true" />{t.logoutBtn}
           </button>
         </div>
       </aside>
 
-      <section className="admin-content">
-      {notice && (
-        <div className="success-box" style={{ marginBottom: 16 }}>
-          {notice}
-        </div>
-      )}
+      <section className={`admin-content ${tab === "site" ? "is-wide" : ""}`}>
+        <header className="adm-head">
+          <div>
+            <h2>{x.nav[tab]}</h2>
+            <p>{x.desc[tab]}</p>
+          </div>
+          <div className="admin-actions">
+            {tab === "cms" && !creatingPost && !editingPostId && (
+              <button type="button" className="btn btn-primary" onClick={() => setCreatingPost(true)}>
+                <Plus size={18} aria-hidden="true" />{x.newPost}
+              </button>
+            )}
+            {tab === "cms" && (creatingPost || editingPostId) && (
+              <button type="button" className="btn btn-ghost" onClick={() => { setCreatingPost(false); setEditingPostId(null); }}>
+                <ArrowLeft size={17} aria-hidden="true" />{x.back}
+              </button>
+            )}
+            {tab === "payments" && (
+              <label className="adm-inline">
+                <span>{x.month}</span>
+                <input type="month" value={paymentMonth} onChange={(e) => setPaymentMonth(e.target.value)} />
+              </label>
+            )}
+            {tab !== "site" && (
+              <button type="button" className="icon-btn" title={t.refreshBtn} aria-label={t.refreshBtn} onClick={loadData} disabled={dataLoading}>
+                <RefreshCw size={18} />
+              </button>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={onClose}><X size={18} aria-hidden="true" />{x.toSite}</button>
+          </div>
+        </header>
+
+        {notice && (
+          <div className={`adm-toast ${noticeBad ? "is-bad" : ""}`} role="status">
+            <span>{notice}</span>
+            <button type="button" aria-label={x.closeNotice} onClick={() => setNotice("")}><X size={17} /></button>
+          </div>
+        )}
 
       {tab === "overview" ? (
-        <div style={{ display: "grid", gap: 22 }}>
-          <div>
-            <h3 className="font-display" style={{ fontSize: 24, margin: "0 0 4px" }}>{OV.title}</h3>
-            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>{OV.desc}</p>
-          </div>
+        <div className="adm-stack">
           <div className="stat-grid">
             {[
               { key: "requests", label: OV.newRequests, value: pendingCount, tone: pendingCount > 0 ? "warn" : "", go: "requests" },
@@ -1584,21 +1414,21 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
               { key: "unpaid", label: OV.unpaid, value: Math.max(members.length - paidThisMonth, 0), tone: members.length - paidThisMonth > 0 ? "bad" : "", go: "payments" },
               { key: "absences", label: OV.absences, value: absences.length, tone: "", go: "absences" },
             ].map((card) => (
-              <button key={card.key} type="button" className={`stat-card ${card.tone}`} onClick={() => setTab(card.go)}>
+              <button key={card.key} type="button" className={`stat-card ${card.tone}`} onClick={() => openTab(card.go)}>
                 <span className="stat-value">{card.value}</span>
                 <span className="stat-label">{card.label}</span>
               </button>
             ))}
           </div>
 
-          <div className="form-panel">
-            <h4 className="font-display" style={{ fontSize: 18, margin: "0 0 12px" }}>{OV.attention}</h4>
+          <section className="adm-panel">
+            <h4>{x.attention}</h4>
             {attentionItems.length === 0 ? (
               <p style={{ color: "var(--muted)", margin: 0 }}>{OV.allClear}</p>
             ) : (
               <div className="attention-list">
                 {attentionItems.map((item) => (
-                  <button key={item.key} type="button" className="attention-item" onClick={() => setTab(item.go)}>
+                  <button key={item.key} type="button" className="attention-item" onClick={() => openTab(item.go)}>
                     <span className="attention-dot" />
                     <span className="attention-text"><strong>{item.title}</strong><small>{item.sub}</small></span>
                     <span className="attention-go">{OV.open}</span>
@@ -1606,19 +1436,19 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
-          <div className="form-panel">
-            <h4 className="font-display" style={{ fontSize: 18, margin: "0 0 12px" }}>{OV.quick}</h4>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button type="button" className="btn btn-ghost" onClick={() => setTab("cms")}>{OV.quickPost}</button>
-              <button type="button" className="btn btn-ghost" onClick={() => setTab("site")}>{OV.quickSite}</button>
-              <button type="button" className="btn btn-ghost" onClick={() => setTab("members")}>{OV.quickMember}</button>
+          <section className="adm-panel">
+            <h4>{x.quick}</h4>
+            <div className="admin-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => { setTab("cms"); setCreatingPost(true); }}><Plus size={17} aria-hidden="true" />{x.newPost}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab("videos")}><Play size={17} aria-hidden="true" />{x.videoAdd}</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setTab("site")}><PanelsTopLeft size={17} aria-hidden="true" />{x.nav.site}</button>
             </div>
-          </div>
+          </section>
         </div>
       ) : tab === "requests" ? (
-        <div style={{ marginTop: 20 }}>
+        <div>
           <div className="filter-bar">
             {[
               { id: "pending", label: t.statusFilters.pending },
@@ -1669,7 +1499,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                         </span>
                       </div>
                       <div
-                        style={{ fontSize: 13, color: "#cbd5e1", marginTop: 6 }}
+                        style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 6 }}
                       >
                         {t.contactLabel} <strong>{req.contact}</strong>
                         {req.lang
@@ -1679,12 +1509,12 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                       {req.notes && (
                         <div
                           style={{
-                            fontSize: 13,
+                            fontSize: 14,
                             color: "var(--muted)",
                             marginTop: 4,
                           }}
                         >
-                          {t.noteLabel} {req.notes}
+                          {t.noteLabel} {req.notes.replace(/\[ACCOUNT_APPROVAL_REQUEST\]\s*\|?\s*/, "")}
                         </div>
                       )}
                     </div>
@@ -1694,7 +1524,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                         <button
                           type="button"
                           className="btn btn-primary"
-                          style={{ padding: "8px 14px", fontSize: 13 }}
                           onClick={() => handleConfirmRequest(req)}
                         >
                           <CheckCircle2 size={16} />
@@ -1705,7 +1534,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                         <button
                           type="button"
                           className="btn btn-ghost"
-                          style={{ padding: "8px 14px", fontSize: 13 }}
                           onClick={() => handleRejectRequest(req.id)}
                         >
                           <XCircle size={16} />
@@ -1718,7 +1546,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                           target="_blank"
                           rel="noreferrer"
                           className="btn btn-ghost"
-                          style={{ padding: "8px 14px", fontSize: 13 }}
                         >
                           <MessageCircle size={16} />
                           {t.whatsappBtn}
@@ -1727,7 +1554,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                       <button
                         type="button"
                         className="btn btn-ghost"
-                        style={{ padding: "8px 12px", fontSize: 13 }}
                         onClick={() => handleDeleteRequest(req.id)}
                         title={t.deleteRequestTitle}
                       >
@@ -1741,17 +1567,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
           )}
         </div>
       ) : tab === "accounts" ? (
-        <div style={{ marginTop: 20 }}>
-          <div style={{ marginBottom: 14 }}>
-            <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
-              {t.accountsTitle || "АККАУНТЫ"}
-            </h3>
-            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-              {t.accountsDesc ||
-                "Новые регистрации появляются здесь. Выберите группу и нажмите «Добавить в ученики»."}
-            </p>
-          </div>
-
+        <div>
           {accounts.length === 0 ? (
             <p style={{ color: "var(--muted)" }}>
               {t.noAccountsYet || "Учётных записей пока нет."}
@@ -1804,7 +1620,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                           )}
                         </div>
                         {!isStaff && displayName && (
-                          <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
+                          <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 4 }}>
                             {displayName}
                           </div>
                         )}
@@ -1818,7 +1634,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                               onChange={(e) =>
                                 setEditingAccountForm((prev) => ({ ...prev, role: e.target.value }))
                               }
-                              style={{ width: "auto", minHeight: 40, padding: "8px 10px", fontSize: 13 }}
                             >
                               <option value="member">{t.roleMember || "Участник"}</option>
                               <option value="coach">{t.roleCoach || "Тренер"}</option>
@@ -1827,7 +1642,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                             <button
                               type="button"
                               className="btn btn-primary"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
                               disabled={savingAccount}
                               onClick={() => handleSaveAccount(acc)}
                             >
@@ -1836,7 +1650,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                             <button
                               type="button"
                               className="btn btn-ghost"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
                               onClick={handleCancelEditAccount}
                             >
                               {t.cancelAccountBtn || "Отмена"}
@@ -1853,7 +1666,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                                   setAccountGroupDrafts((prev) => ({ ...prev, [acc.user_id]: next }));
                                   if (alreadyStudent) handleMemberGroupChange(linked.id, next);
                                 }}
-                                style={{ width: "auto", minHeight: 40, padding: "8px 10px", fontSize: 13 }}
                               >
                                 {groupOptions.map(([key, label]) => (
                                   <option key={key} value={key}>
@@ -1866,7 +1678,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                               <button
                                 type="button"
                                 className="btn btn-primary"
-                                style={{ padding: "8px 14px", fontSize: 13 }}
                                 onClick={() => handleAddAccountToStudents(acc)}
                               >
                                 <CheckCircle2 size={16} />
@@ -1877,7 +1688,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                               <button
                                 type="button"
                                 className="btn btn-ghost"
-                                style={{ padding: "8px 12px", fontSize: 13 }}
                                 onClick={() => handleStartEditAccount(acc)}
                                 title={t.editAccountBtn || "Роль"}
                               >
@@ -1889,7 +1699,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                               <button
                                 type="button"
                                 className="btn btn-ghost"
-                                style={{ padding: "8px 12px", fontSize: 13 }}
                                 onClick={() => handleDeleteAccount(acc)}
                                 title={t.deleteAccountTitle || "Удалить учётную запись"}
                               >
@@ -1906,580 +1715,62 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
           )}
         </div>
       ) : tab === "cms" ? (
-        <div style={{ marginTop: 20, display: "grid", gap: 24 }}>
-          <div>
-            <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
-              {t.cmsTitle || "УПРАВЛЕНИЕ ГЛАВНОЙ СТРАНИЦЕЙ И ПОСТАМИ"}
-            </h3>
-            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-              {t.cmsDesc ||
-                "Публикуйте новости, турниры или объявления о чемпионах с фото и описанием, а также редактируйте расписание и набор в группы."}
-            </p>
-          </div>
-
-          <div className="form-panel">
-            <h4 className="font-display" style={{ fontSize: 20, margin: "0 0 12px" }}>
-              {t.cmsPostsHeading || "НОВОСТИ, ТУРНИРЫ И ЧЕМПИОНЫ"}
-            </h4>
-
-            <form onSubmit={handleCreatePost} className="form-grid" style={{ gap: 12 }}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: 10,
-                }}
-              >
-                <input
-                  type="text"
-                  required
-                  placeholder={t.cmsPostTitlePlaceholder || "Заголовок поста"}
-                  value={postForm.title}
-                  onChange={(e) =>
-                    setPostForm((p) => ({ ...p, title: e.target.value }))
-                  }
-                />
-                <input
-                  type="text"
-                  placeholder={
-                    t.cmsPostCategoryPlaceholder || "Категория (Турнир / Чемпионы)"
-                  }
-                  value={postForm.category}
-                  onChange={(e) =>
-                    setPostForm((p) => ({ ...p, category: e.target.value }))
-                  }
-                />
-                <input
-                  type="text"
-                  placeholder={
-                    t.cmsPostBadgePlaceholder || "Метка (например, ЧЕМПИОНЫ)"
-                  }
-                  value={postForm.badge_text}
-                  onChange={(e) =>
-                    setPostForm((p) => ({ ...p, badge_text: e.target.value }))
-                  }
-                />
-              </div>
-
-              <div
-                style={{
-                  display: "flex",
-                  gap: 10,
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                }}
-              >
-                <input
-                  type="url"
-                  placeholder={
-                    t.cmsPostImageUrlPlaceholder || "Ссылка на картинку (https://...)"
-                  }
-                  value={postForm.image_url}
-                  onChange={(e) =>
-                    setPostForm((p) => ({ ...p, image_url: e.target.value }))
-                  }
-                  style={{ flex: "1 1 280px" }}
-                />
-                <label className="btn btn-ghost" style={{ cursor: "pointer", padding: "9px 14px" }}>
-                  <Upload size={15} />
-                  {uploadingImage
-                    ? t.cmsPostUploading || "Загрузка..."
-                    : t.cmsPostUploadBtn || "Загрузить фото"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ display: "none" }}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      const url = await uploadMediaFile(file);
-                      if (url) {
-                        setPostForm((p) => ({ ...p, image_url: url }));
-                      }
-                    }}
-                  />
-                </label>
-              </div>
-
-              <textarea
-                rows={3}
-                required
-                placeholder={
-                  t.cmsPostDescPlaceholder ||
-                  "Описание новости, турнира или объявление о чемпионах..."
-                }
-                value={postForm.description}
-                onChange={(e) =>
-                  setPostForm((p) => ({ ...p, description: e.target.value }))
-                }
-              />
-
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 10,
-                }}
-              >
-                <label
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    fontSize: 13,
-                    cursor: "pointer",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={postForm.published}
-                    onChange={(e) =>
-                      setPostForm((p) => ({ ...p, published: e.target.checked }))
-                    }
-                  />
-                  {t.cmsPostPublishedLabel || "Опубликовано на главной странице"}
-                </label>
-
-                <button type="submit" className="btn btn-primary">
-                  {t.cmsPostPublishBtn || "Опубликовать пост"}
-                </button>
-              </div>
-            </form>
-
-            <div className="admin-list" style={{ marginTop: 18 }}>
-              {cmsPosts.length === 0 ? (
-                <p style={{ color: "var(--muted)", fontSize: 13 }}>
-                  {t.cmsNoPostsYet || "Опубликованных постов пока нет."}
-                </p>
-              ) : (
-                cmsPosts.map((post) => {
-                  const isEditingPost = editingPostId === post.id;
-                  return (
-                    <div key={post.id} className="admin-row">
-                      <div style={{ flex: "1 1 340px" }}>
-                        {isEditingPost ? (
-                          <div className="form-grid" style={{ gap: 8 }}>
-                            <input
-                              type="text"
-                              value={editingPostForm.title}
-                              onChange={(e) =>
-                                setEditingPostForm((p) => ({
-                                  ...p,
-                                  title: e.target.value,
-                                }))
-                              }
-                            />
-                            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                              <input
-                                type="text"
-                                placeholder="Category"
-                                value={editingPostForm.category}
-                                onChange={(e) =>
-                                  setEditingPostForm((p) => ({
-                                    ...p,
-                                    category: e.target.value,
-                                  }))
-                                }
-                                style={{ width: "auto", flex: "1 1 150px" }}
-                              />
-                              <input
-                                type="text"
-                                placeholder={t.cmsPostBadgePlaceholder}
-                                value={editingPostForm.badge_text}
-                                onChange={(e) =>
-                                  setEditingPostForm((p) => ({
-                                    ...p,
-                                    badge_text: e.target.value,
-                                  }))
-                                }
-                                style={{ width: "auto", flex: "1 1 150px" }}
-                              />
-                              <input
-                                type="url"
-                                placeholder="Image URL"
-                                value={editingPostForm.image_url}
-                                onChange={(e) =>
-                                  setEditingPostForm((p) => ({
-                                    ...p,
-                                    image_url: e.target.value,
-                                  }))
-                                }
-                                style={{ width: "auto", flex: "2 1 220px" }}
-                              />
-                            </div>
-                            <textarea
-                              rows={6}
-                              value={editingPostForm.description}
-                              onChange={(e) =>
-                                setEditingPostForm((p) => ({
-                                  ...p,
-                                  description: e.target.value,
-                                }))
-                              }
-                            />
-                            <PostTranslationsEditor
-                              t={t}
-                              form={editingPostForm}
-                              onChange={(translations) =>
-                                setEditingPostForm((p) => ({ ...p, translations }))
-                              }
-                            />
-                          </div>
-                        ) : (
-                          <>
-                            <div
-                              style={{
-                                display: "flex",
-                                gap: 8,
-                                alignItems: "center",
-                                flexWrap: "wrap",
-                              }}
-                            >
-                              <strong style={{ fontSize: 16 }}>{post.title}</strong>
-                              <span className="time-badge">
-                                {post.category || "News"}
-                              </span>
-                              {post.badge_text && (
-                                <span className="status-pill status-confirmed">
-                                  {post.badge_text}
-                                </span>
-                              )}
-                            </div>
-                            <div
-                              style={{
-                                fontSize: 13,
-                                color: "#cbd5e1",
-                                marginTop: 6,
-                              }}
-                            >
-                              {post.description}
-                            </div>
-                            {post.image_url && (
-                              <div
-                                style={{
-                                  fontSize: 12,
-                                  color: "var(--muted)",
-                                  marginTop: 4,
-                                  wordBreak: "break-all",
-                                }}
-                              >
-                                {post.image_url}
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
-
-                      <div className="admin-actions">
-                        {isEditingPost ? (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-primary"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
-                              disabled={savingPost}
-                              onClick={() => handleSaveEditPost(post.id)}
-                            >
-                              {savingPost ? "…" : t.cmsPostSaveBtn || "Сохранить"}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
-                              onClick={() => setEditingPostId(null)}
-                            >
-                              {t.cmsPostCancelBtn || "Отмена"}
-                            </button>
-                          </>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
-                              onClick={() => handleStartEditPost(post)}
-                            >
-                              <Pencil size={14} />
-                              {t.cmsPostEditBtn || "Редактировать"}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-ghost"
-                              style={{ padding: "8px 12px", fontSize: 13 }}
-                              onClick={() => handleDeletePost(post)}
-                              title={t.cmsPostDeleteBtn || "Удалить"}
-                            >
-                              <Trash2 size={16} />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-        </div>
-      ) : tab === "site" ? (
-        <div style={{ marginTop: 20, display: "grid", gap: 24 }}>
-          <div>
-            <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
-              {lang === "ru" ? "РЕДАКТОР САЙТА" : lang === "en" ? "SITE EDITOR" : "SITE-EDITOR"}
-            </h3>
-            <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-              {lang === "ru"
-                ? "Меняйте порядок секций, тексты, группы и расписание. Каждое сохранение запрашивает подтверждение."
-                : lang === "en"
-                ? "Change the section order, texts, groups and schedule. Every save asks for confirmation."
-                : "Wijzig de volgorde van secties, teksten, groepen en rooster. Elke opslag vraagt om bevestiging."}
-            </p>
-          </div>
-          <DesignPicker lang={lang} active={getSavedDesign(cmsOverrides)} onUse={handleUseDesign} />
-          <LayoutEditor
-            lang={lang}
-            value={layoutDraft}
-            onChange={setLayoutDraft}
-            onSave={handleSaveLayout}
-            onReset={handleResetLayout}
-            dirty={layoutDirty}
-          />
-          <div className="form-panel">
-            <h4 className="font-display" style={{ fontSize: 20, margin: "0 0 12px" }}>
-              {t.cmsContentHeading || "РЕДАКТИРОВАНИЕ РАЗДЕЛОВ И РАСПИСАНИЯ"}
-            </h4>
-
-            <form onSubmit={handleSaveContentOverride} className="form-grid" style={{ gap: 12 }}>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 10,
-                }}
-              >
-                <label>
-                  {t.cmsContentLangLabel || "Язык правки:"}
-                  <select
-                    value={contentLang}
-                    onChange={(e) => setContentLang(e.target.value)}
-                  >
-                    <option value="all">
-                      {t.cmsContentLangAll || "Все языки (общий)"}
-                    </option>
-                    <option value="nl">Nederlands (NL)</option>
-                    <option value="en">English (EN)</option>
-                    <option value="ru">Русский (RU)</option>
-                  </select>
-                </label>
-
-                <label>
-                  {t.cmsContentFieldLabel || "Раздел на главной:"}
-                  <select
-                    value={contentKey}
-                    onChange={(e) => setContentKey(e.target.value)}
-                  >
-                    <option value="group_enrollment">
-                      {t.cmsFieldGroupEnrollment || "Набор в группы и панель записи"}
-                    </option>
-                    <option value="schedule">
-                      {t.cmsFieldSchedule || "Расписание занятий (группы, дни, время)"}
-                    </option>
-                    <option value="hero">
-                      {t.cmsFieldHero || "Главный заголовок и описание (Hero)"}
-                    </option>
-                    <option value="club">
-                      {t.cmsFieldClub || "Преимущества клуба (3 карточки)"}
-                    </option>
-                  </select>
-                </label>
-              </div>
-
-              {contentKey === "group_enrollment" && (
-                <label>
-                  {t.cmsFieldGroupEnrollment}
-                  <textarea
-                    rows={3}
-                    value={contentDraft.subtitle}
-                    onChange={(e) =>
-                      setContentDraft((d) => ({ ...d, subtitle: e.target.value }))
-                    }
-                  />
-                </label>
-              )}
-
-              {contentKey === "schedule" && (
-                <>
-                  <label>
-                    Заголовок расписания
-                    <input
-                      type="text"
-                      value={contentDraft.scheduleTitle}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          scheduleTitle: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <ScheduleItemsEditor
-                    lang={lang}
-                    items={(() => {
-                      try {
-                        const parsed = JSON.parse(contentDraft.scheduleItemsJson || "[]");
-                        return Array.isArray(parsed) ? parsed : [];
-                      } catch (_err) {
-                        return [];
-                      }
-                    })()}
-                    onChange={(next) =>
-                      setContentDraft((d) => ({ ...d, scheduleItemsJson: JSON.stringify(next) }))
-                    }
-                  />
-                </>
-              )}
-
-              {contentKey === "hero" && (
-                <>
-                  <label>
-                    Строка 1 заголовка
-                    <input
-                      type="text"
-                      value={contentDraft.heroTitle1}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          heroTitle1: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Строка 2 заголовка
-                    <input
-                      type="text"
-                      value={contentDraft.heroTitle2}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          heroTitle2: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Подзаголовок
-                    <textarea
-                      rows={2}
-                      value={contentDraft.heroSubtitle}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          heroSubtitle: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                </>
-              )}
-
-              {contentKey === "club" && (
-                <>
-                  <label>
-                    Заголовок раздела клуба
-                    <input
-                      type="text"
-                      value={contentDraft.clubTitle}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          clubTitle: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    Описание раздела клуба
-                    <textarea
-                      rows={2}
-                      value={contentDraft.clubDesc}
-                      onChange={(e) =>
-                        setContentDraft((d) => ({
-                          ...d,
-                          clubDesc: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <FeaturesEditor
-                    lang={lang}
-                    items={(() => {
-                      try {
-                        const parsed = JSON.parse(contentDraft.clubFeaturesJson || "[]");
-                        return Array.isArray(parsed) ? parsed : [];
-                      } catch (_err) {
-                        return [];
-                      }
-                    })()}
-                    onChange={(next) =>
-                      setContentDraft((d) => ({ ...d, clubFeaturesJson: JSON.stringify(next) }))
-                    }
-                  />
-                </>
-              )}
-
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <button type="submit" className="btn btn-primary">
-                  {t.cmsContentSaveBtn || "Сохранить раздел"}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={handleResetContentOverride}
-                >
-                  {t.cmsContentResetBtn || "Сбросить к стандарту"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      ) : tab === "payments" ? (
-        <div style={{ marginTop: 20 }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 12,
-              marginBottom: 16,
+        creatingPost ? (
+          <PostForm t={t} x={x} isNew form={postForm} setForm={setPostForm} upload={uploadPostPhoto} busy={savingPost} onSubmit={handleCreatePost} onCancel={() => setCreatingPost(false)} />
+        ) : editingPostId ? (
+          <PostForm
+            t={t}
+            x={x}
+            form={editingPostForm}
+            setForm={setEditingPostForm}
+            upload={uploadPostPhoto}
+            busy={savingPost}
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSaveEditPost(editingPostId);
             }}
-          >
-            <div>
-              <h3 className="font-display" style={{ fontSize: 22, margin: "0 0 4px" }}>
-                УЧЁТ ЕЖЕМЕСЯЧНЫХ ОПЛАТ И ВЗНОСОВ
-              </h3>
-              <p style={{ color: "var(--muted)", fontSize: 13, margin: 0 }}>
-                Настраивайте сумму взноса для каждого участника и отмечайте оплату за выбранный месяц.
-              </p>
-            </div>
-
-            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13 }}>
-              <span>Месяц:</span>
-              <input
-                type="month"
-                value={paymentMonth}
-                onChange={(e) => setPaymentMonth(e.target.value)}
-                style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
-              />
-            </label>
-          </div>
-
+            onCancel={() => setEditingPostId(null)}
+          />
+        ) : cmsPosts.length === 0 ? (
+          <div className="adm-empty"><strong>{t.cmsNoPostsYet}</strong></div>
+        ) : (
+          <ul className="adm-posts">
+            {cmsPosts.map((post) => (
+              <li key={post.id}>
+                <span className="adm-thumb">{post.image_url && <img src={post.image_url} alt="" loading="lazy" />}</span>
+                <div>
+                  <strong>{post.title}</strong>
+                  <small>
+                    {[post.category, post.created_at && new Date(post.created_at).toLocaleDateString(DATE_LOCALE[lang])].filter(Boolean).join(", ")}
+                  </small>
+                  {post.published === false && <span className="status-pill status-pending">{x.hidden}</span>}
+                </div>
+                <div className="admin-actions">
+                  <button type="button" className="btn btn-ghost" onClick={() => handleStartEditPost(post)}><Pencil size={16} aria-hidden="true" />{x.edit}</button>
+                  <button type="button" className="icon-btn danger" title={x.remove} aria-label={`${x.remove}: ${post.title}`} onClick={() => handleDeletePost(post)}><Trash2 size={17} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : tab === "videos" ? (
+        <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} confirmRemove={(title) => askConfirm("deleteVideo", { title })} />
+      ) : tab === "site" ? (
+        <SiteEditor
+          lang={lang}
+          overrides={cmsOverrides}
+          upload={uploadSitePhoto}
+          onSave={confirmSaveSite}
+          onNotice={(text, bad) => {
+            setNotice(text);
+            setNoticeBad(Boolean(bad));
+          }}
+          goTo={openTab}
+        />
+      ) : tab === "payments" ? (
+        <div>
           {members.length === 0 ? (
-            <p style={{ color: "var(--muted)" }}>Участников пока нет.</p>
+            <p style={{ color: "var(--muted)" }}>{x.noMembers}</p>
           ) : (
             <div className="admin-list">
               {members.map((m) => {
@@ -2513,12 +1804,12 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                             isPaid ? "status-confirmed" : "status-pending"
                           }`}
                         >
-                          {isPaid ? `Оплачено (${paymentMonth})` : `Не оплачено (${paymentMonth})`}
+                          {isPaid ? x.paid : x.unpaid}
                         </span>
                       </div>
-                      <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>
+                      <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 4 }}>
                         {m.contact || "—"}
-                        {m.paid_until ? ` • Оплачено до: ${m.paid_until}` : ""}
+                        {m.paid_until ? `, ${x.paidUntil.toLowerCase()} ${m.paid_until}` : ""}
                       </div>
                     </div>
 
@@ -2535,33 +1826,31 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                               [m.id]: e.target.value,
                             }))
                           }
-                          style={{ width: 92, padding: "8px 10px", fontSize: 13 }}
-                          aria-label="Monthly fee EUR"
+                          style={{ width: 92, padding: "8px 10px", fontSize: 14 }}
+                          aria-label={`${x.fee}, EUR: ${m.full_name}`}
                         />
-                        <span style={{ fontSize: 13, color: "#cbd5e1" }}>€</span>
+                        <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>€</span>
                         <button
                           type="button"
                           className="btn btn-ghost"
-                          style={{ padding: "8px 12px", fontSize: 13 }}
                           disabled={savingFeeId === m.id}
                           onClick={() => handleSaveMemberFee(m)}
                         >
-                          {savingFeeId === m.id ? "..." : "Сохранить сумму"}
+                          {savingFeeId === m.id ? "…" : x.saveFee}
                         </button>
                       </div>
 
                       <button
                         type="button"
                         className={isPaid ? "btn btn-ghost" : "btn btn-primary"}
-                        style={{ padding: "8px 14px", fontSize: 13 }}
                         disabled={togglingPaymentId === busyKey}
                         onClick={() => handleTogglePaymentStatus(m, payRecord)}
                       >
                         {togglingPaymentId === busyKey
-                          ? "..."
+                          ? "…"
                           : isPaid
-                          ? "Отменить оплату"
-                          : "Отметить оплачено"}
+                          ? x.undoPaid
+                          : x.markPaid}
                       </button>
                     </div>
                   </div>
@@ -2571,7 +1860,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
           )}
         </div>
       ) : tab === "absences" ? (
-        <div style={{ marginTop: 20 }}>
+        <div>
           {absences.length === 0 ? (
             <p style={{ color: "var(--muted)" }}>
               {t.noAbsencesYet || "Уведомлений о пропусках пока нет."}
@@ -2613,8 +1902,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                       {a.comment && (
                         <div
                           style={{
-                            fontSize: 13,
-                            color: "#cbd5e1",
+                            fontSize: 14,
+                            color: "var(--text-secondary)",
                             marginTop: 6,
                           }}
                         >
@@ -2627,7 +1916,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                       <button
                         type="button"
                         className="btn btn-ghost"
-                        style={{ padding: "8px 12px", fontSize: 13 }}
                         onClick={() => handleDeleteAbsence(a.id)}
                         title={t.deleteAbsenceTitle || "Удалить уведомление"}
                       >
@@ -2641,54 +1929,28 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
           )}
         </div>
       ) : (
-        <div style={{ marginTop: 20 }}>
-          <form onSubmit={handleAddMember} className="add-member-grid">
-            <input
-              type="text"
-              required
-              placeholder={t.newMemberNamePlaceholder}
-              value={newMember.full_name}
-              onChange={(e) =>
-                setNewMember((p) => ({ ...p, full_name: e.target.value }))
-              }
-            />
-            <select
-              value={newMember.group_key}
-              onChange={(e) =>
-                setNewMember((p) => ({ ...p, group_key: e.target.value }))
-              }
-            >
-              {groupOptions.map((g) => (
-                <option key={g.key} value={g.key}>
-                  {g.label}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              required
-              placeholder={t.newMemberContactPlaceholder}
-              value={newMember.contact}
-              onChange={(e) =>
-                setNewMember((p) => ({ ...p, contact: e.target.value }))
-              }
-            />
-            <input
-              type="text"
-              placeholder={t.newMemberNotesPlaceholder}
-              value={newMember.coach_notes}
-              onChange={(e) =>
-                setNewMember((p) => ({ ...p, coach_notes: e.target.value }))
-              }
-            />
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ padding: "10px 14px" }}
-            >
-              <UserPlus size={16} />
-              {t.addMemberBtn}
-            </button>
+        <div>
+          <form onSubmit={handleAddMember} className="add-member-grid adm-panel">
+            <h4>{x.addMember}</h4>
+            <label>
+              {x.name}
+              <input type="text" required value={newMember.full_name} onChange={(e) => setNewMember((p) => ({ ...p, full_name: e.target.value }))} />
+            </label>
+            <label>
+              {x.group}
+              <select value={newMember.group_key} onChange={(e) => setNewMember((p) => ({ ...p, group_key: e.target.value }))}>
+                {groupOptions.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
+              </select>
+            </label>
+            <label>
+              {x.contact}
+              <input type="text" required placeholder={t.newMemberContactPlaceholder} value={newMember.contact} onChange={(e) => setNewMember((p) => ({ ...p, contact: e.target.value }))} />
+            </label>
+            <label>
+              {x.note} ({x.optional})
+              <input type="text" value={newMember.coach_notes} onChange={(e) => setNewMember((p) => ({ ...p, coach_notes: e.target.value }))} />
+            </label>
+            <button type="submit" className="btn btn-primary"><UserPlus size={17} aria-hidden="true" />{t.addMemberBtn}</button>
           </form>
 
           <div className="admin-list" style={{ marginTop: 18 }}>
@@ -2713,7 +1975,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                     </span>
                   </div>
                   <div
-                    style={{ fontSize: 13, color: "#cbd5e1", marginTop: 4 }}
+                    style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 4 }}
                   >
                     {m.contact}
                   </div>
@@ -2737,13 +1999,12 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                         style={{
                           width: "min(360px, 100%)",
                           padding: "7px 10px",
-                          fontSize: 13,
+                          fontSize: 14,
                         }}
                       />
                       <button
                         type="button"
                         className="btn btn-primary"
-                        style={{ padding: "7px 12px", fontSize: 12 }}
                         disabled={savingNote}
                         onClick={() => handleSaveCoachNote(m.id)}
                       >
@@ -2752,7 +2013,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                       <button
                         type="button"
                         className="btn btn-ghost"
-                        style={{ padding: "7px 12px", fontSize: 12 }}
                         onClick={handleCancelEditNote}
                       >
                         {t.cancelNotesBtn || "Отмена"}
@@ -2762,7 +2022,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                     m.coach_notes && (
                       <div
                         style={{
-                          fontSize: 13,
+                          fontSize: 14,
                           color: "var(--muted)",
                           marginTop: 4,
                         }}
@@ -2777,7 +2037,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    style={{ padding: "8px 12px", fontSize: 13 }}
                     onClick={() => handleStartEditNote(m)}
                   >
                     <Pencil size={14} />
@@ -2789,7 +2048,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                     onChange={(e) =>
                       handleMemberGroupChange(m.id, e.target.value)
                     }
-                    style={{ width: "auto", padding: "8px 10px", fontSize: 13 }}
                   >
                     {groupOptions.map((g) => (
                       <option key={g.key} value={g.key}>
@@ -2801,7 +2059,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    style={{ padding: "8px 12px", fontSize: 13 }}
                     onClick={() => handleToggleMemberActive(m)}
                   >
                     {m.active ? t.pauseBtn : t.activateBtn}
@@ -2810,7 +2067,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
                   <button
                     type="button"
                     className="btn btn-ghost"
-                    style={{ padding: "8px 12px", fontSize: 13 }}
                     onClick={() => handleDeleteMember(m.id)}
                     title={t.deleteMemberTitle}
                   >
@@ -2823,7 +2079,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false }) {
         </div>
       )}
       </section>
-      </div>
     </div>
   );
 }

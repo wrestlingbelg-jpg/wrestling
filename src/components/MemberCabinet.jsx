@@ -236,8 +236,8 @@ export default function MemberCabinet({
 
   return (
     <div className="admin-card">
-      <div className="admin-shell">
-        <aside className="admin-sidebar">
+      <div className="cab-shell">
+        <aside className="cab-sidebar">
           <div className="cabinet-id">
             <span className="user-avatar user-avatar-lg" aria-hidden="true">
               {initials(fullName, email)}
@@ -260,7 +260,7 @@ export default function MemberCabinet({
             </label>
           )}
 
-          <nav className="admin-nav" aria-label="Cabinet">
+          <nav className="cab-nav" aria-label="Cabinet">
             {tabs.map(([key, Icon]) => (
               <button
                 key={key}
@@ -275,7 +275,7 @@ export default function MemberCabinet({
             ))}
           </nav>
 
-          <div className="admin-side-actions">
+          <div className="cab-side-actions">
             {isStaff && (
               <button type="button" className="btn btn-ghost" onClick={onOpenAdmin}>
                 <Shield size={16} />
@@ -293,7 +293,7 @@ export default function MemberCabinet({
           </div>
         </aside>
 
-        <section className="admin-content">
+        <section className="cab-content">
           {tab === "overview" && (
             <div style={{ display: "grid", gap: 22 }}>
               <div>

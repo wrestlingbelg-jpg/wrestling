@@ -35,7 +35,7 @@ function isAdminUser(user) {
 
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 
-export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [] }) {
+export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [], onAdminView, onClose }) {
   const t = TRANSLATIONS[lang]?.loginPortal || TRANSLATIONS.nl.loginPortal;
 
   const [session, setSession] = useState(null);
@@ -661,41 +661,13 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
 
   if (showAdminView) {
     return (
-      <div style={{ display: "grid", gap: 14 }}>
-        <div
-          className="admin-card"
-          style={{
-            padding: "14px 18px",
-            display: "flex",
-            flexWrap: "wrap",
-            justifyContent: "space-between",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
-          <div style={{ fontSize: 13, color: "var(--muted)" }}>
-            {t.loggedInAs}{" "}
-            <strong style={{ color: "#fff" }}>{session.user.email}</strong>
-          </div>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              className="filter-btn active"
-              onClick={() => setViewMode("admin")}
-            >
-              {t.switchToAdminBtn}
-            </button>
-            <button
-              type="button"
-              className="filter-btn"
-              onClick={() => setViewMode("member")}
-            >
-              {t.switchToMemberBtn}
-            </button>
-          </div>
-        </div>
-        <AdminPanel lang={lang} canManageRoles={canManageRoles} />
-      </div>
+      <AdminPanel
+        lang={lang}
+        canManageRoles={canManageRoles}
+        onFullScreen={onAdminView}
+        onClose={onClose}
+        onMemberView={() => setViewMode("member")}
+      />
     );
   }
 

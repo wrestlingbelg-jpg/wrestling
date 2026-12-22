@@ -9,6 +9,7 @@ import {
   Instagram,
   MapPin,
   Navigation,
+  Play,
   Shirt,
   ShieldCheck,
   Trophy,
@@ -17,13 +18,10 @@ import {
 import { TRANSLATIONS } from "../translations";
 import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
+import { photoProps } from "../lib/sitePhotos";
+import { videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { dayNames, parseDays } from "./schedule";
 
-const TEAM = "/designs/team.webp";
-const TEAM_SMALL = "/designs/team-900.webp";
-const CHAMPIONS = "/designs/champions.webp";
-const BELT = "/designs/belt.webp";
-const MEDAL = "/designs/medal.webp";
 // One icon style for the whole site.
 const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 
@@ -96,16 +94,14 @@ function FitText({ text, lines, className }) {
 
 const HERO_LINES = { cinema: [2, 2], poster: [2, 1] };
 
-function Hero({ design, lang, t }) {
+function Hero({ design, lang, t, photos }) {
   const x = designText(lang);
   return (
     <section className="d-hero">
       <img
         className="d-hero-photo"
-        src={TEAM}
-        srcSet={`${TEAM_SMALL} 900w, ${TEAM} 1747w`}
-        sizes="(max-width: 760px) 130vw, 100vw"
-        alt={x.photoTeam}
+        {...photoProps(photos, "hero", "(max-width: 760px) 130vw, 100vw")}
+        alt={photos.hero?.url ? "Wrestling Gym" : x.photoTeam}
         fetchPriority="high"
       />
       <div className="d-hero-shade" aria-hidden="true" />
@@ -157,10 +153,10 @@ function Photo({ className = "", ...img }) {
   );
 }
 
-function PageHead({ design, title, lead, photo, position }) {
+function PageHead({ title, lead, photos, slot }) {
   return (
     <header className="d-pagehead">
-      <img src={photo} alt="" style={position ? { objectPosition: position } : undefined} />
+      <img {...photoProps(photos, slot)} alt="" />
       <div className="d-wrap">
         <h1>{String(title || "").replace(/ & /g, " &\u00a0")}</h1>
         {lead && <p className="d-lead">{lead}</p>}
@@ -169,12 +165,12 @@ function PageHead({ design, title, lead, photo, position }) {
   );
 }
 
-function CallToAction({ design, lang, t }) {
+function CallToAction({ lang, t, photos }) {
   return (
     <section className="d-cta">
-      <img src={MEDAL} alt="" loading="lazy" />
+      <img {...photoProps(photos, "cta")} alt="" loading="lazy" />
       <div className="d-wrap d-cta-in">
-        <h2>{designText(lang).ctaTitle}</h2>
+        <h2>{t.ctaTitle || designText(lang).ctaTitle}</h2>
         <a href={PATHS.trial} className="d-btn">{t.hero.primaryCta}<ArrowRight size={20} {...ICON} /></a>
       </div>
     </section>
@@ -316,6 +312,34 @@ function PostLink({ lang, t, post, formatDate, className = "" }) {
   );
 }
 
+// The player is loaded from YouTube only after a click: faster pages, no tracking before that.
+function VideoCard({ lang, video, className = "" }) {
+  const x = designText(lang);
+  const [playing, setPlaying] = useState(false);
+  const title = videoTitle(video, lang);
+  return (
+    <article className={`d-post d-video ${className}`}>
+      <div className="d-post-media">
+        {playing ? (
+          <iframe
+            title={title || "YouTube"}
+            src={videoEmbedUrl(video.id)}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+        ) : (
+          <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={() => setPlaying(true)}>
+            <img src={videoThumb(video.id)} alt="" loading="lazy" />
+            <span className="d-play"><Play size={30} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
+          </button>
+        )}
+      </div>
+      {title && <h3>{title}</h3>}
+    </article>
+  );
+}
+
 function SectionHead({ title, href, link }) {
   return (
     <div className="d-sec-head">
@@ -373,14 +397,32 @@ function HomeNews(props) {
   );
 }
 
-function HomeClub({ design, lang, t }) {
+function HomeVideo(props) {
+  const { lang, t, videos } = props;
+  if (videos.length === 0) return null;
+  const shown = videos.slice(0, 3);
+  return (
+    <section className="d-sec d-videos">
+      <div className="d-wrap">
+        <SectionHead title={t.videoSection.title} href={PATHS.video} link={designText(lang).allVideos} />
+        <div className={`d-feature is-${shown.length}`}>
+          {shown.map((video, idx) => (
+            <VideoCard key={video.id} lang={lang} video={video} className={idx === 0 ? "is-main" : ""} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HomeClub({ lang, t, photos }) {
   const x = designText(lang);
   return (
     <section className="d-sec d-club">
       <div className="d-wrap d-club-in">
         <div className="d-duo">
-          <Photo src={CHAMPIONS} alt={x.photoChampions} loading="lazy" />
-          <Photo className="is-detail" src={BELT} alt="" loading="lazy" />
+          <Photo {...photoProps(photos, "homeClub")} alt={photos.homeClub?.url ? "Wrestling Gym" : x.photoChampions} loading="lazy" />
+          <Photo className="is-detail" {...photoProps(photos, "homeDetail")} alt="" loading="lazy" />
         </div>
         <div className="d-club-text">
           <h2>{t.clubSection.title}</h2>
@@ -394,7 +436,7 @@ function HomeClub({ design, lang, t }) {
 
 function Home(props) {
   const { layout } = props;
-  const blocks = { schedule: HomeSchedule, news: HomeNews, club: HomeClub };
+  const blocks = { schedule: HomeSchedule, news: HomeNews, video: HomeVideo, club: HomeClub };
   return (
     <>
       <Hero {...props} />
@@ -415,7 +457,7 @@ function NewsPage(props) {
   const { t, posts, loaded } = props;
   return (
     <>
-      <PageHead {...props} title={t.newsSection.title} lead={t.newsSection.desc} photo={CHAMPIONS} position="50% 12%" />
+      <PageHead {...props} title={t.newsSection.title} lead={t.newsSection.desc} slot="headNews" />
       <section className="d-page-body">
         <div className="d-wrap">
           {posts.length === 0 && loaded && <p className="d-empty">{t.newsSection.empty}</p>}
@@ -432,11 +474,39 @@ function NewsPage(props) {
   );
 }
 
+function VideoPage(props) {
+  const { t, lang, videos, loaded, instagramUrl } = props;
+  return (
+    <>
+      <PageHead {...props} title={t.videoSection.title} lead={t.videoSection.desc} slot="headVideo" />
+      <section className="d-page-body">
+        <div className="d-wrap">
+          {videos.length === 0 && loaded && (
+            <div className="d-soon">
+              <p>{t.videoSection.empty}</p>
+              <a href={instagramUrl} target="_blank" rel="noreferrer" className="d-btn d-btn-line">
+                <Instagram size={20} {...ICON} />@wrestling_gym
+              </a>
+            </div>
+          )}
+          {videos.length > 0 && <VideoCard lang={lang} video={videos[0]} className="is-lead" />}
+          {videos.length > 1 && (
+            <div className="d-grid">
+              {videos.slice(1).map((video) => <VideoCard key={video.id} lang={lang} video={video} />)}
+            </div>
+          )}
+        </div>
+      </section>
+      <CallToAction {...props} />
+    </>
+  );
+}
+
 function SchedulePage(props) {
   const { t } = props;
   return (
     <>
-      <PageHead {...props} title={t.scheduleSection.title} photo={BELT} />
+      <PageHead {...props} title={t.scheduleSection.title} slot="headSchedule" />
       <section className="d-page-body d-schedule">
         <div className="d-wrap">
           <WeekTable {...props} />
@@ -451,14 +521,14 @@ function SchedulePage(props) {
 
 const FEATURE_ICONS = [ShieldCheck, Trophy, Users];
 function ClubPage(props) {
-  const { t, lang } = props;
+  const { t, lang, photos } = props;
   const x = designText(lang);
   return (
     <>
-      <PageHead {...props} title={t.clubSection.title} lead={t.clubSection.desc} photo={BELT} />
+      <PageHead {...props} title={t.clubSection.title} lead={t.clubSection.desc} slot="headClub" />
       <section className="d-page-body">
         <div className="d-wrap">
-          <Photo className="d-wide" src={TEAM} srcSet={`${TEAM_SMALL} 900w, ${TEAM} 1747w`} sizes="100vw" alt={x.photoTeam} />
+          <Photo className="d-wide" {...photoProps(photos, "clubTeam")} alt={photos.clubTeam?.url ? "Wrestling Gym" : x.photoTeam} />
           <ul className="d-features">
             {(t.clubSection.features ?? []).map((feature, idx) => {
               const Icon = FEATURE_ICONS[idx % FEATURE_ICONS.length];
@@ -485,7 +555,7 @@ function LocationPage(props) {
   const address = t.bookingSection.addressValue;
   return (
     <>
-      <PageHead {...props} title={t.bookingSection.visitTitle} lead={t.bookingSection.visitDesc} photo={TEAM} position="50% 18%" />
+      <PageHead {...props} title={t.bookingSection.visitTitle} lead={t.bookingSection.visitDesc} slot="headBooking" />
       <section className="d-page-body">
         <div className="d-wrap d-location">
           <div className="d-map">
@@ -538,7 +608,7 @@ function TrialPage(props) {
   const x = designText(lang);
   return (
     <>
-      <PageHead {...props} title={t.bookingSection.title} lead={t.bookingSection.desc} photo={MEDAL} />
+      <PageHead {...props} title={t.bookingSection.title} lead={t.bookingSection.desc} slot="headTrial" />
       <section className="d-page-body d-booking">
         <div className="d-wrap d-booking-in">
           <div className="form-panel d-form">{form}</div>
@@ -564,6 +634,7 @@ function TrialPage(props) {
 const PAGES = {
   home: Home,
   news: NewsPage,
+  video: VideoPage,
   schedule: SchedulePage,
   club: ClubPage,
   booking: LocationPage,

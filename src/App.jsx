@@ -22,6 +22,9 @@ import {
   readCmsCache,
   writeCmsCache,
 } from "./lib/siteCms";
+import { getPhotoSettings } from "./lib/sitePhotos";
+import { getVideos } from "./lib/siteVideos";
+import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
@@ -39,6 +42,16 @@ const SUPPORTED_LANGS = ["nl", "en", "ru"];
 const MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=August+de+Boeckstraat+2+Sint-Niklaas";
 const INSTAGRAM_URL = "https://www.instagram.com/wrestling_gym/";
+
+// The site editor of the admin panel shows this same site in a frame and sends it
+// the changes that are not saved yet. Nothing can be sent or saved from that frame.
+const IN_EDITOR = (() => {
+  try {
+    return window.parent !== window && new URLSearchParams(window.location.search).has("editor");
+  } catch (_err) {
+    return false;
+  }
+})();
 
 const DATE_LOCALES = { nl: "nl-BE", en: "en-GB", ru: "ru-RU" };
 
@@ -176,7 +189,7 @@ const CONTENT_WAIT_MS = 2500;
 const SPLASH_KEY = "wrestling_splash_seen_v1";
 
 function shouldShowSplash() {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined" || IN_EDITOR) return false;
   try {
     if (!window.matchMedia("(max-width: 820px)").matches) return false;
     if (window.sessionStorage.getItem(SPLASH_KEY)) return false;
@@ -236,7 +249,9 @@ export default function App() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [accountMode, setAccountMode] = useState("login");
   const [accountView, setAccountView] = useState("auto");
-  const auth = useAuth();
+  const account = useAuth();
+  // the preview shows what a visitor sees
+  const auth = IN_EDITOR ? { ...account, user: null } : account;
   const [authRedirectNotice, setAuthRedirectNotice] = useState("");
   const [pendingRequestBanner, setPendingRequestBanner] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -267,9 +282,11 @@ export default function App() {
     [rawCmsPosts, lang]
   );
   const [cmsLoaded, setCmsLoaded] = useState(false);
-  const { route } = useRouter(() => setMenuOpen(false));
+  const { route, navigate } = useRouter(() => setMenuOpen(false));
   const [linkCopied, setLinkCopied] = useState(false);
-  const [cmsOverrides, setCmsOverrides] = useState(cachedCms?.overrides || []);
+  const [savedOverrides, setCmsOverrides] = useState(cachedCms?.overrides || []);
+  const [draftOverrides, setDraftOverrides] = useState(null);
+  const cmsOverrides = draftOverrides || savedOverrides;
 
   const loadCms = useCallback(async () => {
     try {
@@ -299,9 +316,40 @@ export default function App() {
     accountWasOpen.current = accountOpen;
   }, [accountOpen, loadCms]);
 
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  const reported = useRef(null);
+  useEffect(() => {
+    if (!IN_EDITOR) return undefined;
+    const onMessage = (event) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      const data = event.data || {};
+      if (data.type !== "wg-draft") return;
+      if (Array.isArray(data.overrides)) setDraftOverrides(data.overrides);
+      if (SUPPORTED_LANGS.includes(data.lang)) setLang(data.lang);
+      if (data.path && data.path !== window.location.pathname) {
+        reported.current = null;
+        navigateRef.current(data.path);
+      }
+    };
+    window.addEventListener("message", onMessage);
+    window.parent.postMessage({ type: "wg-ready" }, window.location.origin);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+  // Tells the editor which page a click in the frame has opened (not the ones it asked for itself).
+  useEffect(() => {
+    if (!IN_EDITOR) return;
+    if (reported.current && reported.current !== route.type) {
+      window.parent.postMessage({ type: "wg-page", page: route.type }, window.location.origin);
+    }
+    reported.current = route.type;
+  }, [route.type]);
+
   const baseLangPack = TRANSLATIONS[lang] || TRANSLATIONS.nl;
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
+  const photos = useMemo(() => getPhotoSettings(cmsOverrides), [cmsOverrides]);
+  const videos = useMemo(() => getVideos(cmsOverrides), [cmsOverrides]);
   const [previewDesign] = useState(readPreviewDesign);
   const design = previewDesign || getSavedDesign(cmsOverrides);
   const [atTop, setAtTop] = useState(true);
@@ -329,6 +377,7 @@ export default function App() {
   const activeNav = route.type === "post" ? "news" : route.type;
 
   useEffect(() => {
+    if (IN_EDITOR) return;
     try {
       window.localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch (_err) {
@@ -336,18 +385,30 @@ export default function App() {
     }
   }, [lang]);
 
+  const [adminOpen, setAdminOpen] = useState(false); // the admin panel fills the whole window
+  const closeAccount = useCallback(() => {
+    if (unsaved.current && !window.confirm(t.appMessages.unsavedLeave)) return;
+    unsaved.current = false;
+    setAccountOpen(false);
+    setAuthRedirectNotice("");
+  }, [t]);
+
   useEffect(() => {
     if (!menuOpen && !accountOpen) return undefined;
     const onKey = (e) => {
-      if (e.key === "Escape") {
-        setMenuOpen(false);
-        setAccountOpen(false);
-        setAuthRedirectNotice("");
-      }
+      // Escape first closes a confirmation; the admin panel is closed only with its button
+      if (e.key !== "Escape" || adminOpen || document.querySelector(".confirm-backdrop")) return;
+      setMenuOpen(false);
+      if (accountOpen) closeAccount();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen, accountOpen]);
+  }, [menuOpen, accountOpen, adminOpen, closeAccount]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("account-lock", accountOpen);
+    return () => document.documentElement.classList.remove("account-lock");
+  }, [accountOpen]);
 
   useEffect(() => {
     document.documentElement.lang = t.htmlLang;
@@ -369,6 +430,7 @@ export default function App() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError("");
+    if (IN_EDITOR) return;
 
     const payload = {
       name: formData.name.trim(),
@@ -426,6 +488,7 @@ export default function App() {
   const closeMenu = () => setMenuOpen(false);
 
   const openAccount = (options = {}) => {
+    if (IN_EDITOR) return;
     setMenuOpen(false);
     setAuthRedirectNotice("");
     setAccountMode(options.mode === "register" ? "register" : "login");
@@ -848,6 +911,8 @@ export default function App() {
           t={t}
           layout={layout}
           posts={cmsPosts}
+          photos={photos}
+          videos={videos}
           loaded={cmsLoaded}
           formatDate={formatPostDate}
           onPickGroup={handleGroupSelect}
@@ -878,15 +943,12 @@ export default function App() {
 
       {accountOpen && (
         <div
-          className="account-modal-backdrop"
+          className={`account-modal-backdrop ${adminOpen ? "is-admin" : ""}`}
           role="dialog"
           aria-modal="true"
           aria-label={auth.user ? t.appMessages.userMenu.myCabinet : t.loginSection.title}
           onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setAccountOpen(false);
-              setAuthRedirectNotice("");
-            }
+            if (e.target === e.currentTarget) closeAccount();
           }}
         >
           <div className="account-modal-window">
@@ -902,10 +964,7 @@ export default function App() {
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => {
-                  setAccountOpen(false);
-                  setAuthRedirectNotice("");
-                }}
+                onClick={closeAccount}
               >
                 <X size={16} aria-hidden="true" />
                 {t.appMessages.close}
@@ -923,6 +982,8 @@ export default function App() {
                 lang={lang}
                 initialAuthMode={accountMode}
                 initialView={accountView}
+                onAdminView={setAdminOpen}
+                onClose={closeAccount}
                 scheduleItems={t.scheduleSection.items}
                 onQueuedRequestSubmitted={(savedPayload) => {
                   setAuthRedirectNotice("");

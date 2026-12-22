@@ -31,3 +31,25 @@ export function dayNames(lang, width) {
     return name.charAt(0).toUpperCase() + name.slice(1);
   });
 }
+
+const RU_FROM = ["понедельника", "вторника", "среды", "четверга", "пятницы", "субботы", "воскресенья"];
+const RU_TO = ["понедельник", "вторник", "среду", "четверг", "пятницу", "субботу", "воскресенье"];
+const AND = { nl: "en", en: "and", ru: "и" };
+
+// The other way round: [true, false, true, ...] -> "Maandag en woensdag".
+export function formatDays(lang, days) {
+  const on = days.map((value, index) => (value ? index : -1)).filter((index) => index >= 0);
+  if (on.length === 0) return "";
+  const names = dayNames(lang, "long");
+  const small = (index) => (lang === "en" ? names[index] : names[index].toLowerCase());
+  const first = on[0];
+  const last = on[on.length - 1];
+  if (on.length > 2 && last - first === on.length - 1) {
+    if (lang === "ru") return `С ${RU_FROM[first]} по ${RU_TO[last]}`;
+    return `${names[first]} ${lang === "en" ? "to" : "t/m"} ${small(last)}`;
+  }
+  const rest = on.slice(1).map(small);
+  if (rest.length === 0) return names[first];
+  const tail = rest.pop();
+  return `${[names[first], ...rest].join(", ")} ${AND[lang] || AND.nl} ${tail}`;
+}

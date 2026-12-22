@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 export const PATHS = {
   home: "/",
   news: "/nieuws",
+  video: "/video",
   schedule: "/rooster",
   club: "/club",
   booking: "/locatie",

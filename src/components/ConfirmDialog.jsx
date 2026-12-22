@@ -114,23 +114,17 @@ const ACTIONS = {
     en: ["Save site change?", "Visitors will see the change on the website right away."],
     ru: ["Сохранить изменение сайта?", "Посетители сразу увидят изменение на сайте."],
   },
-  resetContent: {
-    danger: true,
-    nl: ["Standaardtekst herstellen?", "Jouw aanpassing voor dit blok wordt verwijderd."],
-    en: ["Restore default?", "Your customisation of this block will be removed."],
-    ru: ["Вернуть стандартный текст?", "Ваши правки этого блока будут удалены."],
-  },
-  useDesign: {
+  leaveEditor: {
     danger: false,
-    nl: ["Ontwerp inschakelen?", "Alle bezoekers zien het ontwerp “{name}”. Je kunt altijd terug."],
-    en: ["Turn on this design?", "All visitors will see the “{name}” design. You can always switch back."],
-    ru: ["Включить этот дизайн?", "Все посетители увидят дизайн «{name}». Вернуться можно в любой момент."],
+    nl: ["Wijzigingen niet opslaan?", "Wat je hebt aangepast en nog niet hebt opgeslagen, gaat verloren."],
+    en: ["Leave without saving?", "The changes you have not saved yet will be lost."],
+    ru: ["Выйти без сохранения?", "Несохранённые изменения пропадут."],
   },
-  saveLayout: {
+  deleteVideo: {
     danger: false,
-    nl: ["Volgorde opslaan?", "De volgorde en zichtbaarheid van de secties verandert op de website."],
-    en: ["Save layout?", "The order and visibility of the sections will change on the website."],
-    ru: ["Сохранить порядок секций?", "Порядок и видимость секций изменятся на сайте."],
+    nl: ["Video van de site halen?", "“{title}” verdwijnt van de site. Op YouTube blijft de video staan."],
+    en: ["Remove this video from the site?", "“{title}” disappears from the site. It stays on YouTube."],
+    ru: ["Убрать видео с сайта?", "«{title}» исчезнет с сайта. На YouTube видео останется."],
   },
   saveFee: {
     danger: false,

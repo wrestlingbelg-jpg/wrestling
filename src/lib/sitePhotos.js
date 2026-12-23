@@ -20,6 +20,7 @@ export const PHOTO_SLOTS = {
   clubTeam: { src: TEAM, srcSet: `/designs/team-900.webp 900w, ${TEAM} 1747w` },
   headBooking: { src: TEAM, position: "50% 18%" },
   headTrial: { src: MEDAL },
+  login: { src: CHAMPIONS, position: "50% 0" },
 };
 
 export function getPhotoSettings(overrides = []) {

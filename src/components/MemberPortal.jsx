@@ -1,21 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  User,
-  LogOut,
-  Calendar,
-  FileText,
-  BellOff,
-  RefreshCw,
-  CheckCircle2,
-  Phone,
-  Shield,
-  Eye,
-  EyeOff,
-  Clock3,
-} from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
 import AdminPanel from "./AdminPanel";
+import AuthScreen, { authText } from "./AuthScreen";
 import MemberCabinet from "./MemberCabinet";
 
 function getTodayIso() {
@@ -35,7 +22,7 @@ function isAdminUser(user) {
 
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 
-export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [], onAdminView, onClose }) {
+export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [], onAdminView, onAuthView, authNotice = "", authPhoto, onClose }) {
   const t = TRANSLATIONS[lang]?.loginPortal || TRANSLATIONS.nl.loginPortal;
 
   const [session, setSession] = useState(null);
@@ -43,9 +30,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
   const [authMode, setAuthMode] = useState(initialAuthMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState("");
-  const [authNotice, setAuthNotice] = useState("");
   const [pendingModal, setPendingModal] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -220,7 +205,6 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthError("");
-    setAuthNotice("");
     if (!supabase) return;
 
     setSubmittingAuth(true);
@@ -304,7 +288,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
           setSubmittingAuth(false);
           if (reqInsertErr) {
             setAuthError(
-              "Вход выполнен, но не удалось автоматически отправить сохранённую заявку."
+              authText(lang).queuedError
             );
           } else if (typeof onQueuedRequestSubmitted === "function") {
             onQueuedRequestSubmitted(queued);
@@ -457,205 +441,34 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
 
   if (!session) {
     return (
-      <div className="auth-card">
-        <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
-          <button
-            type="button"
-            className={`filter-btn ${authMode === "login" ? "active" : ""}`}
-            onClick={() => {
-              setAuthMode("login");
-              setAuthError("");
-              setAuthNotice("");
-            }}
-          >
-            {t.loginTab}
-          </button>
-          <button
-            type="button"
-            className={`filter-btn ${authMode === "register" ? "active" : ""}`}
-            onClick={() => {
-              setAuthMode("register");
-              setAuthError("");
-              setAuthNotice("");
-            }}
-          >
-            {t.registerTab}
-          </button>
-        </div>
-
-        <h3 className="font-display" style={{ fontSize: 28, margin: "0 0 8px" }}>
-          {authMode === "login" ? t.loginTitle : t.registerTitle}
-        </h3>
-        <p style={{ color: "var(--muted)", fontSize: 14, margin: "0 0 18px" }}>
-          {authMode === "login" ? t.loginDesc : t.registerDesc}
-        </p>
-
-        <form onSubmit={handleAuthSubmit} className="form-grid">
-          {authMode === "register" && (
-            <>
-              <div className="auth-row-2">
-                <label>
-                  {t.firstNameLabel || "Имя"}
-                  <input
-                    type="text"
-                    required
-                    placeholder={t.firstNamePlaceholder || "Имя"}
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                  />
-                </label>
-                <label>
-                  {t.lastNameLabel || "Фамилия"}
-                  <input
-                    type="text"
-                    required
-                    placeholder={t.lastNamePlaceholder || "Фамилия"}
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                  />
-                </label>
-              </div>
-            </>
-          )}
-
-          <label>
-            {t.emailLabel}
-            <input
-              type="email"
-              required
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder={t.emailPlaceholder}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-
-          {authMode === "register" && (
-            <>
-              <label>
-                {t.phoneLabel || "Телефон / WhatsApp"}
-                <input
-                  type="tel"
-                  required
-                  placeholder={t.phonePlaceholder || "+32 ..."}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </label>
-
-              <label>
-                {t.groupSelectLabel || "Группа"}
-                <select
-                  value={requestGroupKey}
-                  onChange={(e) => setRequestGroupKey(e.target.value)}
-                >
-                  {Object.entries(t.groups || { Beginners: "Beginners", Kinderen: "Kinderen", Volwassenen: "Volwassenen" }).map(
-                    ([key, label]) => (
-                      <option key={key} value={key}>
-                        {label}
-                      </option>
-                    )
-                  )}
-                </select>
-              </label>
-            </>
-          )}
-
-          <label>
-            {t.passwordLabel}
-            <div style={{ position: "relative", display: "flex", alignItems: "center" }}>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={6}
-                autoComplete={authMode === "login" ? "current-password" : "new-password"}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                placeholder={t.passwordPlaceholder}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                style={{ paddingRight: 44 }}
-              />
-              <button
-                type="button"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                onClick={() => setShowPassword((prev) => !prev)}
-                style={{
-                  position: "absolute",
-                  right: 10,
-                  background: "none",
-                  border: "none",
-                  color: "var(--muted)",
-                  cursor: "pointer",
-                  padding: 4,
-                  display: "grid",
-                  placeItems: "center",
-                }}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-          </label>
-
-          {authMode === "register" && (
-            <label>
-              {t.requestNotesLabel || "Комментарий (необязательно)"}
-              <input
-                type="text"
-                placeholder={t.requestNotesPlaceholder || ""}
-                value={requestNotes}
-                onChange={(e) => setRequestNotes(e.target.value)}
-              />
-            </label>
-          )}
-
-          {authError && (
-            <div style={{ color: "#fca5a5", fontSize: 13, fontWeight: 700 }}>
-              {authError}
-            </div>
-          )}
-          {authNotice && (
-            <div className="success-box" style={{ padding: 12, fontSize: 13 }}>
-              {authNotice}
-            </div>
-          )}
-          <button type="submit" className="btn btn-primary" disabled={submittingAuth}>
-            {submittingAuth ? "..." : authMode === "login" ? t.loginBtn : t.registerBtn}
-          </button>
-        </form>
-        {pendingModal && (
-          <div
-            className="pending-modal-backdrop"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="pending-modal-title"
-          >
-            <div className="pending-modal">
-              <div className="pending-modal-icon">
-                <Clock3 size={30} />
-              </div>
-              <h3 id="pending-modal-title">{t.pendingModalTitle}</h3>
-              <p>{t.pendingModalText}</p>
-              <button
-                type="button"
-                className="btn btn-primary"
-                autoFocus
-                onClick={() => {
-                  setPendingModal(false);
-                  setAuthMode("login");
-                  setAuthError("");
-                  setAuthNotice("");
-                }}
-              >
-                {t.pendingModalBtn}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      <AuthScreen
+        t={t}
+        lang={lang}
+        mode={authMode}
+        onMode={(next) => {
+          setAuthMode(next);
+          setAuthError("");
+          setPendingModal(false);
+        }}
+        values={{ firstName, lastName, email, phone, group: requestGroupKey, password, note: requestNotes }}
+        setters={{
+          firstName: setFirstName,
+          lastName: setLastName,
+          email: setEmail,
+          phone: setPhone,
+          group: setRequestGroupKey,
+          password: setPassword,
+          note: setRequestNotes,
+        }}
+        onSubmit={handleAuthSubmit}
+        busy={submittingAuth}
+        error={authError}
+        sent={pendingModal}
+        notice={authNotice}
+        photo={authPhoto}
+        onOpen={onAuthView}
+        onClose={onClose}
+      />
     );
   }
 

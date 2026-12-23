@@ -22,7 +22,7 @@ import {
   readCmsCache,
   writeCmsCache,
 } from "./lib/siteCms";
-import { getPhotoSettings } from "./lib/sitePhotos";
+import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
 import { getVideos } from "./lib/siteVideos";
 import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
@@ -386,7 +386,9 @@ export default function App() {
     }
   }, [lang]);
 
+  const [authOpen, setAuthOpen] = useState(null); // login screen on show; null = not known yet
   const [adminOpen, setAdminOpen] = useState(false); // the admin panel fills the whole window
+  const showAuth = authOpen ?? (!auth.user && isSupabaseConfigured);
   const closeAccount = useCallback(() => {
     if (unsaved.current && !window.confirm(t.appMessages.unsavedLeave)) return;
     unsaved.current = false;
@@ -494,6 +496,7 @@ export default function App() {
     setAuthRedirectNotice("");
     setAccountMode(options.mode === "register" ? "register" : "login");
     setAccountView(options.view || "auto");
+    setAuthOpen(null);
     setAccountOpen(true);
   };
   const openCabinet = () => openAccount({ view: "member" });
@@ -941,7 +944,7 @@ export default function App() {
 
       {accountOpen && (
         <div
-          className={`account-modal-backdrop ${adminOpen ? "is-admin" : ""}`}
+          className={`account-modal-backdrop ${adminOpen ? "is-admin" : showAuth ? "is-auth" : ""}`}
           role="dialog"
           aria-modal="true"
           aria-label={auth.user ? t.appMessages.userMenu.myCabinet : t.loginSection.title}
@@ -949,7 +952,7 @@ export default function App() {
             if (e.target === e.currentTarget) closeAccount();
           }}
         >
-          <div className="account-modal-window">
+          <div className={`account-modal-window ${showAuth ? `site site-${design} is-new` : ""}`}>
             <div className="account-modal-header">
               <div>
                 <div className="section-kicker modal-kicker">
@@ -969,7 +972,7 @@ export default function App() {
               </button>
             </div>
 
-            {authRedirectNotice && (
+            {authRedirectNotice && !showAuth && (
               <div className="success-box success-box-spaced">
                 {authRedirectNotice}
               </div>
@@ -981,6 +984,9 @@ export default function App() {
                 initialAuthMode={accountMode}
                 initialView={accountView}
                 onAdminView={setAdminOpen}
+                onAuthView={setAuthOpen}
+                authNotice={authRedirectNotice}
+                authPhoto={photoProps(photos, "login", "(max-width: 900px) 100vw, 55vw")}
                 onClose={closeAccount}
                 scheduleItems={t.scheduleSection.items}
                 onQueuedRequestSubmitted={(savedPayload) => {

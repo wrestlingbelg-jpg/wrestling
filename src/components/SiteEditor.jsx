@@ -22,7 +22,7 @@ const PAGE_FIELDS = {
   schedule: { texts: [["scheduleTitle", "pageTitle"], ["bring", "bring", 3]], photos: [["headSchedule", "head"]] },
   club: { texts: [["clubTitle", "pageTitle"], ["clubDesc", "pageDesc", 2]], photos: [["headClub", "head"], ["clubTeam", "clubTeam"]] },
   booking: { texts: [["visitTitle", "pageTitle"], ["visitDesc", "pageDesc", 2]], photos: [["headBooking", "head"]] },
-  trial: { texts: [["trialTitle", "pageTitle"], ["trialDesc", "pageDesc", 2]], photos: [["headTrial", "head"]] },
+  trial: { texts: [["trialTitle", "pageTitle"], ["trialDesc", "pageDesc", 2]], photos: [["headTrial", "head"], ["login", "login"]] },
 };
 const TABS = [...Object.keys(PAGE_FIELDS), "menu", "design"];
 

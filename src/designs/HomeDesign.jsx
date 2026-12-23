@@ -656,7 +656,7 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, o
     <footer className="d-footer">
       <div className="d-wrap d-footer-in">
         <div className="d-footer-brand">
-          <img src={logo} alt="" width="105" height="63" loading="lazy" />
+          <img src={logo} alt="" width="112" height="65" loading="lazy" />
           <strong>Wrestling Gym</strong>
           <p>{t.brandSub.replace(/\s*•\s*/g, ", ")}</p>
         </div>

@@ -33,8 +33,9 @@ import { PATHS, postPath, useRouter } from "./lib/router";
 import HomeDesign, { DesignFooter } from "./designs/HomeDesign";
 import { designText, getSavedDesign, loadDesignFonts, readPreviewDesign } from "./designs/designs";
 import "./designs/designs.css";
-import logoUrl from "./assets/logo.webp";
-import splashLogoUrl from "./assets/splash-logo.webp";
+import logoUrl from "./assets/logo.svg";
+import wordmarkUrl from "./assets/wordmark.svg";
+import splashLogoUrl from "./assets/splash-logo.svg";
 
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 const LANG_STORAGE_KEY = "wrestling_lang_v1";
@@ -231,7 +232,7 @@ function SplashScreen({ onDone }) {
     >
       <div className="splash-glow" aria-hidden="true" />
       <div className="splash-inner">
-        <img src={splashLogoUrl} alt="Wrestling Gym" className="splash-logo" width="520" height="424" />
+        <img src={splashLogoUrl} alt="Wrestling Gym" className="splash-logo" width="560" height="396" />
         <div className="splash-bar" aria-hidden="true">
           <span />
         </div>
@@ -783,7 +784,7 @@ export default function App() {
       <>
         {showSplash && <SplashScreen onDone={hideSplash} />}
         <div className="page-loading" role="status" aria-label={t.appMessages.postLoading}>
-          <img src={logoUrl} alt="" width="105" height="63" />
+          <img src={logoUrl} alt="" width="72" height="42" />
         </div>
       </>
     );
@@ -803,15 +804,12 @@ export default function App() {
           <a href={PATHS.home} className="brand" onClick={closeMenu}>
             <img
               src={logoUrl}
-              alt="Wrestling Gym"
+              alt=""
               className="brand-logo"
-              width="63"
-              height="38"
+              width="72"
+              height="42"
             />
-            <span className="brand-text">
-              <span className="brand-title">WRESTLING GYM</span>
-              <span className="brand-sub">{t.brandSub}</span>
-            </span>
+            <img src={wordmarkUrl} alt="Wrestling Gym" className="brand-word" width="164" height="15" />
           </a>
 
           <nav className="nav-links desktop-only" aria-label={t.appMessages.navAria}>

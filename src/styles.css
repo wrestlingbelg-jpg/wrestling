@@ -112,30 +112,8 @@ body {
   min-width: 0;
 }
 
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
 
-.brand-title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 22px;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  white-space: nowrap;
-}
 
-.brand-sub {
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  white-space: nowrap;
-}
 
 .nav-links {
   display: flex;
@@ -1038,13 +1016,7 @@ textarea:focus {
     gap: 10px;
   }
 
-  .brand-title {
-    font-size: 20px;
-  }
 
-  .brand-sub {
-    display: none;
-  }
 
   .hero {
     gap: 28px;
@@ -1158,7 +1130,6 @@ html[lang="ru"] body {
 
 html[lang="ru"] .font-display,
 html[lang="ru"] .section h2,
-html[lang="ru"] .brand-title,
 html[lang="ru"] .stat-value {
   font-family: "Oswald", "Inter", sans-serif;
   font-weight: 700;
@@ -1256,7 +1227,7 @@ html.splash-lock body {
 }
 
 .splash-logo {
-  width: min(66vw, 300px);
+  width: min(72vw, 340px);
   height: auto;
   animation: splash-logo 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
 }

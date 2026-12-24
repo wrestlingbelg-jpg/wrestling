@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowRight, BellOff, Calendar, Clock3, Eye, EyeOff, Wallet, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BellOff, Calendar, Clock3, Eye, EyeOff, MailCheck, Wallet, X } from "lucide-react";
 import logoUrl from "../assets/logo.svg";
 import wordmarkUrl from "../assets/wordmark.svg";
 
@@ -15,6 +15,26 @@ const TEXT = {
     password: "Minstens 6 tekens",
     busy: "Even geduld…",
     close: "Sluiten",
+    forgot: "Wachtwoord vergeten?",
+    resetHead: "TERUG OP DE MAT",
+    resetSteps: ["Vul je e-mailadres in", "Open de link in onze e-mail", "Kies een nieuw wachtwoord"],
+    forgotTitle: "WACHTWOORD VERGETEN",
+    forgotLead: "Vul het e-mailadres van je account in. Je krijgt een link om een nieuw wachtwoord te kiezen.",
+    sendLink: "Link versturen",
+    back: "Terug naar inloggen",
+    mailTitle: "CONTROLEER JE E-MAIL",
+    mailText: "Bestaat er een account met {email}, dan is de link onderweg. Niets ontvangen na een paar minuten? Kijk ook bij ongewenste e-mail.",
+    newTitle: "NIEUW WACHTWOORD",
+    newLead: "Kies een nieuw wachtwoord voor je account. Daarna log je ermee in.",
+    newLabel: "Nieuw wachtwoord",
+    save: "Wachtwoord opslaan",
+    changed: "Je wachtwoord is gewijzigd. Log nu in met je nieuwe wachtwoord.",
+    expired: "Deze link is verlopen of al gebruikt. Vraag hieronder een nieuwe aan.",
+    tooMany: "Er zijn net al e-mails verstuurd. Wacht een paar minuten en probeer opnieuw.",
+    mailError: "De e-mail kon niet worden verstuurd. Probeer het later opnieuw of vraag hulp aan de coach.",
+    samePassword: "Dit is je oude wachtwoord. Kies een ander wachtwoord.",
+    weakPassword: "Dit wachtwoord is te makkelijk te raden. Kies een langer wachtwoord.",
+    passwordError: "Het wachtwoord is niet opgeslagen. Controleer de internetverbinding en probeer opnieuw.",
     queuedError: "Je bent ingelogd, maar je bewaarde aanvraag kon niet worden verzonden. Vul het formulier opnieuw in.",
   },
   en: {
@@ -27,6 +47,26 @@ const TEXT = {
     password: "At least 6 characters",
     busy: "One moment…",
     close: "Close",
+    forgot: "Forgot your password?",
+    resetHead: "BACK ON THE MAT",
+    resetSteps: ["Enter your email", "Open the link in our email", "Choose a new password"],
+    forgotTitle: "FORGOT PASSWORD",
+    forgotLead: "Enter the email address of your account. You will get a link to choose a new password.",
+    sendLink: "Send link",
+    back: "Back to sign in",
+    mailTitle: "CHECK YOUR EMAIL",
+    mailText: "If there is an account with {email}, the link is on its way. Nothing after a few minutes? Check your spam folder too.",
+    newTitle: "NEW PASSWORD",
+    newLead: "Choose a new password for your account. Then sign in with it.",
+    newLabel: "New password",
+    save: "Save password",
+    changed: "Your password has been changed. Sign in with your new password.",
+    expired: "This link has expired or was already used. Request a new one below.",
+    tooMany: "Emails were sent just now. Wait a few minutes and try again.",
+    mailError: "The email could not be sent. Try again later or ask the coach for help.",
+    samePassword: "This is your old password. Choose a different one.",
+    weakPassword: "This password is too easy to guess. Choose a longer one.",
+    passwordError: "The password was not saved. Check your internet connection and try again.",
     queuedError: "You are signed in, but your saved request could not be sent. Please fill in the form again.",
   },
   ru: {
@@ -39,6 +79,26 @@ const TEXT = {
     password: "Минимум 6 символов",
     busy: "Подождите…",
     close: "Закрыть",
+    forgot: "Забыли пароль?",
+    resetHead: "СНОВА НА КОВЁР",
+    resetSteps: ["Введите свой email", "Откройте ссылку в письме", "Придумайте новый пароль"],
+    forgotTitle: "ЗАБЫЛИ ПАРОЛЬ",
+    forgotLead: "Введите email своего аккаунта. Мы пришлём ссылку, по которой можно задать новый пароль.",
+    sendLink: "Отправить ссылку",
+    back: "Вернуться ко входу",
+    mailTitle: "ПРОВЕРЬТЕ ПОЧТУ",
+    mailText: "Если аккаунт с адресом {email} существует, ссылка уже в пути. Письма нет несколько минут? Проверьте папку «Спам».",
+    newTitle: "НОВЫЙ ПАРОЛЬ",
+    newLead: "Придумайте новый пароль для аккаунта. Потом войдите с ним.",
+    newLabel: "Новый пароль",
+    save: "Сохранить пароль",
+    changed: "Пароль изменён. Войдите с новым паролем.",
+    expired: "Ссылка устарела или уже использована. Запросите новую ниже.",
+    tooMany: "Письма только что отправлялись. Подождите несколько минут и попробуйте снова.",
+    mailError: "Письмо отправить не удалось. Попробуйте позже или обратитесь к тренеру.",
+    samePassword: "Это ваш старый пароль. Придумайте другой.",
+    weakPassword: "Этот пароль легко угадать. Придумайте пароль длиннее.",
+    passwordError: "Пароль не сохранён. Проверьте интернет и попробуйте ещё раз.",
     queuedError: "Вы вошли, но сохранённую заявку отправить не удалось. Заполните форму ещё раз.",
   },
 };
@@ -49,6 +109,13 @@ export default function AuthScreen({
 }) {
   const x = authText(lang);
   const isLogin = mode === "login";
+  const isRegister = mode === "register";
+  const isForgot = mode === "forgot";
+  const isNew = mode === "newPassword";
+  const isReset = isForgot || isNew;
+  const title = isForgot ? x.forgotTitle : isNew ? x.newTitle : isLogin ? t.loginTitle : t.registerTitle;
+  const lead = isForgot ? x.forgotLead : isNew ? x.newLead : isLogin ? t.loginDesc : t.registerDesc;
+  const submitLabel = isForgot ? x.sendLink : isNew ? x.save : isLogin ? t.loginBtn : t.registerBtn;
   const [showPassword, setShowPassword] = useState(false);
   const errorBox = useRef(null);
   const doneTitle = useRef(null);
@@ -76,7 +143,7 @@ export default function AuthScreen({
           <img src={wordmarkUrl} alt="Wrestling Gym" width="164" height="15" />
         </span>
         <div className="auth-panel">
-          <p className="auth-head font-display">{isLogin ? x.loginHead : x.registerHead}</p>
+          <p className="auth-head font-display">{isReset ? x.resetHead : isLogin ? x.loginHead : x.registerHead}</p>
           {isLogin ? (
             <ul className="auth-inside">
               {x.inside.map(([Icon, label]) => (
@@ -85,7 +152,7 @@ export default function AuthScreen({
             </ul>
           ) : (
             <ol className="auth-steps">
-              {x.steps.map((step) => <li key={step}>{step}</li>)}
+              {(isReset ? x.resetSteps : x.steps).map((step) => <li key={step}>{step}</li>)}
             </ol>
           )}
         </div>
@@ -100,24 +167,29 @@ export default function AuthScreen({
         <div className="auth-box">
           {sent ? (
             <div className="auth-done">
-              <Clock3 size={48} strokeWidth={1.5} aria-hidden="true" />
-              <h2 ref={doneTitle} tabIndex={-1}>{t.pendingModalTitle}</h2>
-              <p>{t.pendingModalText}</p>
-              <button type="button" className="d-btn" onClick={() => onMode("login")}>{t.pendingModalBtn}</button>
+              {isForgot ? <MailCheck size={48} strokeWidth={1.5} aria-hidden="true" /> : <Clock3 size={48} strokeWidth={1.5} aria-hidden="true" />}
+              <h2 ref={doneTitle} tabIndex={-1}>{isForgot ? x.mailTitle : t.pendingModalTitle}</h2>
+              <p>{isForgot ? x.mailText.replace("{email}", values.email.trim()) : t.pendingModalText}</p>
+              <button type="button" className="d-btn" onClick={() => onMode("login")}>{isForgot ? x.back : t.pendingModalBtn}</button>
             </div>
           ) : (
             <>
-              <div className="auth-tabs" role="group" aria-label={t.loginTab}>
+              {!isReset && <div className="auth-tabs" role="group" aria-label={t.loginTab}>
                 <button type="button" aria-pressed={isLogin} onClick={() => onMode("login")}>{t.loginTab}</button>
                 <button type="button" aria-pressed={!isLogin} onClick={() => onMode("register")}>{t.registerTab}</button>
-              </div>
+              </div>}
+              {isForgot && (
+                <button type="button" className="auth-back" onClick={() => onMode("login")}>
+                  <ArrowLeft size={20} strokeWidth={1.75} aria-hidden="true" />{x.back}
+                </button>
+              )}
 
-              <h2>{isLogin ? t.loginTitle : t.registerTitle}</h2>
-              <p className="auth-lead">{isLogin ? t.loginDesc : t.registerDesc}</p>
+              <h2>{title}</h2>
+              <p className="auth-lead">{lead}</p>
               {notice && <p className="auth-notice">{notice}</p>}
 
               <form className="auth-form" onSubmit={onSubmit}>
-                {!isLogin && (
+                {isRegister && (
                   <div className="auth-two">
                     <label>
                       {t.firstNameLabel}
@@ -129,7 +201,7 @@ export default function AuthScreen({
                     </label>
                   </div>
                 )}
-                <div className={isLogin ? "auth-one" : "auth-two"}>
+                {!isNew && <div className={isRegister ? "auth-two" : "auth-one"}>
                   <label>
                     {t.emailLabel}
                     <input
@@ -143,14 +215,14 @@ export default function AuthScreen({
                       {...field("email")}
                     />
                   </label>
-                  {!isLogin && (
+                  {isRegister && (
                     <label>
                       {t.phoneLabel}
                       <input type="tel" required autoComplete="tel" placeholder="+32" {...field("phone")} />
                     </label>
                   )}
-                </div>
-                {!isLogin && (
+                </div>}
+                {isRegister && (
                   <fieldset className="auth-groups">
                     <legend>{t.groupSelectLabel}</legend>
                     {Object.entries(t.groups).map(([key, label]) => (
@@ -167,9 +239,12 @@ export default function AuthScreen({
                     ))}
                   </fieldset>
                 )}
-                <div className={isLogin ? "auth-one" : "auth-two"}>
+                {!isForgot && <div className={isRegister ? "auth-two" : "auth-one"}>
                   <div className="auth-field">
-                    <label htmlFor="auth-password">{t.passwordLabel}</label>
+                    <span className="auth-label">
+                      <label htmlFor="auth-password">{isNew ? x.newLabel : t.passwordLabel}</label>
+                      {isLogin && <button type="button" onClick={() => onMode("forgot")}>{x.forgot}</button>}
+                    </span>
                     <span className="auth-password">
                       <input
                         id="auth-password"
@@ -194,16 +269,16 @@ export default function AuthScreen({
                     </span>
                     {!isLogin && <small id="auth-password-hint">{x.password}</small>}
                   </div>
-                  {!isLogin && (
+                  {isRegister && (
                     <label className="auth-top">
                       {t.requestNotesLabel}
                       <input type="text" placeholder={t.requestNotesPlaceholder} {...field("note")} />
                     </label>
                   )}
-                </div>
+                </div>}
                 {error && <p ref={errorBox} className="auth-error" role="alert">{error}</p>}
                 <button type="submit" className="d-btn" disabled={busy}>
-                  {busy ? x.busy : isLogin ? t.loginBtn : t.registerBtn}
+                  {busy ? x.busy : submitLabel}
                   {!busy && <ArrowRight size={20} strokeWidth={1.75} aria-hidden="true" />}
                 </button>
               </form>

@@ -24,6 +24,7 @@ import {
 } from "./lib/siteCms";
 import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
 import { getVideos } from "./lib/siteVideos";
+import { endRecovery, recoveryLink } from "./lib/recovery";
 import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
@@ -190,7 +191,7 @@ const CONTENT_WAIT_MS = 2500;
 const SPLASH_KEY = "wrestling_splash_seen_v1";
 
 function shouldShowSplash() {
-  if (typeof window === "undefined" || IN_EDITOR) return false;
+  if (typeof window === "undefined" || IN_EDITOR || recoveryLink) return false;
   try {
     if (!window.matchMedia("(max-width: 820px)").matches) return false;
     if (window.sessionStorage.getItem(SPLASH_KEY)) return false;
@@ -247,7 +248,9 @@ export default function App() {
   const hideSplash = useCallback(() => setShowSplash(false), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const reduceMotion = useReducedMotion();
-  const [accountOpen, setAccountOpen] = useState(false);
+  // the link from the "forgot password" e-mail opens the account screen at once
+  const [recovery, setRecovery] = useState(IN_EDITOR ? null : recoveryLink);
+  const [accountOpen, setAccountOpen] = useState(Boolean(recovery));
   const [accountMode, setAccountMode] = useState("login");
   const [accountView, setAccountView] = useState("auto");
   const account = useAuth();
@@ -392,9 +395,15 @@ export default function App() {
   const closeAccount = useCallback(() => {
     if (unsaved.current && !window.confirm(t.appMessages.unsavedLeave)) return;
     unsaved.current = false;
+    if (recovery) {
+      // closed without a new password: the link must not leave anyone signed in
+      endRecovery();
+      if (recovery === "ok") supabase?.auth.signOut();
+      setRecovery(null);
+    }
     setAccountOpen(false);
     setAuthRedirectNotice("");
-  }, [t]);
+  }, [t, recovery]);
 
   useEffect(() => {
     if (!menuOpen && !accountOpen) return undefined;
@@ -985,6 +994,8 @@ export default function App() {
                 initialView={accountView}
                 onAdminView={setAdminOpen}
                 onAuthView={setAuthOpen}
+                recovery={recovery}
+                onRecoveryEnd={() => setRecovery(null)}
                 authNotice={authRedirectNotice}
                 authPhoto={photoProps(photos, "login", "(max-width: 900px) 100vw, 55vw")}
                 onClose={closeAccount}

@@ -3,6 +3,7 @@ import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
 import AdminPanel from "./AdminPanel";
 import AuthScreen, { authText } from "./AuthScreen";
+import { endRecovery } from "../lib/recovery";
 import MemberCabinet from "./MemberCabinet";
 
 function getTodayIso() {
@@ -22,15 +23,16 @@ function isAdminUser(user) {
 
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 
-export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [], onAdminView, onAuthView, authNotice = "", authPhoto, onClose }) {
+export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, initialAuthMode = "login", initialView = "auto", scheduleItems = [], onAdminView, onAuthView, authNotice = "", authPhoto, recovery = null, onRecoveryEnd, onClose }) {
   const t = TRANSLATIONS[lang]?.loginPortal || TRANSLATIONS.nl.loginPortal;
 
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [authMode, setAuthMode] = useState(initialAuthMode);
+  const [authMode, setAuthMode] = useState(recovery === "ok" ? "newPassword" : recovery === "expired" ? "forgot" : initialAuthMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState("");
+  const [authError, setAuthError] = useState(recovery === "expired" ? authText(lang).expired : "");
+  const [authInfo, setAuthInfo] = useState("");
   const [pendingModal, setPendingModal] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -372,6 +374,61 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
     }
   };
 
+  // "Forgot password": step 1, send the link.
+  const handleForgot = async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    setAuthError("");
+    setSubmittingAuth(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/`,
+    });
+    setSubmittingAuth(false);
+    const x = authText(lang);
+    if (!error) setPendingModal(true); // the same answer whether or not the account exists
+    else if (error.status === 429 || /rate_limit/.test(error.code || "")) setAuthError(x.tooMany);
+    else setAuthError(x.mailError);
+  };
+
+  // Step 2, after the link in the e-mail: save the new password.
+  const handleNewPassword = async (e) => {
+    e.preventDefault();
+    if (!supabase) return;
+    const x = authText(lang);
+    setAuthError("");
+    setSubmittingAuth(true);
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) {
+      setSubmittingAuth(false);
+      if (error.code === "same_password") setAuthError(x.samePassword);
+      else if (error.code === "weak_password") setAuthError(x.weakPassword);
+      else if (/session/i.test(`${error.code} ${error.name}`)) leaveRecovery("forgot", x.expired);
+      else setAuthError(x.passwordError);
+      return;
+    }
+    // The normal login follows, with its check that the coach approved the account.
+    if (session?.user?.email) setEmail(session.user.email);
+    await supabase.auth.signOut();
+    setSubmittingAuth(false);
+    leaveRecovery("login", "");
+    setAuthInfo(x.changed);
+  };
+
+  const leaveRecovery = (mode, error) => {
+    endRecovery();
+    setPassword("");
+    setAuthMode(mode);
+    setAuthError(error);
+    onRecoveryEnd?.();
+  };
+
+  // Without a session there is nothing to change the password of: ask for a new link.
+  useEffect(() => {
+    if (authMode === "newPassword" && !authLoading && !submittingAuth && !session) {
+      leaveRecovery("forgot", authText(lang).expired);
+    }
+  }, [authMode, authLoading, submittingAuth, session]);
+
   const handleLogout = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -439,7 +496,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
     return <div className="admin-card">{t.checkingSession}</div>;
   }
 
-  if (!session) {
+  if (!session || authMode === "newPassword") {
     return (
       <AuthScreen
         t={t}
@@ -448,6 +505,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
         onMode={(next) => {
           setAuthMode(next);
           setAuthError("");
+          setAuthInfo("");
           setPendingModal(false);
         }}
         values={{ firstName, lastName, email, phone, group: requestGroupKey, password, note: requestNotes }}
@@ -460,11 +518,11 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
           password: setPassword,
           note: setRequestNotes,
         }}
-        onSubmit={handleAuthSubmit}
+        onSubmit={{ forgot: handleForgot, newPassword: handleNewPassword }[authMode] || handleAuthSubmit}
         busy={submittingAuth}
         error={authError}
         sent={pendingModal}
-        notice={authNotice}
+        notice={authInfo || authNotice}
         photo={authPhoto}
         onOpen={onAuthView}
         onClose={onClose}

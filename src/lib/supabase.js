@@ -1,3 +1,4 @@
+import "./recovery"; // must run before the client reads the address
 import { createClient } from "@supabase/supabase-js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;

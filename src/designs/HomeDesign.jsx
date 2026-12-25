@@ -20,6 +20,7 @@ import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { photoProps } from "../lib/sitePhotos";
 import { videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
+import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import { dayNames, parseDays } from "./schedule";
 
 // One icon style for the whole site.
@@ -436,7 +437,7 @@ function HomeClub({ lang, t, photos }) {
 
 function Home(props) {
   const { layout } = props;
-  const blocks = { schedule: HomeSchedule, news: HomeNews, video: HomeVideo, club: HomeClub };
+  const blocks = { schedule: HomeSchedule, news: HomeNews, video: HomeVideo, club: HomeClub, sponsors: HomeSponsors };
   return (
     <>
       <Hero {...props} />
@@ -637,6 +638,12 @@ const PAGES = {
   video: VideoPage,
   schedule: SchedulePage,
   club: ClubPage,
+  sponsors: (props) => (
+    <SponsorsPage
+      {...props}
+      head={<PageHead {...props} title={props.t.sponsorSection.title} lead={props.t.sponsorSection.desc} slot="headSponsors" />}
+    />
+  ),
   booking: LocationPage,
   trial: TrialPage,
 };

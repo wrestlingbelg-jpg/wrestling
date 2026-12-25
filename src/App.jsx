@@ -23,6 +23,7 @@ import {
   writeCmsCache,
 } from "./lib/siteCms";
 import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
+import { getSponsorPacks, getSponsors } from "./lib/sponsors";
 import { getVideos } from "./lib/siteVideos";
 import { endRecovery, recoveryLink } from "./lib/recovery";
 import { unsaved } from "./lib/unsaved";
@@ -353,6 +354,8 @@ export default function App() {
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
   const photos = useMemo(() => getPhotoSettings(cmsOverrides), [cmsOverrides]);
+  const packs = useMemo(() => getSponsorPacks(cmsOverrides), [cmsOverrides]);
+  const sponsors = useMemo(() => getSponsors(cmsOverrides), [cmsOverrides]);
   const videos = useMemo(() => getVideos(cmsOverrides), [cmsOverrides]);
   const [previewDesign] = useState(readPreviewDesign);
   const design = previewDesign || getSavedDesign(cmsOverrides);
@@ -923,6 +926,9 @@ export default function App() {
           posts={cmsPosts}
           photos={photos}
           videos={videos}
+          packs={packs}
+          sponsors={sponsors}
+          locked={IN_EDITOR}
           loaded={cmsLoaded}
           formatDate={formatPostDate}
           onPickGroup={handleGroupSelect}

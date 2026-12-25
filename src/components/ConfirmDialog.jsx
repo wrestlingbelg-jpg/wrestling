@@ -120,6 +120,12 @@ const ACTIONS = {
     en: ["Leave without saving?", "The changes you have not saved yet will be lost."],
     ru: ["Выйти без сохранения?", "Несохранённые изменения пропадут."],
   },
+  deleteSponsor: {
+    danger: false,
+    nl: ["Sponsor van de site halen?", "{name} verdwijnt van de pagina Sponsors en van de homepage."],
+    en: ["Remove this sponsor from the site?", "{name} disappears from the Sponsors page and the home page."],
+    ru: ["Убрать спонсора с сайта?", "{name} исчезнет со страницы «Спонсорам» и с главной."],
+  },
   deleteVideo: {
     danger: false,
     nl: ["Video van de site halen?", "“{title}” verdwijnt van de site. Op YouTube blijft de video staan."],

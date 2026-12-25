@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ClipboardList,
   Eye,
+  Handshake,
   EyeOff,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 import { useConfirm } from "./ConfirmDialog";
 import SiteEditor from "./SiteEditor";
+import SponsorManager from "./admin/SponsorManager";
 import VideoManager from "./admin/VideoManager";
 import { PostPhotoField } from "./admin/PhotoField";
 import { adminText } from "./admin/adminText";
@@ -356,8 +358,21 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  const [sponsorRequests, setSponsorRequests] = useState([]);
+  const [sponsorReady, setSponsorReady] = useState(true); // false until script 8 has been run
+  const loadSponsorRequests = useCallback(async () => {
+    if (!supabase || !session) return;
+    const { data, error } = await supabase
+      .from("sponsor_requests")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (!error) setSponsorRequests(data || []);
+    if (!error || ["42P01", "PGRST205"].includes(error.code)) setSponsorReady(!error);
+  }, [session]);
+
   const loadData = useCallback(async () => {
     if (!supabase || !session) return;
+    loadSponsorRequests();
     setDataLoading(true);
 
     const [
@@ -443,7 +458,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       setCmsOverrides(overridesData || []);
     }
     setDataLoading(false);
-  }, [session, t.loadError]);
+  }, [session, t.loadError, loadSponsorRequests]);
 
   useEffect(() => {
     if (session) {
@@ -856,11 +871,11 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     await loadData();
   };
 
-  const uploadMediaFile = async (file, folder) => {
+  const uploadMediaFile = async (file, folder, options) => {
     if (!supabase || !file) return null;
     let image;
     try {
-      image = await prepareImage(file);
+      image = await prepareImage(file, options);
     } catch (_err) {
       setNotice(x.badImage);
       setNoticeBad(true);
@@ -879,6 +894,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     return data?.publicUrl || null;
   };
   const uploadSitePhoto = (file) => uploadMediaFile(file, "site");
+  const uploadLogo = (file) => uploadMediaFile(file, "sponsors", { maxSide: 900, keepAlpha: true });
   const uploadPostPhoto = (file) => uploadMediaFile(file, "posts");
 
   const handleCreatePostRun = async (e) => {
@@ -1032,7 +1048,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       rows.map((row) => {
         const saved = cmsOverrides.find((o) => o.content_key === row.content_key && o.lang === row.lang);
         // fields of this row that the editor does not show stay as they are
-        const value_json = ["photos", "videos", "design", "layout"].includes(row.content_key)
+        const value_json = ["photos", "videos", "design", "layout", "sponsors", "sponsor_packs"].includes(row.content_key)
           ? row.value_json
           : { ...(saved?.value_json || {}), ...row.value_json };
         return { lang: row.lang, content_key: row.content_key, value_json, updated_at: now };
@@ -1290,7 +1306,29 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   const pendingAccountsCount = accounts.filter((a) => a.approved === false).length;
   const paidThisMonth = payments.filter((p) => p.period_month === paymentMonth && p.status === "paid").length;
   const OV = OVERVIEW_TEXT[lang] || OVERVIEW_TEXT.nl;
+  const newSponsorRequests = sponsorRequests.filter((r) => r.status === "new");
+  const changeSponsorRequest = async (query) => {
+    const { error } = await query;
+    if (error) {
+      setNotice(x.saveError);
+      setNoticeBad(true);
+    }
+    await loadSponsorRequests();
+  };
+  const handleSponsorHandled = (r) =>
+    changeSponsorRequest(supabase.from("sponsor_requests").update({ status: "contacted" }).eq("id", r.id));
+  const handleSponsorDelete = async (r) => {
+    if (await askConfirm("deleteRequest", { name: r.company })) {
+      await changeSponsorRequest(supabase.from("sponsor_requests").delete().eq("id", r.id));
+    }
+  };
   const attentionItems = [
+    ...newSponsorRequests.map((r) => ({
+      key: `sponsor-${r.id}`,
+      title: r.company,
+      sub: [x.nav.sponsors, r.contact_name].join(", "),
+      go: "sponsors",
+    })),
     ...visibleRequests
       .filter((r) => r.status === "pending")
       .slice(0, 5)
@@ -1320,6 +1358,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       ["members", Users],
       ["absences", BellOff, absences.length, "quiet"],
       ["payments", Wallet, unpaidCount, "quiet"],
+      ["sponsors", Handshake, newSponsorRequests.length],
     ]],
     [x.groupSite, [
       ["site", PanelsTopLeft],
@@ -1755,6 +1794,18 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         )
       ) : tab === "videos" ? (
         <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} confirmRemove={(title) => askConfirm("deleteVideo", { title })} />
+      ) : tab === "sponsors" ? (
+        <SponsorManager
+          lang={lang}
+          overrides={cmsOverrides}
+          requests={sponsorRequests}
+          ready={sponsorReady}
+          upload={uploadLogo}
+          onSave={handleSaveSite}
+          confirmRemove={(name) => askConfirm("deleteSponsor", { name })}
+          onHandled={handleSponsorHandled}
+          onDelete={handleSponsorDelete}
+        />
       ) : tab === "site" ? (
         <SiteEditor
           lang={lang}

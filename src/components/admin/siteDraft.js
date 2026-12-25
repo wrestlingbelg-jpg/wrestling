@@ -4,6 +4,7 @@ import { TRANSLATIONS } from "../../translations";
 import { applyContentOverrides, getLayout, PAGE_TEXTS } from "../../lib/siteCms";
 import { getPhotoSettings, PHOTOS_KEY } from "../../lib/sitePhotos";
 import { DESIGN_KEY, designText, getSavedDesign } from "../../designs/designs";
+import { getSponsorPacks, LEVELS, PACKS_KEY } from "../../lib/sponsors";
 import { parseDays } from "../../designs/schedule";
 import { LANGS } from "./adminText";
 
@@ -61,11 +62,24 @@ export function buildDraft(overrides) {
     texts: perLang((lang) => textsOf(packs[lang], lang)),
     groups,
     features,
+    packs: Object.fromEntries(
+      Object.entries(getSponsorPacks(overrides)).map(([level, pack]) => [
+        level,
+        { from: String(pack.from), to: String(pack.to ?? ""), items: perLang((lang) => pack.items[lang].join("\n")) },
+      ])
+    ),
     photos: getPhotoSettings(overrides),
     layout: getLayout(overrides),
     design: getSavedDesign(overrides),
   };
 }
+
+const euros = (value) => Math.max(0, Math.round(Number(value) || 0)) || null;
+const packRow = (pack) => ({
+  from: euros(pack.from),
+  to: euros(pack.to),
+  items: perLang((lang) => pack.items[lang].split("\n").map(trim).filter(Boolean)),
+});
 
 const trim = (value) => String(value ?? "").trim();
 
@@ -75,6 +89,7 @@ export function draftRows(draft) {
     { lang: "all", content_key: PHOTOS_KEY, value_json: draft.photos },
     { lang: "all", content_key: "layout", value_json: draft.layout },
     { lang: "all", content_key: DESIGN_KEY, value_json: { id: draft.design } },
+    { lang: "all", content_key: PACKS_KEY, value_json: Object.fromEntries(LEVELS.map((level) => [level, packRow(draft.packs[level])])) },
   ];
   LANGS.forEach((lang) => {
     // a title that was cleared becomes the standard one again

@@ -7,6 +7,8 @@ export const PAGE_TEXTS = {
   newsDesc: ["newsSection", "desc"],
   videoTitle: ["videoSection", "title"],
   videoDesc: ["videoSection", "desc"],
+  sponsorTitle: ["sponsorSection", "title"],
+  sponsorDesc: ["sponsorSection", "desc"],
   visitTitle: ["bookingSection", "visitTitle"],
   visitDesc: ["bookingSection", "visitDesc"],
   trialTitle: ["bookingSection", "title"],
@@ -32,6 +34,7 @@ export function applyContentOverrides(baseTranslations, overrides = [], currentL
     },
     newsSection: { ...baseTranslations.newsSection },
     videoSection: { ...baseTranslations.videoSection },
+    sponsorSection: { ...baseTranslations.sponsorSection },
     bookingSection: { ...baseTranslations.bookingSection },
   };
 
@@ -162,7 +165,7 @@ export function localizePost(post, lang) {
   };
 }
 
-export const SECTION_IDS = ["schedule", "news", "video", "club", "booking"];
+export const SECTION_IDS = ["schedule", "news", "video", "club", "sponsors", "booking"];
 
 export function getLayout(overrides = []) {
   const row = Array.isArray(overrides)

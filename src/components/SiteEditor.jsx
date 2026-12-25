@@ -7,6 +7,7 @@ import { mtTranslate } from "../lib/translate";
 import { unsaved } from "../lib/unsaved";
 import { DESIGN_IDS, designText } from "../designs/designs";
 import { dayNames, formatDays } from "../designs/schedule";
+import { levelNames, LEVELS } from "../lib/sponsors";
 import { adminText, LANGS } from "./admin/adminText";
 import { SitePhotoField } from "./admin/PhotoField";
 import { buildDraft, changedRows, GROUP_TYPES, previewOverrides, standardTexts } from "./admin/siteDraft";
@@ -21,8 +22,15 @@ const PAGE_FIELDS = {
   video: { texts: [["videoTitle", "pageTitle"], ["videoDesc", "pageDesc", 2]], photos: [["headVideo", "head"]] },
   schedule: { texts: [["scheduleTitle", "pageTitle"], ["bring", "bring", 3]], photos: [["headSchedule", "head"]] },
   club: { texts: [["clubTitle", "pageTitle"], ["clubDesc", "pageDesc", 2]], photos: [["headClub", "head"], ["clubTeam", "clubTeam"]] },
+  sponsors: { texts: [["sponsorTitle", "pageTitle"], ["sponsorDesc", "pageDesc", 2]], photos: [["headSponsors", "head"]] },
   booking: { texts: [["visitTitle", "pageTitle"], ["visitDesc", "pageDesc", 2]], photos: [["headBooking", "head"]] },
   trial: { texts: [["trialTitle", "pageTitle"], ["trialDesc", "pageDesc", 2]], photos: [["headTrial", "head"], ["login", "login"]] },
+};
+// Pages whose content has its own section in the admin panel.
+const POINTERS = {
+  news: ["cms", "newsHint", "newsLink"],
+  video: ["videos", "videoHint", "videoLink"],
+  sponsors: ["sponsors", "sponsorHint", "sponsorLink"],
 };
 const TABS = [...Object.keys(PAGE_FIELDS), "menu", "design"];
 
@@ -178,6 +186,38 @@ function FeaturesEditor({ x, textLang, features, onChange }) {
       <button type="button" className="btn btn-ghost" onClick={() => onChange([...features, { title: empty(), text: empty() }])}>
         <Plus size={17} aria-hidden="true" />{x.addFeature}
       </button>
+    </section>
+  );
+}
+
+function PacksEditor({ x, lang, textLang, packs, onChange }) {
+  const names = levelNames(lang);
+  const set = (level, patch) => onChange({ ...packs, [level]: { ...packs[level], ...patch } });
+  return (
+    <section className="adm-block">
+      <h4>{x.packs}</h4>
+      <p className="adm-hint">{x.packsHint}</p>
+      {LEVELS.map((level) => {
+        const pack = packs[level];
+        return (
+          <details key={level} className="adm-item">
+            <summary>
+              <span><strong>{names[level]}</strong><small>€ {[pack.from, pack.to].filter(Boolean).join(" – ")}</small></span>
+              <ChevronDown size={18} aria-hidden="true" />
+            </summary>
+            <div className="adm-fields">
+              <div className="adm-two">
+                <label>{x.packFrom}<input type="number" min="1" step="50" value={pack.from} onChange={(e) => set(level, { from: e.target.value })} /></label>
+                <label>{x.packTo}<input type="number" min="0" step="50" value={pack.to} onChange={(e) => set(level, { to: e.target.value })} /></label>
+              </div>
+              <label>
+                {x.packItems} ({textLang.toUpperCase()})
+                <textarea rows={8} value={pack.items[textLang]} onChange={(e) => set(level, { items: { ...pack.items, [textLang]: e.target.value } })} />
+              </label>
+            </div>
+          </details>
+        );
+      })}
     </section>
   );
 }
@@ -374,6 +414,7 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
     const jobs = fields.texts.map(([key]) => [next.texts[textLang][key], (l, value) => (next.texts[l][key] = value)]);
     const rows = [];
     if (tab === "schedule") next.groups.forEach((g) => rows.push(g.label, g.level, g.desc));
+    if (tab === "sponsors") LEVELS.forEach((level) => rows.push(next.packs[level].items));
     if (tab === "club") next.features.forEach((f) => rows.push(f.title, f.text));
     rows.forEach((row) => jobs.push([row[textLang], (l, value) => (row[l] = value)]));
     let failed = false;
@@ -382,7 +423,10 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
       const isCaps = text === text.toUpperCase();
       for (const target of others) {
         try {
-          const value = await mtTranslate(text, target, textLang);
+          // line by line, so that lists stay lists
+          const lines = [];
+          for (const line of text.split("\n")) lines.push(line.trim() ? await mtTranslate(line, target, textLang) : "");
+          const value = lines.join("\n");
           put(target, isCaps ? value.toUpperCase() : value);
         } catch (_err) {
           failed = true;
@@ -399,6 +443,7 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
       return {
         ...d,
         texts,
+        packs: tab !== "sponsors" ? d.packs : Object.fromEntries(LEVELS.map((level) => [level, { ...d.packs[level], items: merge(d.packs[level].items, next.packs[level].items) }])),
         groups: tab !== "schedule" ? d.groups : d.groups.map((g) => {
           const done = next.groups.find((n) => n.id === g.id);
           return { ...g, label: merge(g.label, done?.label), level: merge(g.level, done?.level), desc: merge(g.desc, done?.desc) };
@@ -466,6 +511,7 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
               </section>
               {tab === "schedule" && <GroupsEditor x={x} lang={lang} textLang={textLang} groups={draft.groups} onChange={(groups) => patch({ groups })} />}
               {tab === "club" && <FeaturesEditor x={x} textLang={textLang} features={draft.features} onChange={(features) => patch({ features })} />}
+              {tab === "sponsors" && <PacksEditor x={x} lang={lang} textLang={textLang} packs={draft.packs} onChange={(packs) => patch({ packs })} />}
               <div className="adm-text-tools">
                 <button type="button" className="btn btn-ghost" disabled={translating} onClick={translatePage}>
                   <Languages size={17} aria-hidden="true" />
@@ -475,10 +521,10 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
                   <RotateCcw size={16} aria-hidden="true" />{x.resetTexts}
                 </button>
               </div>
-              {(tab === "news" || tab === "video") && (
+              {POINTERS[tab] && (
                 <div className="adm-pointer">
-                  <p>{tab === "news" ? x.newsHint : x.videoHint}</p>
-                  <button type="button" className="btn btn-ghost" onClick={() => goTo(tab === "news" ? "cms" : "videos")}>{tab === "news" ? x.newsLink : x.videoLink}</button>
+                  <p>{x[POINTERS[tab][1]]}</p>
+                  <button type="button" className="btn btn-ghost" onClick={() => goTo(POINTERS[tab][0])}>{x[POINTERS[tab][2]]}</button>
                 </div>
               )}
               <section className="adm-block">

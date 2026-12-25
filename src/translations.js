@@ -7,6 +7,7 @@ export const TRANSLATIONS = {
     brandSub: "Sint-Niklaas • Vrij Worstelen",
     nav: {
       video: "Video's",
+      sponsors: "Sponsors",
       schedule: "Rooster",
       club: "Club",
       location: "Locatie",
@@ -413,6 +414,10 @@ export const TRANSLATIONS = {
       clubText: "August de Boeckstraat 2, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
+    sponsorSection: {
+      title: "WORD SPONSOR",
+      desc: "Geef jonge worstelaars in Sint-Niklaas een duw in de rug en laat je bedrijf zien in de zaal, op de kledij en op toernooien.",
+    },
     videoSection: {
       title: "VIDEO'S VAN DE CLUB",
       desc: "Trainingen, wedstrijden en momenten van het team.",
@@ -433,6 +438,7 @@ export const TRANSLATIONS = {
     brandSub: "Sint-Niklaas • Freestyle Wrestling",
     nav: {
       video: "Videos",
+      sponsors: "Sponsors",
       schedule: "Schedule",
       club: "Club",
       location: "Location",
@@ -839,6 +845,10 @@ export const TRANSLATIONS = {
       clubText: "August de Boeckstraat 2, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
+    sponsorSection: {
+      title: "BECOME A SPONSOR",
+      desc: "Back young wrestlers in Sint-Niklaas and show your company in the hall, on the kit and at tournaments.",
+    },
     videoSection: {
       title: "CLUB VIDEOS",
       desc: "Training, matches and team moments.",
@@ -859,6 +869,7 @@ export const TRANSLATIONS = {
     brandSub: "Синт-Никлас • Вольная борьба",
     nav: {
       video: "Видео",
+      sponsors: "Спонсорам",
       schedule: "Расписание",
       club: "О клубе",
       location: "Адрес",
@@ -1264,6 +1275,10 @@ export const TRANSLATIONS = {
     footer: {
       clubText: "August de Boeckstraat 2, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
+    },
+    sponsorSection: {
+      title: "СТАНЬТЕ СПОНСОРОМ",
+      desc: "Поддержите юных борцов Синт-Никласа и покажите свою компанию в зале, на форме и на турнирах.",
     },
     videoSection: {
       title: "ВИДЕО КЛУБА",

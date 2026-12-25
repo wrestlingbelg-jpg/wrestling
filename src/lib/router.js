@@ -8,6 +8,7 @@ export const PATHS = {
   video: "/video",
   schedule: "/rooster",
   club: "/club",
+  sponsors: "/sponsors",
   booking: "/locatie",
   trial: "/proefles",
 };

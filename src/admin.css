@@ -145,6 +145,20 @@ html.account-lock body { overflow: hidden; }
 .admin-shell .tr-editor { padding: 14px 16px; border: 1px solid var(--a-line); border-radius: 10px; background: none; }
 .admin-shell .tr-hint { margin: 8px 0 12px; font-size: 14px; }
 
+/* sponsors */
+.adm-title { margin-bottom: 14px !important; }
+.adm-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.adm-title-row .adm-title { margin: 0 !important; }
+.adm-logo { display: grid; place-items: center; aspect-ratio: 16 / 9; padding: 10px; overflow: hidden; border-radius: 8px; background: #fff; color: #101113; text-align: center; }
+.adm-logo img { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+.adm-logo strong { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.adm-sponsor-form { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 28px; }
+.adm-request { display: grid; gap: 6px; }
+.adm-request > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.adm-request strong { font-size: 16px; }
+.adm-request small { color: #d6d9df; }
+.adm-request p { color: var(--a-soft); font-size: 15px; white-space: pre-line; }
+
 /* photos */
 .adm-photo { display: grid; align-content: start; gap: 10px; }
 .adm-photo > strong { font-size: 15px; font-weight: 600; }
@@ -269,7 +283,7 @@ li.adm-video .adm-fields { gap: 10px; }
   .adm-save .btn { flex: 1 1 auto; }
   .adm-save span { flex-basis: 100%; }
   .adm-preview { padding: 12px; }
-  .adm-video { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .adm-video, .adm-sponsor-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .adm-row-form { grid-template-columns: minmax(0, 1fr); }
   .admin-shell .adm-eye { font-size: 0; gap: 0; width: 44px; padding: 0; }
 }

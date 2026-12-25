@@ -4,6 +4,7 @@ import { TRANSLATIONS } from "../../translations";
 import { applyContentOverrides, getLayout, PAGE_TEXTS } from "../../lib/siteCms";
 import { getPhotoSettings, PHOTOS_KEY } from "../../lib/sitePhotos";
 import { DESIGN_KEY, designText, getSavedDesign } from "../../designs/designs";
+import { CONTACT_KEY, getPhone } from "../../lib/contact";
 import { getSponsorPacks, LEVELS, PACKS_KEY } from "../../lib/sponsors";
 import { parseDays } from "../../designs/schedule";
 import { LANGS } from "./adminText";
@@ -71,6 +72,7 @@ export function buildDraft(overrides) {
     photos: getPhotoSettings(overrides),
     layout: getLayout(overrides),
     design: getSavedDesign(overrides),
+    phone: getPhone(overrides),
   };
 }
 
@@ -89,6 +91,7 @@ export function draftRows(draft) {
     { lang: "all", content_key: PHOTOS_KEY, value_json: draft.photos },
     { lang: "all", content_key: "layout", value_json: draft.layout },
     { lang: "all", content_key: DESIGN_KEY, value_json: { id: draft.design } },
+    { lang: "all", content_key: CONTACT_KEY, value_json: { phone: trim(draft.phone) } },
     { lang: "all", content_key: PACKS_KEY, value_json: Object.fromEntries(LEVELS.map((level) => [level, packRow(draft.packs[level])])) },
   ];
   LANGS.forEach((lang) => {

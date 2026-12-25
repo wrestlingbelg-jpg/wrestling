@@ -1,7 +1,8 @@
 import React, { useRef, useState } from "react";
-import { ArrowRight, Check, Medal } from "lucide-react";
+import { ArrowRight, Check, Medal, Phone } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { PATHS } from "../lib/router";
+import { phoneHref } from "../lib/contact";
 import { levelNames, LEVELS, packPrice } from "../lib/sponsors";
 import logoUrl from "../assets/logo.svg";
 
@@ -16,6 +17,7 @@ const TEXT = {
     all: "Bekijk de pakketten",
     formTitle: "Laat van je horen",
     formLead: "Vul je gegevens in. We nemen contact met je op om de afspraken te bespreken.",
+    call: "Liever bellen?",
     company: "Bedrijf",
     contactName: "Contactpersoon",
     email: "E-mail",
@@ -43,6 +45,7 @@ const TEXT = {
     all: "View the packages",
     formTitle: "Get in touch",
     formLead: "Leave your details. We will contact you to discuss the arrangements.",
+    call: "Prefer to call?",
     company: "Company",
     contactName: "Contact person",
     email: "Email",
@@ -70,6 +73,7 @@ const TEXT = {
     all: "Смотреть пакеты",
     formTitle: "Давайте познакомимся",
     formLead: "Оставьте свои данные. Мы свяжемся с вами и обсудим условия.",
+    call: "Удобнее по телефону?",
     company: "Компания",
     contactName: "Контактное лицо",
     email: "Email",
@@ -168,7 +172,7 @@ function Podium({ lang, packs, onChoose }) {
 
 const EMPTY = { company: "", contact_name: "", email: "", phone: "", message: "" };
 
-function SponsorForm({ lang, form, setForm, pack, setPack, instagramUrl, locked }) {
+function SponsorForm({ lang, form, setForm, pack, setPack, instagramUrl, phone, locked }) {
   const x = sponsorText(lang);
   const names = levelNames(lang);
   const [state, setState] = useState("idle"); // idle | sending | failed | sent
@@ -206,6 +210,12 @@ function SponsorForm({ lang, form, setForm, pack, setPack, instagramUrl, locked 
     <>
       <h2>{x.formTitle}</h2>
       <p className="d-lead">{x.formLead}</p>
+      {phone && (
+        <p className="sp-call">
+          <Phone size={20} {...ICON} />
+          <span>{x.call} <a href={phoneHref(phone)}>{phone}</a></span>
+        </p>
+      )}
       <form className="auth-form" onSubmit={submit}>
         <fieldset className="auth-groups sp-choice">
           <legend>{x.pack}</legend>
@@ -238,7 +248,7 @@ function SponsorForm({ lang, form, setForm, pack, setPack, instagramUrl, locked 
   );
 }
 
-export function SponsorsPage({ head, lang, packs, sponsors, instagramUrl, locked }) {
+export function SponsorsPage({ head, lang, packs, sponsors, instagramUrl, phone, locked }) {
   const x = sponsorText(lang);
   const [form, setForm] = useState(EMPTY);
   const [pack, setPack] = useState("other");
@@ -269,7 +279,7 @@ export function SponsorsPage({ head, lang, packs, sponsors, instagramUrl, locked
       <section className="sp-contact" ref={contact}>
         <div className="d-wrap sp-contact-in">
           <div className="sp-form">
-            <SponsorForm lang={lang} form={form} setForm={setForm} pack={pack} setPack={setPack} instagramUrl={instagramUrl} locked={locked} />
+            <SponsorForm lang={lang} form={form} setForm={setForm} pack={pack} setPack={setPack} instagramUrl={instagramUrl} phone={phone} locked={locked} />
           </div>
           <figure className="sp-lockup">
             <div>

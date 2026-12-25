@@ -270,6 +270,7 @@ main:focus { outline: none; }
 .d-contact h2 svg { flex: none; color: var(--d-red-text); }
 .d-contact > div { padding-top: 24px; border-top: 1px solid var(--d-line); }
 .d-contact p { margin: 10px 0 20px; font-size: 19px; }
+.d-contact p:has(.d-link) { margin: 2px 0 0; }
 .d-contact ul { margin-top: 14px; }
 .d-contact li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 16px; padding-block: 12px; }
 .d-contact li span { color: var(--d-soft); }
@@ -571,6 +572,9 @@ main:focus { outline: none; }
 .auth-form textarea::placeholder { color: #a0a0a8; opacity: 1; }
 .auth-form.auth-form .sp-choice { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .auth-error a { color: inherit; }
+.sp-call { display: flex; align-items: center; gap: 12px; margin-top: 18px !important; font-size: 18px; }
+.sp-call svg { flex: none; color: var(--d-red-text); }
+.sp-call a { display: inline-block; padding-block: 6px; color: #fff; font-weight: 700; white-space: nowrap; text-underline-offset: 4px; }
 .sp-privacy { color: #b4b4bb; font-size: 15px; line-height: 1.45; }
 .sp-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .sp-lockup { position: sticky; top: 112px; }

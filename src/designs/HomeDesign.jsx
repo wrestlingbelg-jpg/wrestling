@@ -9,6 +9,7 @@ import {
   Instagram,
   MapPin,
   Navigation,
+  Phone,
   Play,
   Shirt,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
 import { TRANSLATIONS } from "../translations";
 import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
+import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
 import { videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
@@ -550,7 +552,7 @@ function ClubPage(props) {
 }
 
 function LocationPage(props) {
-  const { t, lang, mapsUrl, instagramUrl } = props;
+  const { t, lang, mapsUrl, instagramUrl, phone } = props;
   const x = designText(lang);
   const [map, setMap] = useState(false);
   const address = t.bookingSection.addressValue;
@@ -581,6 +583,12 @@ function LocationPage(props) {
               <p><Place text={address} /></p>
               <a href={mapsUrl} target="_blank" rel="noreferrer" className="d-btn">{x.route}<Navigation size={19} {...ICON} /></a>
             </div>
+            {phone && (
+              <div>
+                <h2><Phone size={24} {...ICON} />{x.phone}</h2>
+                <p><a href={phoneHref(phone)} className="d-link d-nowrap">{phone}</a></p>
+              </div>
+            )}
             <div>
               <h2><Clock3 size={24} {...ICON} />{x.hours}</h2>
               <ul>
@@ -657,7 +665,7 @@ export default function HomeDesign(props) {
   );
 }
 
-export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, onAccount }) {
+export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, phone, onAccount }) {
   const x = designText(lang);
   return (
     <footer className="d-footer">
@@ -686,6 +694,7 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, o
           <h2>{x.contact}</h2>
           <ul>
             <li><a href={mapsUrl} target="_blank" rel="noreferrer"><MapPin size={20} {...ICON} /><span><Place text={t.footer.clubText} /></span></a></li>
+            {phone && <li><a href={phoneHref(phone)} className="d-nowrap"><Phone size={20} {...ICON} />{phone}</a></li>}
             <li><a href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={20} {...ICON} />@wrestling_gym</a></li>
           </ul>
         </div>

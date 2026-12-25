@@ -22,6 +22,7 @@ import {
   readCmsCache,
   writeCmsCache,
 } from "./lib/siteCms";
+import { getPhone } from "./lib/contact";
 import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
 import { getSponsorPacks, getSponsors } from "./lib/sponsors";
 import { getVideos } from "./lib/siteVideos";
@@ -354,6 +355,7 @@ export default function App() {
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
   const photos = useMemo(() => getPhotoSettings(cmsOverrides), [cmsOverrides]);
+  const phone = useMemo(() => getPhone(cmsOverrides), [cmsOverrides]);
   const packs = useMemo(() => getSponsorPacks(cmsOverrides), [cmsOverrides]);
   const sponsors = useMemo(() => getSponsors(cmsOverrides), [cmsOverrides]);
   const videos = useMemo(() => getVideos(cmsOverrides), [cmsOverrides]);
@@ -936,6 +938,7 @@ export default function App() {
           form={bookingForm}
           mapsUrl={MAPS_URL}
           instagramUrl={INSTAGRAM_URL}
+          phone={phone}
         />
       )}
 
@@ -946,6 +949,7 @@ export default function App() {
         logo={logoUrl}
         mapsUrl={MAPS_URL}
         instagramUrl={INSTAGRAM_URL}
+        phone={phone}
         onAccount={() => openAccount()}
       />
       </div>

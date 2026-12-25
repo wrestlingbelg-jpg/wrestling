@@ -507,6 +507,12 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
                       )}
                     </label>
                   ))}
+                  {tab === "booking" && (
+                    <label>
+                      {x.phoneField}
+                      <input type="tel" maxLength={40} value={draft.phone} onChange={(e) => patch({ phone: e.target.value })} />
+                    </label>
+                  )}
                 </div>
               </section>
               {tab === "schedule" && <GroupsEditor x={x} lang={lang} textLang={textLang} groups={draft.groups} onChange={(groups) => patch({ groups })} />}

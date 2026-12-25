@@ -22,7 +22,7 @@ const PAGE_FIELDS = {
   video: { texts: [["videoTitle", "pageTitle"], ["videoDesc", "pageDesc", 2]], photos: [["headVideo", "head"]] },
   schedule: { texts: [["scheduleTitle", "pageTitle"], ["bring", "bring", 3]], photos: [["headSchedule", "head"]] },
   club: { texts: [["clubTitle", "pageTitle"], ["clubDesc", "pageDesc", 2]], photos: [["headClub", "head"], ["clubTeam", "clubTeam"]] },
-  sponsors: { texts: [["sponsorTitle", "pageTitle"], ["sponsorDesc", "pageDesc", 2]], photos: [["headSponsors", "head"]] },
+  sponsors: { texts: [["sponsorTitle", "pageTitle"], ["sponsorDesc", "pageDesc", 2]], photos: [["headSponsors", "samplePost"]] },
   booking: { texts: [["visitTitle", "pageTitle"], ["visitDesc", "pageDesc", 2]], photos: [["headBooking", "head"]] },
   trial: { texts: [["trialTitle", "pageTitle"], ["trialDesc", "pageDesc", 2]], photos: [["headTrial", "head"], ["login", "login"]] },
 };

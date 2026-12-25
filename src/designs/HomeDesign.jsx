@@ -647,10 +647,7 @@ const PAGES = {
   schedule: SchedulePage,
   club: ClubPage,
   sponsors: (props) => (
-    <SponsorsPage
-      {...props}
-      head={<PageHead {...props} title={props.t.sponsorSection.title} lead={props.t.sponsorSection.desc} slot="headSponsors" />}
-    />
+    <SponsorsPage {...props} />
   ),
   booking: LocationPage,
   trial: TrialPage,

@@ -4,12 +4,23 @@ import { supabase } from "../lib/supabase";
 import { PATHS } from "../lib/router";
 import { phoneHref } from "../lib/contact";
 import { levelNames, LEVELS, packPrice } from "../lib/sponsors";
+import { SCENES, Singlet } from "./SponsorScenes";
 import logoUrl from "../assets/logo.svg";
 
 const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 
 const TEXT = {
   nl: {
+    tryLabel: "Typ de naam van je bedrijf",
+    tryHint: "En zie hem meteen op ons worstelpak",
+    trySee: "Zie waar je naam komt",
+    blank: "Jouw bedrijf",
+    sketch: "Voorbeeld van een worstelpak. De echte plaats en grootte spreken we samen af.",
+    seen: "Hier zien mensen je naam",
+    seenLead: "Dit zijn tekeningen als voorbeeld. Hoe het er echt uitziet, spreken we samen af.",
+    withPack: "Pakket {level}",
+    scenes: { flag: "Op de clubvlag bij internationale kampioenschappen", shirt: "Op de trainingsshirts", banner: "Op een banner in de worstelzaal", post: "Op onze sociale media" },
+    thanks: "Bedankt voor de steun,",
     packs: "Kies je plaats op het podium",
     choose: "Kies {level}",
     current: "Onze sponsors",
@@ -39,6 +50,16 @@ const TEXT = {
     failed: "De aanvraag is niet verzonden. Probeer het later opnieuw of stuur ons een bericht op Instagram.",
   },
   en: {
+    tryLabel: "Type your company name",
+    tryHint: "And see it on our singlet right away",
+    trySee: "See where your name goes",
+    blank: "Your company",
+    sketch: "Example of a singlet. We agree on the actual place and size together.",
+    seen: "Where people see your name",
+    seenLead: "These drawings are examples. We agree on the actual look together.",
+    withPack: "{level} package",
+    scenes: { flag: "On the club flag at international championships", shirt: "On the training shirts", banner: "On a banner in the wrestling hall", post: "On our social media" },
+    thanks: "Thank you for the support,",
     packs: "Choose your place on the podium",
     choose: "Choose {level}",
     current: "Our sponsors",
@@ -68,6 +89,16 @@ const TEXT = {
     failed: "The request was not sent. Try again later or send us a message on Instagram.",
   },
   ru: {
+    tryLabel: "Введите название компании",
+    tryHint: "И сразу увидите его на нашем трико",
+    trySee: "Где увидят ваше имя",
+    blank: "Ваша компания",
+    sketch: "Пример трико. Точное место и размер обсудим вместе.",
+    seen: "Здесь увидят ваше имя",
+    seenLead: "Это рисунки для примера. Как всё будет выглядеть на деле, обсудим вместе.",
+    withPack: "Пакет «{level}»",
+    scenes: { flag: "На флаге клуба на международных чемпионатах", shirt: "На тренировочных футболках", banner: "На баннере в борцовском зале", post: "В наших соцсетях" },
+    thanks: "Спасибо за поддержку,",
     packs: "Выберите место на пьедестале",
     choose: "Выбрать «{level}»",
     current: "Наши спонсоры",
@@ -284,20 +315,79 @@ function SponsorForm({ lang, form, setForm, pack, setPack, instagramUrl, phone, 
   );
 }
 
-export function SponsorsPage({ head, lang, packs, sponsors, instagramUrl, phone, locked }) {
+// ---------- first screen: the visitor types a name and sees it on the singlet ----------
+function SponsorHero({ x, t, name, company, setCompany, onSee }) {
+  return (
+    <header className="d-pagehead sp-hero">
+      <div className="d-wrap sp-hero-in">
+        <div>
+          <h1>{t.sponsorSection.title}</h1>
+          <p className="d-lead">{t.sponsorSection.desc}</p>
+          <form className="sp-try" onSubmit={(e) => { e.preventDefault(); onSee(); }}>
+            <label htmlFor="sp-try">{x.tryLabel}</label>
+            <p id="sp-try-hint">{x.tryHint}</p>
+            <div>
+              <input id="sp-try" type="text" maxLength={150} autoComplete="organization" enterKeyHint="done" aria-describedby="sp-try-hint" placeholder={x.blank} value={company} onChange={(e) => setCompany(e.target.value)} />
+              <button type="submit" className="d-btn">{x.trySee}<ArrowRight size={20} {...ICON} /></button>
+            </div>
+          </form>
+        </div>
+        <figure>
+          <Singlet name={name} />
+          <figcaption>{x.sketch}</figcaption>
+        </figure>
+      </div>
+    </header>
+  );
+}
+
+// The packages these places belong to, as in the package lists.
+const PLACES = [["flag", "gold"], ["shirt", "silver"], ["banner", "silver"], ["post", "bronze"]];
+
+function Places({ x, lang, photos, name, innerRef }) {
+  const names = levelNames(lang);
+  return (
+    <section className="d-page-body sp-places" ref={innerRef}>
+      <div className="d-wrap">
+        <h2>{x.seen}</h2>
+        <p className="d-lead">{x.seenLead}</p>
+        <ul>
+          {PLACES.map(([key, level]) => {
+            const Scene = SCENES[key];
+            return (
+              <li key={key} className={`is-${key}`}>
+                <div className="sp-scene"><Scene name={name} photos={photos} thanks={x.thanks} /></div>
+                <h3>{x.scenes[key]}</h3>
+                <p className={`is-${level}`}><Medal place={LEVELS.indexOf(level) + 1} size={24} />{x.withPack.replace("{level}", names[level])}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function SponsorsPage({ t, photos, lang, packs, sponsors, instagramUrl, phone, locked }) {
   const x = sponsorText(lang);
   const [form, setForm] = useState(EMPTY);
   const [pack, setPack] = useState("other");
   const contact = useRef(null);
+  const places = useRef(null);
+  const name = form.company.trim() || x.blank;
+  const goTo = (ref) => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ref.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  };
   const choose = (level) => {
     setPack(level);
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    contact.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    goTo(contact);
     contact.current?.querySelector('input[autocomplete="organization"]')?.focus({ preventScroll: true });
   };
   return (
     <>
-      {head}
+      <SponsorHero x={x} t={t} name={name} company={form.company} setCompany={(company) => setForm((f) => ({ ...f, company }))} onSee={() => { document.activeElement?.blur(); goTo(places); }} />
+      <Places x={x} lang={lang} photos={photos} name={name} innerRef={places} />
       <section className="d-page-body sp-packs">
         <div className="d-wrap">
           <h2>{x.packs}</h2>

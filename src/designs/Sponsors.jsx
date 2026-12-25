@@ -5,7 +5,7 @@ import { PATHS } from "../lib/router";
 import { phoneHref } from "../lib/contact";
 import { levelNames, LEVELS, packPrice } from "../lib/sponsors";
 import { SCENES, Singlet } from "./SponsorScenes";
-import logoUrl from "../assets/logo.svg";
+import logoUrl from "../assets/logo.webp";
 
 const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 
@@ -409,7 +409,7 @@ export function SponsorsPage({ t, photos, lang, packs, sponsors, instagramUrl, p
           </div>
           <figure className="sp-lockup">
             <div>
-              <img src={logoUrl} alt="" width="224" height="130" />
+              <img src={logoUrl} alt="" width="900" height="911" />
               <strong>Wrestling Gym</strong>
               <span>{x.supported}</span>
               <em>{form.company.trim() || x.yourCompany}</em>

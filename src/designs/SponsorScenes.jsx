@@ -1,18 +1,14 @@
 // Drawings that show where a sponsor's name appears. They use the name the visitor typed.
 import React, { useId } from "react";
+import markUrl from "../assets/logo.webp";
 import { photoProps } from "../lib/sitePhotos";
 
 const RED = "#d9291d";
 const DARK_RED = "#a81b12";
 
-// The club logo as shapes, so that it can lie on a shirt or a flag. 448 x 260 units.
-function Mark({ x, y, width, white = "#fff", red = "#e62b26" }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${width / 448})`}>
-      <path fill={white} d="M8 0L104.5 0L76.8 140L44 190L122.5 118.5L155.8 168L189.5 0L248 0L232.7 77L173 155.8L263.5 73L329.8 73L211.8 182.5L203 226.5L164.3 260.5L142.8 260.5L106.2 202.3L47.5 260.5L26.5 260.5L0.2 226.5L37.5 40.5Z" />
-      <path fill={red} d="M300.5 0L448 0L408 57.3L256.8 57.3L261.3 32.5ZM336.3 107L427.5 107L404 226.3L363.5 260.5L247.8 260.5L222.3 228.5L229.8 188L304 119.5L287.2 203.7L350.8 203.7L359.1 161L325.5 161Z" />
-    </g>
-  );
+// The round club logo.
+function Mark({ x, y, width }) {
+  return <image href={markUrl} x={x} y={y} width={width} height={(width * 911) / 900} />;
 }
 
 // The name in one or two lines, as large as the box allows.
@@ -61,7 +57,7 @@ export function Singlet({ name }) {
         <path d="M66 508 C104 522 152 524 194 514 M354 508 C316 522 268 524 226 514" fill="none" stroke="#17171a" strokeWidth="7" />
       </g>
       <path d="M160 10 C160 92 176 146 210 146 C244 146 260 92 260 10 M112 14 C112 96 104 146 76 178 M308 14 C308 96 316 146 344 178" fill="none" stroke={RED} strokeWidth="6" />
-      <Mark x={164} y={172} width={92} />
+      <Mark x={167} y={160} width={86} />
       <Name text={name} cx={210} cy={286} width={196} height={82} />
     </svg>
   );
@@ -85,7 +81,7 @@ function Shirt({ name }) {
       <g fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" opacity=".22">
         <path d="M136 206 C150 230 150 262 142 292" /><path d="M304 206 C290 230 290 262 298 292" /><path d="M150 326 C180 336 206 336 226 330" />
       </g>
-      <Mark x={175} y={104} width={90} red="#0a0a0a" />
+      <Mark x={174} y={86} width={92} />
       <Name text={name} cx={220} cy={212} width={150} height={64} />
     </svg>
   );
@@ -107,7 +103,7 @@ function Banner({ name }) {
       <path d="M34 62 H414 V212 H34 Z" fill="#000" opacity=".35" />
       <rect x="28" y="54" width="384" height="150" fill="#0a0a0a" />
       <path d="M176 54 H412 V204 H146 Z" fill="#fff" />
-      <Mark x={44} y={98} width={104} />
+      <Mark x={42} y={74} width={110} />
       <Name text={name} cx={286} cy={129} width={196} height={98} fill="#0a0a0a" />
       <g fill="#8a8d94"><circle cx="38" cy="64" r="4" /><circle cx="402" cy="64" r="4" /><circle cx="38" cy="194" r="4" /><circle cx="402" cy="194" r="4" /></g>
     </svg>
@@ -130,7 +126,7 @@ function Flag({ name }) {
       <g clipPath={`url(#c${id})`}>
         <rect x="70" y="20" width="340" height="270" fill="#0f0f11" />
         <path d="M70 176 L410 150 V300 H70 Z" fill={RED} />
-        <Mark x={172} y={76} width={128} />
+        <Mark x={186} y={66} width={104} />
         <Name text={name} cx={240} cy={206} width={272} height={62} />
         <rect x="70" y="20" width="340" height="270" fill={`url(#l${id})`} />
       </g>
@@ -142,7 +138,7 @@ function Post({ name, photos, thanks }) {
   const { src, style } = photoProps(photos, "headSponsors");
   return (
     <div className="sp-phone" aria-hidden="true">
-      <div className="sp-phone-top"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#0a0a0a" /><Mark x={11} y={19} width={38} /></svg><b>wrestling_gym</b></div>
+      <div className="sp-phone-top"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="30" fill="#0c0c0c" /><Mark x={5} y={5} width={50} /></svg><b>wrestling_gym</b></div>
       <img src={src} style={style} alt="" loading="lazy" />
       <p><b>wrestling_gym</b> {thanks} <mark>{name}</mark></p>
     </div>

@@ -37,9 +37,10 @@ import { PATHS, postPath, useRouter } from "./lib/router";
 import HomeDesign, { DesignFooter } from "./designs/HomeDesign";
 import { designText, getSavedDesign, loadDesignFonts, readPreviewDesign } from "./designs/designs";
 import "./designs/designs.css";
-import logoUrl from "./assets/logo.svg";
-import wordmarkUrl from "./assets/wordmark.svg";
+import logoUrl from "./assets/logo.webp";
+import wgUrl from "./assets/wg.svg";
 import splashLogoUrl from "./assets/splash-logo.svg";
+import wordmarkUrl from "./assets/wordmark.svg";
 
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 const LANG_STORAGE_KEY = "wrestling_lang_v1";
@@ -802,7 +803,7 @@ export default function App() {
       <>
         {showSplash && <SplashScreen onDone={hideSplash} />}
         <div className="page-loading" role="status" aria-label={t.appMessages.postLoading}>
-          <img src={logoUrl} alt="" width="72" height="42" />
+          <img src={wgUrl} alt="" width="72" height="42" />
         </div>
       </>
     );
@@ -821,7 +822,7 @@ export default function App() {
         <div className="container navbar-inner">
           <a href={PATHS.home} className="brand" onClick={closeMenu}>
             <img
-              src={logoUrl}
+              src={wgUrl}
               alt=""
               className="brand-logo"
               width="72"

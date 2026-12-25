@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, BellOff, Calendar, Clock3, Eye, EyeOff, MailCheck, Wallet, X } from "lucide-react";
-import logoUrl from "../assets/logo.svg";
+import logoUrl from "../assets/logo-small.webp";
 import wordmarkUrl from "../assets/wordmark.svg";
 
 // Texts of this screen only; labels of the fields come from translations.js.
@@ -139,7 +139,7 @@ export default function AuthScreen({
       <aside className="auth-side">
         <img className="auth-photo" {...photo} alt="" />
         <span className="auth-brand">
-          <img src={logoUrl} alt="" width="72" height="42" />
+          <img src={logoUrl} alt="" width="76" height="76" />
           <img src={wordmarkUrl} alt="Wrestling Gym" width="164" height="15" />
         </span>
         <div className="auth-panel">

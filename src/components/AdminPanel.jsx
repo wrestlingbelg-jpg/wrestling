@@ -36,7 +36,7 @@ import { hasCyrillic, mtTranslate } from "../lib/translate";
 import { unsaved } from "../lib/unsaved";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
-import logoUrl from "../assets/logo.svg";
+import logoUrl from "../assets/logo-small.webp";
 
 const GROUP_KEYS = ["Beginners", "Kinderen", "Volwassenen"];
 
@@ -1373,7 +1373,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       {confirmDialog}
       <aside className="admin-sidebar">
         <div className="adm-brand">
-          <img src={logoUrl} alt="" width="72" height="42" />
+          <img src={logoUrl} alt="" width="48" height="48" />
           <strong>{x.brand}</strong>
         </div>
         <nav className="admin-nav" aria-label={x.menu}>

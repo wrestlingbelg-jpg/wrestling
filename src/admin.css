@@ -39,7 +39,7 @@ html.account-lock body { overflow: hidden; }
 /* menu */
 .admin-sidebar { display: flex; flex-direction: column; gap: 28px; min-height: 0; padding: 22px 14px 16px; overflow-y: auto; border-right: 1px solid var(--a-line); background: #0a0b0c; }
 .adm-brand { display: flex; align-items: center; gap: 12px; padding-inline: 10px; }
-.adm-brand img { width: auto; height: 34px; }
+.adm-brand img { width: auto; height: 48px; }
 .adm-brand strong { font-size: 17px; }
 .admin-nav, .adm-nav-group { display: grid; gap: 2px; }
 .admin-nav { gap: 24px; }
@@ -247,7 +247,7 @@ li.adm-video .adm-fields { gap: 10px; }
   .admin-sidebar { flex-direction: row; align-items: center; gap: 12px; padding: 8px 12px; overflow: auto hidden; border-right: 0; border-bottom: 1px solid var(--a-line); scrollbar-width: none; }
   .admin-sidebar::-webkit-scrollbar { display: none; }
   .adm-brand { padding: 0; }
-  .adm-brand img { height: 28px; }
+  .adm-brand img { height: 38px; }
   .adm-brand strong, .adm-nav-title, .adm-user { display: none; }
   .admin-nav, .adm-nav-group, .admin-side-actions { display: flex; gap: 2px; margin: 0; padding: 0; border: 0; }
   .admin-nav button, .admin-side-actions button { width: auto; white-space: nowrap; }

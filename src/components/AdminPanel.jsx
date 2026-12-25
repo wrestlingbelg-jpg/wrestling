@@ -894,7 +894,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     return data?.publicUrl || null;
   };
   const uploadSitePhoto = (file) => uploadMediaFile(file, "site");
-  const uploadLogo = (file) => uploadMediaFile(file, "sponsors", { maxSide: 900, keepAlpha: true });
+  const uploadLogo = (file) => uploadMediaFile(file, "sponsors", { maxSide: 1600, logo: true });
   const uploadPostPhoto = (file) => uploadMediaFile(file, "posts");
 
   const handleCreatePostRun = async (e) => {

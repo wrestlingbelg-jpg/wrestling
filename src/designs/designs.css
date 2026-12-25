@@ -594,16 +594,25 @@ main:focus { outline: none; }
 .sp-current { padding-top: 0; }
 .sp-level + .sp-level { margin-top: 40px; }
 .sp-level h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font: 700 19px/1.3 var(--d-text); font-style: normal; text-transform: none; }
-.sp-level.is-gold svg { color: var(--gold); }
-.sp-level.is-silver svg { color: var(--silver); }
-.sp-level.is-bronze svg { color: var(--bronze); }
-.sp-level ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--w, 180px), 100%), 1fr)); gap: 12px; }
-.sp-level.is-gold { --w: 380px; --h: 190px; }
-.sp-level.is-silver { --w: 260px; --h: 140px; }
-.sp-level li > * { display: grid; place-items: center; height: var(--h, 104px); padding: 16px; background: #fff; color: #0a0a0a; text-align: center; text-decoration: none; transition: transform .2s; }
-.sp-level li > a:hover { transform: translateY(-3px); }
-.sp-level img { display: block; max-width: 86%; max-height: calc(var(--h, 104px) - 36px); object-fit: contain; }
-.sp-level li strong { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+.sp-level.is-gold h3 svg { color: var(--gold); }
+.sp-level.is-silver h3 svg { color: var(--silver); }
+.sp-level.is-bronze h3 svg { color: var(--bronze); }
+.sp-medal { flex: none; }
+.sp-level ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--w, 220px), 100%), 1fr)); gap: 24px 16px; }
+.sp-level.is-gold { --w: 400px; --h: 230px; }
+.sp-level.is-silver { --w: 300px; --h: 176px; }
+.sp-card { display: grid; gap: 14px; color: inherit; text-decoration: none; }
+.sp-logo { display: grid; place-items: center; height: var(--h, 128px); padding: 14px; overflow: hidden; background: #fff; color: #0a0a0a; text-align: center; }
+.sp-logo img { display: block; max-width: 90%; max-height: calc(var(--h, 128px) - 28px); object-fit: contain; transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
+.sp-logo b { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+a.sp-card:hover .sp-logo img { transform: scale(1.05); }
+.sp-name { display: grid; gap: 2px; }
+.sp-name strong { font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.sp-name small { display: inline-flex; align-items: center; gap: 6px; color: var(--d-soft); font-size: 16px; }
+.sp-name svg { flex: none; transition: transform .2s; }
+a.sp-card:hover .sp-name svg { transform: translate(3px, -3px); }
+.sp-free { display: grid; place-content: center; justify-items: center; gap: 10px; width: 100%; height: var(--h, 128px); padding: 14px; border: 2px dashed #6a6a72; border-radius: 0; background: none; color: var(--d-soft); font: 600 17px/1.3 var(--d-text); text-align: center; text-decoration: none; cursor: pointer; transition: border-color .2s, color .2s; }
+.sp-free:hover { border-color: #fff; color: #fff; }
 @media (max-width: 1000px) {
   .sp-podium { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .sp-podium > li, .sp-podium > .is-gold, .sp-podium > .is-bronze { grid-column: 1; grid-row: auto; margin-top: 0; }
@@ -614,6 +623,7 @@ main:focus { outline: none; }
   .sp-packs h2 { margin-bottom: 32px !important; }
   .auth-form.auth-form .sp-choice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sp-invite .d-btn { width: 100%; }
+  .sp-level:not(:last-child) li:has(.sp-free) { display: none; }
 }
 
 /* ----- preview bar ----- */

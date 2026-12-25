@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { ArrowRight, Check, Medal, Phone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Phone, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { PATHS } from "../lib/router";
 import { phoneHref } from "../lib/contact";
@@ -13,6 +13,7 @@ const TEXT = {
     packs: "Kies je plaats op het podium",
     choose: "Kies {level}",
     current: "Onze sponsors",
+    yourLogo: "Hier kan jouw logo staan",
     become: "Word sponsor",
     all: "Bekijk de pakketten",
     formTitle: "Laat van je horen",
@@ -41,6 +42,7 @@ const TEXT = {
     packs: "Choose your place on the podium",
     choose: "Choose {level}",
     current: "Our sponsors",
+    yourLogo: "Your logo could be here",
     become: "Become a sponsor",
     all: "View the packages",
     formTitle: "Get in touch",
@@ -69,6 +71,7 @@ const TEXT = {
     packs: "Выберите место на пьедестале",
     choose: "Выбрать «{level}»",
     current: "Наши спонсоры",
+    yourLogo: "Здесь может быть ваш логотип",
     become: "Станьте спонсором",
     all: "Смотреть пакеты",
     formTitle: "Давайте познакомимся",
@@ -96,24 +99,57 @@ const TEXT = {
 };
 const sponsorText = (lang) => TEXT[lang] || TEXT.nl;
 
+// A medal with the place on it: 1 gold, 2 silver, 3 bronze.
+function Medal({ place, size }) {
+  return (
+    <svg className="sp-medal" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8.6 9.6 4.4 2h5l2.6 4.8L14.6 2h5l-4.2 7.6" />
+      <circle cx="12" cy="15.4" r="6.6" fill="currentColor" />
+      <text x="12" y="18.6" textAnchor="middle" fontSize="9" fontWeight="700" stroke="none" fill="#0a0a0a">{place}</text>
+    </svg>
+  );
+}
+
+const siteLabel = (url) => {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  return { "instagram.com": "Instagram", "facebook.com": "Facebook" }[host] || host;
+};
+
 // ---------- companies that already support the club ----------
-function SponsorLogos({ lang, sponsors }) {
+function SponsorLogos({ lang, sponsors, onChoose }) {
+  const x = sponsorText(lang);
   const names = levelNames(lang);
   return LEVELS.map((level) => {
     const list = sponsors.filter((s) => s.level === level);
     if (list.length === 0) return null;
+    const free = <><Plus size={30} {...ICON} strokeWidth={1.5} /><span>{x.yourLogo}</span></>;
     return (
       <div key={level} className={`sp-level is-${level}`}>
-        <h3><Medal size={22} {...ICON} />{names[level]}</h3>
+        <h3><Medal place={LEVELS.indexOf(level) + 1} size={24} />{names[level]}</h3>
         <ul>
           {list.map((s) => {
-            const body = s.logo ? <img src={s.logo} alt={s.name} loading="lazy" /> : <strong>{s.name}</strong>;
+            const body = (
+              <>
+                <span className="sp-logo">{s.logo ? <img src={s.logo} alt="" loading="lazy" /> : <b>{s.name}</b>}</span>
+                <span className="sp-name">
+                  <strong>{s.name}</strong>
+                  {s.url && <small>{siteLabel(s.url)}<ArrowUpRight size={16} {...ICON} /></small>}
+                </span>
+              </>
+            );
             return (
               <li key={s.id}>
-                {s.url ? <a href={s.url} target="_blank" rel="sponsored noopener noreferrer">{body}</a> : <span>{body}</span>}
+                {s.url ? <a className="sp-card" href={s.url} target="_blank" rel="sponsored noopener noreferrer">{body}</a> : <div className="sp-card">{body}</div>}
               </li>
             );
           })}
+          <li>
+            {onChoose ? (
+              <button type="button" className="sp-free" onClick={() => onChoose(level)}>{free}</button>
+            ) : (
+              <a className="sp-free" href={PATHS.sponsors}>{free}</a>
+            )}
+          </li>
         </ul>
       </div>
     );
@@ -152,7 +188,7 @@ function Podium({ lang, packs, onChoose }) {
         const price = packPrice(packs[level], lang);
         return (
           <li key={level} className={`is-${level}`}>
-            <h3><Medal size={36} {...ICON} strokeWidth={1.5} />{names[level]}</h3>
+            <h3><Medal place={LEVELS.indexOf(level) + 1} size={42} />{names[level]}</h3>
             <p className="sp-price"><strong>{price.amount}</strong> {price.year}</p>
             <ul>
               {packs[level].items[lang].map((item) => (
@@ -272,7 +308,7 @@ export function SponsorsPage({ head, lang, packs, sponsors, instagramUrl, phone,
         <section className="d-sec sp-current">
           <div className="d-wrap">
             <h2>{x.current}</h2>
-            <SponsorLogos lang={lang} sponsors={sponsors} />
+            <SponsorLogos lang={lang} sponsors={sponsors} onChoose={choose} />
           </div>
         </section>
       )}

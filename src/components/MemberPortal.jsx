@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { mailReturnUrl } from "../lib/recovery";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { TRANSLATIONS } from "../translations";
 import AdminPanel from "./AdminPanel";
@@ -320,7 +319,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
       const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { emailRedirectTo: mailReturnUrl(lang), data: { taal: lang, full_name: fullName, phone: phone.trim() } },
+        options: { data: { full_name: fullName, phone: phone.trim() } },
       });
 
       const alreadyRegistered =
@@ -382,7 +381,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
     setAuthError("");
     setSubmittingAuth(true);
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: mailReturnUrl(lang),
+      redirectTo: `${window.location.origin}/`,
     });
     setSubmittingAuth(false);
     const x = authText(lang);
@@ -398,7 +397,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
     const x = authText(lang);
     setAuthError("");
     setSubmittingAuth(true);
-    const { error } = await supabase.auth.updateUser({ password, data: { taal: lang } });
+    const { error } = await supabase.auth.updateUser({ password });
     if (error) {
       setSubmittingAuth(false);
       if (error.code === "same_password") setAuthError(x.samePassword);

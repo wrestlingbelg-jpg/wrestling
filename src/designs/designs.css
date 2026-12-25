@@ -464,7 +464,7 @@ main:focus { outline: none; }
 .auth-tabs button:hover { color: #fff; }
 .auth-tabs button[aria-pressed="true"] { border-color: var(--d-red); color: #fff; }
 .auth h2 { font-size: clamp(44px, 4vw, 64px); line-height: .92; text-wrap: balance; }
-.auth h2:focus { outline: none; }
+.site.is-new .auth h2:focus-visible { outline: none; }
 .auth-lead { margin-top: 14px !important; max-width: 34em; color: var(--d-soft); font-size: 17px; line-height: 1.5; }
 .auth-notice { margin-top: 20px !important; padding: 14px 18px !important; background: var(--d-panel); font-size: 16px; line-height: 1.45; }
 .auth-form { display: grid; gap: 20px; margin-top: 30px; }

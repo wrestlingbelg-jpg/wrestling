@@ -2,6 +2,26 @@
 // It is read here, before supabase-js handles the hash and clears it.
 const KEY = "wg_recovery_v1";
 
+// The e-mails are written in the language of the person: the site puts that language in the
+// address (?taal=ru), the e-mail template reads it, and the link opens the site in it again.
+export const mailReturnUrl = (lang) => `${window.location.origin}/?taal=${lang}`;
+
+function readLanguage() {
+  if (typeof window === "undefined") return;
+  try {
+    const query = new URLSearchParams(window.location.search);
+    const lang = query.get("taal");
+    if (!lang) return;
+    query.delete("taal");
+    const rest = query.toString();
+    window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+    if (["nl", "en", "ru"].includes(lang)) window.localStorage.setItem("wrestling_lang_v1", lang);
+  } catch (_err) {
+    // the site opens in the language chosen before
+  }
+}
+readLanguage();
+
 function read() {
   if (typeof window === "undefined") return null;
   try {

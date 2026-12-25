@@ -31,6 +31,7 @@ import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
+import LangMenu from "./components/LangMenu";
 import { useAuth } from "./lib/useAuth";
 import { PATHS, postPath, useRouter } from "./lib/router";
 import HomeDesign, { DesignFooter } from "./designs/HomeDesign";
@@ -836,7 +837,7 @@ export default function App() {
           </nav>
 
           <div className="nav-actions">
-            {renderLangSwitch("desktop-only")}
+            <LangMenu lang={lang} langs={SUPPORTED_LANGS} setLang={setLang} label={t.appMessages.langAria} />
 
             {auth.user ? (
               <div className="desktop-only">
@@ -950,7 +951,6 @@ export default function App() {
         mapsUrl={MAPS_URL}
         instagramUrl={INSTAGRAM_URL}
         phone={phone}
-        onAccount={() => openAccount()}
       />
       </div>
 

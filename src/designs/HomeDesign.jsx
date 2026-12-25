@@ -662,7 +662,7 @@ export default function HomeDesign(props) {
   );
 }
 
-export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, phone, onAccount }) {
+export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, phone }) {
   const x = designText(lang);
   return (
     <footer className="d-footer">
@@ -698,7 +698,6 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, p
       </div>
       <div className="d-wrap d-footer-end">
         <span>© {new Date().getFullYear()} Wrestling Gym. {t.appMessages.allRightsReserved}</span>
-        <button type="button" onClick={onAccount}>{t.loginSection.navLabel}</button>
       </div>
     </footer>
   );

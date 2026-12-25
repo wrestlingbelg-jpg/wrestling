@@ -1,0 +1,65 @@
+// Videos live on YouTube; the site stores only the video code and the titles
+// in site_content_overrides (content_key = "videos"): { items: [{ id, title: { nl, en, ru }, added }] }
+export const VIDEOS_KEY = "videos";
+
+const ID = /^[\w-]{11}$/;
+
+// Accepts every usual form of a YouTube link, or the bare code of the video.
+export function parseYouTubeId(input) {
+  const text = String(input || "").trim();
+  if (ID.test(text)) return text;
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  } catch (_err) {
+    return null;
+  }
+  const host = url.hostname.toLowerCase().replace(/^(www|m|music)\./, "");
+  let id = null;
+  if (host === "youtu.be") id = url.pathname.split("/")[1];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    id = url.searchParams.get("v") || url.pathname.match(/^\/(?:shorts|embed|live|v)\/([^/]+)/)?.[1];
+  }
+  return ID.test(id || "") ? id : null;
+}
+
+export const videoThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+export const videoWatchUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
+export const videoEmbedUrl = (id) =>
+  `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+
+export function getVideos(overrides = []) {
+  const row = Array.isArray(overrides)
+    ? overrides.find((r) => r.content_key === VIDEOS_KEY && r.lang === "all")
+    : null;
+  const items = Array.isArray(row?.value_json?.items) ? row.value_json.items : [];
+  return items.filter((item) => ID.test(item?.id || ""));
+}
+
+export function videoTitle(video, lang) {
+  const title = video?.title || {};
+  return title[lang] || title.nl || title.en || title.ru || "";
+}
+
+// Asks YouTube for the title. No answer is not a problem: the admin types it.
+export async function fetchVideoTitle(id) {
+  const link = encodeURIComponent(videoWatchUrl(id));
+  const sources = [
+    `https://www.youtube.com/oembed?format=json&url=${link}`,
+    `https://noembed.com/embed?url=${link}`,
+  ];
+  for (const source of sources) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 4000);
+    try {
+      const res = await fetch(source, { signal: stop.signal });
+      const title = res.ok ? (await res.json())?.title : "";
+      if (title) return String(title);
+    } catch (_err) {
+      // try the next one
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return "";
+}

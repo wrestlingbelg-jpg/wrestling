@@ -891,7 +891,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       return null;
     }
     const { data } = supabase.storage.from("site-media").getPublicUrl(path);
-    return data?.publicUrl || null;
+    if (!data?.publicUrl) return null;
+    return options?.logo ? { logo: data.publicUrl, plate: image.plate } : data.publicUrl;
   };
   const uploadSitePhoto = (file) => uploadMediaFile(file, "site");
   const uploadLogo = (file) => uploadMediaFile(file, "sponsors", { maxSide: 1600, logo: true });

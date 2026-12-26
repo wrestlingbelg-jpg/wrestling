@@ -1,9 +1,9 @@
 import React, { useRef, useState } from "react";
-import { Check, ChevronDown, ChevronUp, ImagePlus, Mail, Pencil, Phone, Trash2 } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Eraser, ImagePlus, Mail, Pencil, Phone, Trash2 } from "lucide-react";
 import { cleanUrl, getSponsors, levelNames, LEVELS, SPONSORS_KEY } from "../../lib/sponsors";
 import { adminText } from "./adminText";
 
-const EMPTY = { id: "", name: "", url: "", level: "bronze", logo: "" };
+const EMPTY = { id: "", name: "", url: "", level: "bronze", logo: "", plate: "" };
 const DATE_LOCALE = { nl: "nl-BE", en: "en-GB", ru: "ru-RU" };
 
 function SponsorForm({ x, lang, start, busy, upload, onSave, onCancel }) {
@@ -12,14 +12,31 @@ function SponsorForm({ x, lang, start, busy, upload, onSave, onCancel }) {
   const [uploading, setUploading] = useState(false);
   const [badUrl, setBadUrl] = useState(false);
   const file = useRef(null);
-  const pick = async (event) => {
+  const [cutFailed, setCutFailed] = useState(false);
+  const send = async (chosen) => {
+    setCutFailed(false);
+    setUploading(true);
+    const done = await upload(chosen);
+    setUploading(false);
+    if (done) setForm((f) => ({ ...f, ...done }));
+  };
+  const pick = (event) => {
     const chosen = event.target.files?.[0];
     event.target.value = "";
-    if (!chosen) return;
+    if (chosen) send(chosen);
+  };
+  // logos added before the site could cut the white background away
+  const cut = async () => {
     setUploading(true);
-    const logo = await upload(chosen);
-    setUploading(false);
-    if (logo) setForm((f) => ({ ...f, logo }));
+    try {
+      const response = await fetch(form.logo);
+      if (!response.ok) throw new Error("logo not loaded");
+      const blob = await response.blob();
+      await send(new File([blob], "logo", { type: blob.type }));
+    } catch (_err) {
+      setCutFailed(true);
+      setUploading(false);
+    }
   };
   const submit = (event) => {
     event.preventDefault();
@@ -33,10 +50,12 @@ function SponsorForm({ x, lang, start, busy, upload, onSave, onCancel }) {
   return (
     <form className="adm-sponsor-form" onSubmit={submit}>
       <div className="adm-photo">
-        <span className="adm-logo">{form.logo ? <img src={form.logo} alt="" /> : <strong>{form.name || x.sp.noLogo}</strong>}</span>
+        <span className={`adm-logo is-${form.plate}`}>{form.logo ? <img src={form.logo} alt="" /> : <strong>{form.name || x.sp.noLogo}</strong>}</span>
         <button type="button" className="btn btn-ghost" disabled={uploading} onClick={() => file.current.click()}>
           <ImagePlus size={17} aria-hidden="true" />{uploading ? x.uploading : form.logo ? x.replace : x.sp.pickLogo}
         </button>
+        {form.logo && !form.plate && <button type="button" className="btn btn-primary" disabled={uploading} onClick={cut}><Eraser size={17} aria-hidden="true" />{x.sp.cut}</button>}
+        {cutFailed && <p className="form-error" role="alert">{x.sp.cutFailed}</p>}
         <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
         <small className="adm-hint">{x.sp.logoHint}</small>
       </div>
@@ -53,6 +72,15 @@ function SponsorForm({ x, lang, start, busy, upload, onSave, onCancel }) {
             {LEVELS.map((level) => <option key={level} value={level}>{names[level]}</option>)}
           </select>
         </label>
+        {form.logo && form.plate && (
+          <label>
+            {x.sp.plate}
+            <select value={form.plate} onChange={(e) => setForm((f) => ({ ...f, plate: e.target.value }))}>
+              <option value="dark">{x.sp.plateDark}</option>
+              <option value="light">{x.sp.plateLight}</option>
+            </select>
+          </label>
+        )}
         <div className="admin-actions">
           <button type="submit" className="btn btn-primary" disabled={busy || uploading}>{busy ? x.busy : x.save}</button>
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>{x.cancel}</button>
@@ -144,7 +172,7 @@ export default function SponsorManager({ lang, overrides, requests, ready, uploa
               const same = sponsors.filter((s) => s.level === level);
               return same.map((s, index) => (
                 <li key={s.id}>
-                  <span className="adm-logo">{s.logo ? <img src={s.logo} alt="" /> : <strong>{s.name}</strong>}</span>
+                  <span className={`adm-logo is-${s.plate}`}>{s.logo ? <img src={s.logo} alt="" /> : <strong>{s.name}</strong>}</span>
                   <div><strong>{s.name}</strong><small>{[names[s.level], s.url.replace(/^https?:\/\/|\/$/g, "")].filter(Boolean).join(", ")}</small></div>
                   <div className="admin-actions">
                     <button type="button" className="icon-btn" title={x.up} aria-label={`${x.up}: ${s.name}`} disabled={busy || index === 0} onClick={() => swap(s, -1)}><ChevronUp size={17} /></button>

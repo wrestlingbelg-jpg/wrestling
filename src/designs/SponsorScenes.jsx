@@ -57,7 +57,7 @@ export function Singlet({ name }) {
         <path d="M66 508 C104 522 152 524 194 514 M354 508 C316 522 268 524 226 514" fill="none" stroke="#17171a" strokeWidth="7" />
       </g>
       <path d="M160 10 C160 92 176 146 210 146 C244 146 260 92 260 10 M112 14 C112 96 104 146 76 178 M308 14 C308 96 316 146 344 178" fill="none" stroke={RED} strokeWidth="6" />
-      <Mark x={167} y={160} width={86} />
+      <Mark x={169} y={156} width={82} />
       <Name text={name} cx={210} cy={286} width={196} height={82} />
     </svg>
   );

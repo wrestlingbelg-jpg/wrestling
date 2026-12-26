@@ -11,6 +11,10 @@ const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 
 const TEXT = {
   nl: {
+    goldSponsor: "Gouden sponsor",
+    helps: "Steunt de jonge worstelaars van Sint-Niklaas.",
+    visit: "Bekijk op {site}",
+    visitSite: "Naar de website",
     tryLabel: "Typ de naam van je bedrijf",
     tryHint: "En zie hem meteen op ons worstelpak",
     trySee: "Zie waar je naam komt",
@@ -50,6 +54,10 @@ const TEXT = {
     failed: "De aanvraag is niet verzonden. Probeer het later opnieuw of stuur ons een bericht op Instagram.",
   },
   en: {
+    goldSponsor: "Gold sponsor",
+    helps: "Supports the young wrestlers of Sint-Niklaas.",
+    visit: "View on {site}",
+    visitSite: "Go to the website",
     tryLabel: "Type your company name",
     tryHint: "And see it on our singlet right away",
     trySee: "See where your name goes",
@@ -89,6 +97,10 @@ const TEXT = {
     failed: "The request was not sent. Try again later or send us a message on Instagram.",
   },
   ru: {
+    goldSponsor: "Золотой спонсор",
+    helps: "Поддерживает юных борцов Синт-Никласа.",
+    visit: "Открыть {site}",
+    visitSite: "Перейти на сайт",
     tryLabel: "Введите название компании",
     tryHint: "И сразу увидите его на нашем трико",
     trySee: "Где увидят ваше имя",
@@ -147,44 +159,72 @@ const siteLabel = (url) => {
 };
 
 // ---------- companies that already support the club ----------
+function Logo({ sponsor }) {
+  return (
+    <span className={`sp-logo${sponsor.plate === "light" ? " is-light" : ""}`}>
+      {sponsor.logo ? <img src={sponsor.logo} alt="" loading="lazy" /> : <b>{sponsor.name}</b>}
+    </span>
+  );
+}
+
+function CardLink({ url, className, children }) {
+  return url ? <a className={className} href={url} target="_blank" rel="sponsored noopener noreferrer">{children}</a> : <div className={className}>{children}</div>;
+}
+
+function GoldCard({ sponsor, x }) {
+  const site = sponsor.url && siteLabel(sponsor.url);
+  return (
+    <CardLink url={sponsor.url} className="sp-main">
+      <span className="sp-stage"><Logo sponsor={sponsor} /></span>
+      <span className="sp-about">
+        <span className="sp-rank"><Medal place={1} size={30} />{x.goldSponsor}</span>
+        <strong>{sponsor.name}</strong>
+        <span className="sp-helps">{x.helps}</span>
+        {site && <span className="d-btn">{["Instagram", "Facebook"].includes(site) ? x.visit.replace("{site}", site) : x.visitSite}<ArrowUpRight size={20} {...ICON} /></span>}
+      </span>
+    </CardLink>
+  );
+}
+
 function SponsorLogos({ lang, sponsors, onChoose }) {
   const x = sponsorText(lang);
   const names = levelNames(lang);
-  return LEVELS.map((level) => {
-    const list = sponsors.filter((s) => s.level === level);
-    if (list.length === 0) return null;
-    const free = <><Plus size={30} {...ICON} strokeWidth={1.5} /><span>{x.yourLogo}</span></>;
-    return (
-      <div key={level} className={`sp-level is-${level}`}>
-        <h3><Medal place={LEVELS.indexOf(level) + 1} size={24} />{names[level]}</h3>
-        <ul>
-          {list.map((s) => {
-            const body = (
-              <>
-                <span className="sp-logo">{s.logo ? <img src={s.logo} alt="" loading="lazy" /> : <b>{s.name}</b>}</span>
-                <span className="sp-name">
-                  <strong>{s.name}</strong>
-                  {s.url && <small>{siteLabel(s.url)}<ArrowUpRight size={16} {...ICON} /></small>}
-                </span>
-              </>
-            );
-            return (
-              <li key={s.id}>
-                {s.url ? <a className="sp-card" href={s.url} target="_blank" rel="sponsored noopener noreferrer">{body}</a> : <div className="sp-card">{body}</div>}
-              </li>
-            );
-          })}
-          <li>
-            {onChoose ? (
-              <button type="button" className="sp-free" onClick={() => onChoose(level)}>{free}</button>
-            ) : (
-              <a className="sp-free" href={PATHS.sponsors}>{free}</a>
-            )}
-          </li>
-        </ul>
-      </div>
-    );
-  });
+  return (
+    <>
+      {LEVELS.map((level) => {
+        const list = sponsors.filter((s) => s.level === level);
+        if (list.length === 0) return null;
+        const place = LEVELS.indexOf(level) + 1;
+        return (
+          <div key={level} className={`sp-level is-${level}`}>
+            {level !== "gold" && <h3><Medal place={place} size={28} />{names[level]}</h3>}
+            <ul>
+              {list.map((s) => (
+                <li key={s.id}>
+                  {level === "gold" ? (
+                    <GoldCard sponsor={s} x={x} />
+                  ) : (
+                    <CardLink url={s.url} className="sp-card">
+                      <Logo sponsor={s} />
+                      <span className="sp-name">
+                        <strong>{s.name}</strong>
+                        {s.url && <small>{siteLabel(s.url)}<ArrowUpRight size={16} {...ICON} /></small>}
+                      </span>
+                    </CardLink>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+      {onChoose && (
+        <button type="button" className="sp-free" onClick={() => onChoose("other")}>
+          <Plus size={26} {...ICON} /><span>{x.yourLogo}</span><b>{x.become}<ArrowRight size={20} {...ICON} /></b>
+        </button>
+      )}
+    </>
+  );
 }
 
 // ---------- the block on the home page ----------

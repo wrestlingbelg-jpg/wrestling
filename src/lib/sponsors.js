@@ -133,5 +133,5 @@ export function getSponsors(overrides = []) {
   if (!Array.isArray(items)) return [];
   return items
     .filter((s) => s && s.name && LEVELS.includes(s.level))
-    .map((s) => ({ ...s, url: cleanUrl(s.url) || "", logo: /^https?:\/\//.test(s.logo || "") ? s.logo : "" }));
+    .map((s) => ({ ...s, url: cleanUrl(s.url) || "", logo: /^https?:\/\//.test(s.logo || "") ? s.logo : "", plate: ["dark", "light"].includes(s.plate) ? s.plate : "" }));
 }

@@ -139,7 +139,7 @@ export default function AuthScreen({
       <aside className="auth-side">
         <img className="auth-photo" {...photo} alt="" />
         <span className="auth-brand">
-          <img src={logoUrl} alt="" width="76" height="76" />
+          <img src={logoUrl} alt="" width="82" height="76" />
           <img src={wordmarkUrl} alt="Wrestling Gym" width="164" height="15" />
         </span>
         <div className="auth-panel">

@@ -668,7 +668,7 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, p
     <footer className="d-footer">
       <div className="d-wrap d-footer-in">
         <a className="d-footer-brand" href={PATHS.home}>
-          <img src={logo} alt="" width="900" height="911" loading="lazy" />
+          <img src={logo} alt="" width="900" height="831" loading="lazy" />
           <span><strong>Wrestling Gym</strong>{t.brandSub.replace(/\s*•\s*/g, ", ")}</span>
         </a>
         <div className="d-footer-hours">

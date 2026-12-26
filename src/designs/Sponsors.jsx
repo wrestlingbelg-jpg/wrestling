@@ -445,7 +445,7 @@ export function SponsorsPage({ t, photos, lang, packs, sponsors, instagramUrl, p
           </div>
           <figure className="sp-lockup">
             <div>
-              <img src={logoUrl} alt="" width="900" height="911" />
+              <img src={logoUrl} alt="" width="900" height="831" />
               <strong>Wrestling Gym</strong>
               <span>{x.supported}</span>
               <em>{form.company.trim() || x.yourCompany}</em>

@@ -6,9 +6,9 @@ import { photoProps } from "../lib/sitePhotos";
 const RED = "#d9291d";
 const DARK_RED = "#a81b12";
 
-// The round club logo.
+// The club logo.
 function Mark({ x, y, width }) {
-  return <image href={markUrl} x={x} y={y} width={width} height={(width * 911) / 900} />;
+  return <image href={markUrl} x={x} y={y} width={width} height={(width * 831) / 900} />;
 }
 
 // The name in one or two lines, as large as the box allows.
@@ -57,7 +57,7 @@ export function Singlet({ name }) {
         <path d="M66 508 C104 522 152 524 194 514 M354 508 C316 522 268 524 226 514" fill="none" stroke="#17171a" strokeWidth="7" />
       </g>
       <path d="M160 10 C160 92 176 146 210 146 C244 146 260 92 260 10 M112 14 C112 96 104 146 76 178 M308 14 C308 96 316 146 344 178" fill="none" stroke={RED} strokeWidth="6" />
-      <Mark x={169} y={156} width={82} />
+      <Mark x={165} y={158} width={90} />
       <Name text={name} cx={210} cy={286} width={196} height={82} />
     </svg>
   );
@@ -81,7 +81,7 @@ function Shirt({ name }) {
       <g fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" opacity=".22">
         <path d="M136 206 C150 230 150 262 142 292" /><path d="M304 206 C290 230 290 262 298 292" /><path d="M150 326 C180 336 206 336 226 330" />
       </g>
-      <Mark x={174} y={86} width={92} />
+      <Mark x={170} y={86} width={100} />
       <Name text={name} cx={220} cy={212} width={150} height={64} />
     </svg>
   );
@@ -103,7 +103,7 @@ function Banner({ name }) {
       <path d="M34 62 H414 V212 H34 Z" fill="#000" opacity=".35" />
       <rect x="28" y="54" width="384" height="150" fill="#0a0a0a" />
       <path d="M176 54 H412 V204 H146 Z" fill="#fff" />
-      <Mark x={42} y={74} width={110} />
+      <Mark x={39} y={76} width={114} />
       <Name text={name} cx={286} cy={129} width={196} height={98} fill="#0a0a0a" />
       <g fill="#8a8d94"><circle cx="38" cy="64" r="4" /><circle cx="402" cy="64" r="4" /><circle cx="38" cy="194" r="4" /><circle cx="402" cy="194" r="4" /></g>
     </svg>
@@ -126,7 +126,7 @@ function Flag({ name }) {
       <g clipPath={`url(#c${id})`}>
         <rect x="70" y="20" width="340" height="270" fill="#0f0f11" />
         <path d="M70 176 L410 150 V300 H70 Z" fill={RED} />
-        <Mark x={186} y={66} width={104} />
+        <Mark x={182} y={68} width={110} />
         <Name text={name} cx={240} cy={206} width={272} height={62} />
         <rect x="70" y="20" width="340" height="270" fill={`url(#l${id})`} />
       </g>

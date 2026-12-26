@@ -1374,7 +1374,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       {confirmDialog}
       <aside className="admin-sidebar">
         <div className="adm-brand">
-          <img src={logoUrl} alt="" width="48" height="48" />
+          <img src={logoUrl} alt="" width="52" height="48" />
           <strong>{x.brand}</strong>
         </div>
         <nav className="admin-nav" aria-label={x.menu}>

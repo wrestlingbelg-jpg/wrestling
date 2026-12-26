@@ -53,3 +53,27 @@ export function formatDays(lang, days) {
   const tail = rest.pop();
   return `${[names[first], ...rest].join(", ")} ${AND[lang] || AND.nl} ${tail}`;
 }
+
+// Short form for small places: "Ma, wo, vr" or "Ma – vr". Text that is not understood stays as it is.
+export function shortDays(lang, text) {
+  const days = parseDays(text);
+  if (!days) return String(text || "");
+  const names = dayNames(lang, "short").map((name) => name.replace(/\.$/, ""));
+  const on = names.filter((_, index) => days[index]);
+  const first = days.indexOf(true);
+  const last = days.lastIndexOf(true);
+  return on.length > 2 && last - first === on.length - 1 ? `${names[first]} – ${names[last]}` : on.join(", ");
+}
+
+// Groups that train on the same days at the same time share one line.
+export function shortSchedule(lang, items) {
+  const rows = [];
+  for (const item of items) {
+    const label = String(item.groupLabel || "").replace(/\s*\(.+\)$/, "");
+    const days = shortDays(lang, item.days);
+    const same = rows.find((row) => row.days === days && row.time === item.time);
+    if (same) same.labels.push(label.toLowerCase());
+    else rows.push({ labels: [label], days, time: item.time });
+  }
+  return rows;
+}

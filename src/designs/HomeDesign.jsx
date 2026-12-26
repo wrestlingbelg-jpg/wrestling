@@ -23,7 +23,7 @@ import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
 import { videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
-import { dayNames, parseDays } from "./schedule";
+import { dayNames, parseDays, shortSchedule } from "./schedule";
 
 // One icon style for the whole site.
 const ICON = { strokeWidth: 1.75, "aria-hidden": true };
@@ -667,27 +667,19 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, p
   return (
     <footer className="d-footer">
       <div className="d-wrap d-footer-in">
-        <div className="d-footer-brand">
+        <a className="d-footer-brand" href={PATHS.home}>
           <img src={logo} alt="" width="900" height="911" loading="lazy" />
-          <strong>Wrestling Gym</strong>
-          <p>{t.brandSub.replace(/\s*•\s*/g, ", ")}</p>
-        </div>
-        <nav aria-label={x.pages}>
-          <h2>{x.pages}</h2>
-          <ul>
-            {navItems.map((item) => <li key={item.id}><a href={item.href}>{item.label}</a></li>)}
-            <li><a href={PATHS.trial}>{t.nav.cta}</a></li>
-          </ul>
-        </nav>
-        <div>
+          <span><strong>Wrestling Gym</strong>{t.brandSub.replace(/\s*•\s*/g, ", ")}</span>
+        </a>
+        <div className="d-footer-hours">
           <h2>{x.hours}</h2>
           <ul>
-            {t.scheduleSection.items.map((item, idx) => (
-              <li key={item.id || idx}><strong>{String(item.groupLabel || "").replace(/\s*\(.+\)$/, "")}</strong>{item.days}, <span className="d-nowrap">{item.time}</span></li>
+            {shortSchedule(lang, t.scheduleSection.items).map((row) => (
+              <li key={row.labels.join()}><strong>{row.labels.join(", ")}</strong><span>{row.days}</span><span className="d-nowrap">{row.time}</span></li>
             ))}
           </ul>
         </div>
-        <div>
+        <div className="d-footer-contact">
           <h2>{x.contact}</h2>
           <ul>
             <li><a href={mapsUrl} target="_blank" rel="noreferrer"><MapPin size={20} {...ICON} /><span><Place text={t.footer.clubText} /></span></a></li>
@@ -697,6 +689,12 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, p
         </div>
       </div>
       <div className="d-wrap d-footer-end">
+        <nav aria-label={x.pages}>
+          <ul>
+            {navItems.map((item) => <li key={item.id}><a href={item.href}>{item.label}</a></li>)}
+            <li><a href={PATHS.trial}>{t.nav.cta}</a></li>
+          </ul>
+        </nav>
         <span>© {new Date().getFullYear()} Wrestling Gym. {t.appMessages.allRightsReserved}</span>
       </div>
     </footer>

@@ -12,7 +12,6 @@ const ICON = { strokeWidth: 1.75, "aria-hidden": true };
 const TEXT = {
   nl: {
     goldSponsor: "Gouden sponsor",
-    helps: "Steunt de jonge worstelaars van Sint-Niklaas.",
     visit: "Bekijk op {site}",
     visitSite: "Naar de website",
     tryLabel: "Typ de naam van je bedrijf",
@@ -55,7 +54,6 @@ const TEXT = {
   },
   en: {
     goldSponsor: "Gold sponsor",
-    helps: "Supports the young wrestlers of Sint-Niklaas.",
     visit: "View on {site}",
     visitSite: "Go to the website",
     tryLabel: "Type your company name",
@@ -98,7 +96,6 @@ const TEXT = {
   },
   ru: {
     goldSponsor: "Золотой спонсор",
-    helps: "Поддерживает юных борцов Синт-Никласа.",
     visit: "Открыть {site}",
     visitSite: "Перейти на сайт",
     tryLabel: "Введите название компании",
@@ -177,10 +174,9 @@ function GoldCard({ sponsor, x }) {
     <CardLink url={sponsor.url} className="sp-main">
       <span className="sp-stage"><Logo sponsor={sponsor} /></span>
       <span className="sp-about">
-        <span className="sp-rank"><Medal place={1} size={30} />{x.goldSponsor}</span>
+        <span className="sp-rank"><Medal place={1} size={22} />{x.goldSponsor}</span>
         <strong>{sponsor.name}</strong>
-        <span className="sp-helps">{x.helps}</span>
-        {site && <span className="d-btn">{["Instagram", "Facebook"].includes(site) ? x.visit.replace("{site}", site) : x.visitSite}<ArrowUpRight size={20} {...ICON} /></span>}
+        {site && <span className="sp-visit">{["Instagram", "Facebook"].includes(site) ? x.visit.replace("{site}", site) : x.visitSite}<ArrowUpRight size={18} {...ICON} /></span>}
       </span>
     </CardLink>
   );

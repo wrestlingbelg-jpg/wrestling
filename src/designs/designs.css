@@ -614,35 +614,37 @@ main:focus { outline: none; }
 .sp-invite .d-lead { margin-top: 20px; }
 .sp-current h2 { margin-bottom: 40px; }
 .sp-current { padding-top: 0; }
-.sp-level + .sp-level { margin-top: 48px; }
+.sp-level + .sp-level { margin-top: 32px; }
 .sp-level ul { display: grid; gap: 20px; }
 .sp-level.is-gold { --medal: var(--gold); }
-.sp-level.is-silver { --medal: var(--silver); --h: 210px; }
-.sp-level.is-bronze { --medal: var(--bronze); --h: 140px; }
-.sp-level.is-silver ul { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); }
-.sp-level.is-bronze ul { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); }
+.sp-level.is-silver { --medal: var(--silver); --h: 112px; }
+.sp-level.is-bronze { --medal: var(--bronze); --h: 80px; }
+.sp-level.is-silver ul { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+.sp-level.is-bronze ul { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
 .sp-level h3 { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font: 700 22px/1.3 var(--d-text); font-style: normal; text-transform: none; }
 .sp-level h3 svg, .sp-rank svg { flex: none; color: var(--medal); }
 .sp-logo { display: grid; place-items: center; min-width: 0; text-align: center; }
 .sp-logo img { display: block; max-width: 100%; object-fit: contain; transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
 .sp-logo.is-light img { padding: 16px; background: #fff; }
-.sp-logo b { font: var(--d-weight) clamp(28px, 2.6vw, 40px)/1 var(--d-display); font-style: var(--d-slant, normal); text-transform: uppercase; overflow-wrap: anywhere; }
+.sp-logo b { font: var(--d-weight) 26px/1 var(--d-display); font-style: var(--d-slant, normal); text-transform: uppercase; overflow-wrap: anywhere; }
 a.sp-card:hover .sp-logo img, a.sp-main:hover .sp-logo img { transform: scale(1.04); }
-/* gold: one wide card for each sponsor */
-.sp-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); min-height: clamp(360px, 31vw, 470px); background: var(--d-panel); color: #fff; text-decoration: none; }
-.sp-stage { position: relative; display: grid; place-items: center; overflow: hidden; padding: 34px clamp(70px, 7vw, 110px) 34px 34px; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 72px) 100%, 0 100%); }
-.sp-stage::before { content: ""; position: absolute; inset: -1px 0; background: radial-gradient(circle at calc(50% - 18px) 50%, transparent 0 236px, #29292e 237px 262px, transparent 263px) #050506; clip-path: polygon(0 0, calc(100% - 10px) 0, calc(100% - 82px) 100%, 0 100%); }
+/* gold: two cards in a row, one sponsor fills the row */
+.sp-level.is-gold ul { grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 16px; }
+.sp-main { display: grid; grid-template-columns: clamp(210px, 19vw, 270px) minmax(0, 1fr); height: 100%; min-height: 200px; background: var(--d-panel); color: #fff; text-decoration: none; transition: background .2s; }
+a.sp-main:hover { background: #1f1f23; }
+.sp-stage { position: relative; display: grid; place-items: center; overflow: hidden; padding: 20px 52px 20px 20px; background: var(--gold); clip-path: polygon(0 0, 100% 0, calc(100% - 32px) 100%, 0 100%); }
+.sp-stage::before { content: ""; position: absolute; inset: -1px 0; background: #050506; clip-path: polygon(0 0, calc(100% - 6px) 0, calc(100% - 38px) 100%, 0 100%); }
 .sp-stage .sp-logo { position: relative; }
-.sp-stage img { max-height: clamp(270px, 25vw, 370px); }
-.sp-stage b { font-size: clamp(40px, 4.4vw, 72px); }
-.sp-about { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; padding: 36px clamp(24px, 3.4vw, 56px) 36px clamp(10px, 1.6vw, 26px); }
+.sp-stage img { max-height: 156px; }
+.sp-stage .is-light img { padding: 10px; }
+.sp-stage b { font-size: 26px; }
+.sp-about { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; padding: 20px 22px 20px 12px; }
 .sp-rank.sp-rank svg { color: var(--gold); }
-.sp-rank { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 20px; font-weight: 700; line-height: 1.3; }
-.sp-about strong { max-width: 100%; margin-top: 14px; font: var(--d-weight) clamp(46px, 5.6vw, 92px)/.92 var(--d-display); font-style: var(--d-slant, normal); text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; }
-.sp-helps { margin-top: 18px; color: #dadade; font-size: 20px; line-height: 1.45; text-wrap: balance; }
-.sp-about .d-btn { margin-top: 30px; }
-.sp-about .d-btn svg, .sp-name svg { transition: transform .2s; }
-a.sp-main:hover .d-btn svg, a.sp-card:hover .sp-name svg { transform: translate(3px, -3px); }
+.sp-rank { display: flex; align-items: center; gap: 8px; color: var(--gold); font-size: 16px; font-weight: 700; line-height: 1.3; }
+.sp-about strong { max-width: 100%; margin-top: 8px; font: var(--d-weight) clamp(32px, 2.9vw, 44px)/.95 var(--d-display); font-style: var(--d-slant, normal); text-transform: uppercase; overflow-wrap: anywhere; text-wrap: balance; }
+.sp-visit { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding-bottom: 3px; border-bottom: 2px solid var(--d-red-text); font-size: 17px; font-weight: 600; line-height: 1.3; }
+.sp-visit svg, .sp-name svg { flex: none; transition: transform .2s; }
+a.sp-main:hover .sp-visit svg, a.sp-card:hover .sp-name svg { transform: translate(3px, -3px); }
 /* silver and bronze */
 .sp-card { display: flex; flex-direction: column; height: 100%; border-top: 6px solid var(--medal); background: var(--d-panel); color: inherit; text-decoration: none; }
 .sp-card .sp-logo { height: calc(var(--h) + 48px); padding: 24px; }
@@ -664,12 +666,18 @@ a.sp-main:hover .d-btn svg, a.sp-card:hover .sp-name svg { transform: translate(
   .sp-packs h2 { margin-bottom: 32px !important; }
   .auth-form.auth-form .sp-choice { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sp-invite .d-btn { width: 100%; }
-  .sp-main { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .sp-stage { padding: 34px 24px 62px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 34px), 0 100%); }
-  .sp-stage::before { background: radial-gradient(circle at 50% calc(50% - 14px), transparent 0 162px, #29292e 163px 180px, transparent 181px) #050506; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 42px), 0 calc(100% - 8px)); }
-  .sp-stage img { max-height: 250px; }
-  .sp-about { padding: 20px 22px 32px; }
-  .sp-about .d-btn { width: 100%; justify-content: center; }
+  .sp-main { grid-template-columns: 150px minmax(0, 1fr); min-height: 150px; }
+  .sp-stage { padding: 14px 34px 14px 12px; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
+  .sp-stage::before { clip-path: polygon(0 0, calc(100% - 5px) 0, calc(100% - 27px) 100%, 0 100%); }
+  .sp-stage img { max-height: 112px; }
+  .sp-about { padding: 14px 14px 14px 8px; }
+  .sp-about strong { font-size: 27px; }
+  .sp-rank { font-size: 15px; }
+  .sp-visit { margin-top: 10px; font-size: 16px; }
+  .sp-level.is-silver ul, .sp-level.is-bronze ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sp-level.is-silver, .sp-level.is-bronze { --h: 84px; }
+  .sp-card .sp-logo { height: calc(var(--h) + 28px); padding: 14px; }
+  .sp-name { padding: 12px 14px 14px; }
   .sp-free b { margin-left: 0; width: 100%; }
 }
 

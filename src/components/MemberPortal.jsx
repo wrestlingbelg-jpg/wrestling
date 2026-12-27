@@ -5,6 +5,7 @@ import { TRANSLATIONS } from "../translations";
 import AdminPanel from "./AdminPanel";
 import AuthScreen, { authText } from "./AuthScreen";
 import { endRecovery } from "../lib/recovery";
+import { getMembershipSettings, mailMember, MEMBERSHIP_KEY } from "../lib/membership";
 import MemberCabinet from "./MemberCabinet";
 
 function getTodayIso() {
@@ -49,6 +50,10 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
   const [notices, setNotices] = useState([]);
   const [payments, setPayments] = useState([]);
   const [dataLoading, setDataLoading] = useState(false);
+  const [visits, setVisits] = useState([]);
+  const [clubPayments, setClubPayments] = useState([]);
+  const [settings, setSettings] = useState(() => getMembershipSettings());
+  const [requests, setRequests] = useState([]); // certificates of the OCMW
 
   const [contactInput, setContactInput] = useState("");
   const [profileNotice, setProfileNotice] = useState("");
@@ -177,6 +182,17 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
         .in("member_id", memberIds)
         .order("period_month", { ascending: false });
       setPayments(paymentRows || []);
+      // these tables exist after SQL script 9; without them the cabinet works as before
+      const [{ data: visitRows }, { data: clubRows }, { data: settingRows }, { data: requestRows }] = await Promise.all([
+        supabase.from("trial_visits").select("*").in("member_id", memberIds),
+        supabase.from("club_payments").select("*").in("member_id", memberIds).order("created_at", { ascending: false }),
+        supabase.from("site_content_overrides").select("*").eq("content_key", MEMBERSHIP_KEY),
+        supabase.from("ocmw_requests").select("*").in("member_id", memberIds),
+      ]);
+      setRequests(requestRows || []);
+      setVisits(visitRows || []);
+      setClubPayments(clubRows || []);
+      setSettings(getMembershipSettings(settingRows || []));
     } else {
       setPayments([]);
     }
@@ -193,6 +209,26 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
       setSelectedMemberId("");
     }
   }, [session, userIsAdmin, loadMemberData]);
+
+  // Both return true when it worked. The coach still has to confirm.
+  const handleClaim = async (member) => {
+    const { error } = await supabase.rpc("claim_club_payment", { p_member: member.id });
+    if (error) return false;
+    mailMember(member.id);
+    await loadMemberData();
+    return true;
+  };
+  const handleAttest = async (member, file) => {
+    const extension = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png" }[file.type];
+    const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+    const { error: uploadError } = await supabase.storage.from("attesten").upload(path, file, { contentType: file.type });
+    if (uploadError) return false;
+    const { error } = await supabase.rpc("submit_ocmw", { p_member: member.id, p_path: path, p_name: file.name });
+    if (error) return false;
+    mailMember(member.id);
+    await loadMemberData();
+    return true;
+  };
 
   const activeProfile =
     profiles.find((p) => p.id === selectedMemberId) || profiles[0] || null;
@@ -554,6 +590,12 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
       onSelectProfile={setSelectedMemberId}
       notices={notices}
       payments={payments}
+      visits={visits}
+      clubPayments={clubPayments}
+      settings={settings}
+      requests={requests}
+      onClaim={() => handleClaim(activeProfile)}
+      onAttest={(file) => handleAttest(activeProfile, file)}
       dataLoading={dataLoading}
       isStaff={userIsAdmin}
       onOpenAdmin={() => setViewMode("admin")}

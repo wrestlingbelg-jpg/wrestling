@@ -1380,3 +1380,56 @@ html.splash-lock body {
 /* First visit: wait for the club's own texts instead of flashing the defaults */
 .page-loading{min-height:100vh;display:grid;place-items:center;opacity:0;animation:page-loading .4s ease .25s forwards}
 @keyframes page-loading{to{opacity:.7}}
+
+/* Membership: trial sessions and the yearly fee */
+.mem-card{--mem:#fbbf24;padding:24px 26px;border-left:5px solid var(--mem);background:rgba(255,255,255,.04)}
+.mem-card.is-active{--mem:#34d399}
+.mem-card.is-trial_over,.mem-card.is-expired{--mem:#ef4444}
+.mem-card.is-legacy{--mem:#8b8b93}
+.mem-card h4{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:24px;line-height:1.2;text-wrap:balance}
+.mem-card h4 svg{flex:none;color:var(--mem)}
+.mem-card p{max-width:62ch;margin:0;color:var(--text-secondary);font-size:16px;line-height:1.55}
+.mem-visits{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0;padding:0;list-style:none}
+.mem-visits li{display:grid;place-items:center;width:48px;height:48px;border:2px solid #6a6a72;border-radius:50%;font-size:18px;font-weight:700}
+.mem-visits li.is-done{border-color:var(--mem);background:var(--mem);color:#0a0a0a}
+.mem-pay{display:grid;gap:18px;margin-top:20px;padding-top:20px;border-top:1px solid var(--border-strong)}
+.mem-pay .btn{justify-self:start;min-height:50px;padding-inline:24px;font-size:16px}
+.mem-pay small{color:var(--muted);font-size:14px;line-height:1.5}
+.mem-choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:12px;margin:0;padding:0;border:0}
+.mem-choice legend{margin-bottom:12px;padding:0;font-size:18px;font-weight:700}
+.mem-choice label{position:relative;display:grid;gap:4px;padding:16px 18px 16px 50px;border:2px solid var(--border-strong);cursor:pointer}
+.mem-choice label:hover{border-color:#8b8b93}
+.mem-choice label.is-on{border-color:#ef4444;background:rgba(239,68,68,.1)}
+.mem-choice label:focus-within{outline:3px solid #fff;outline-offset:2px}
+.mem-choice input{position:absolute;left:18px;top:19px;width:20px;height:20px;margin:0;accent-color:#ef4444}
+.mem-choice input,.mem-choice input:focus{min-height:0;padding:0;box-shadow:none}
+.mem-choice input:focus-visible{outline:none}
+.mem-choice span{font-size:16px;font-weight:600}
+.mem-choice strong{font-size:28px;line-height:1.15}
+.mem-qr{display:grid;grid-template-columns:230px minmax(0,1fr);gap:26px;align-items:start}
+.mem-qr>svg{display:block;width:100%;height:auto}
+.mem-qr>div{display:grid;gap:12px}
+.mem-narrow{display:none}
+.mem-qr dl{display:grid;margin:0}
+.mem-qr dl>div{display:grid;grid-template-columns:104px minmax(0,1fr) 44px;gap:8px;align-items:center;border-bottom:1px solid var(--border-strong)}
+.mem-qr dt{color:var(--muted);font-size:15px}
+.mem-qr dd{margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.mem-copy{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--text);cursor:pointer}
+.mem-copy:hover{background:rgba(255,255,255,.1)}
+.mem-attest{display:grid;gap:14px}
+.mem-file{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.mem-file span{font-size:16px;overflow-wrap:anywhere}
+.mem-message,.mem-card p.mem-message{max-width:none;margin:0;padding:14px 18px;background:rgba(251,191,36,.14);color:var(--text);font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.mem-card>.mem-message{margin-top:18px}
+.mem-message strong{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-size:18px}
+.mem-message strong svg{flex:none;color:#fbbf24}
+.mem-card p.mem-message.is-paid{background:rgba(52,211,153,.18)}
+.mem-card p.mem-message.is-failed{background:rgba(239,68,68,.2)}
+@media (max-width:760px){
+  .mem-card{padding:20px 18px}
+  .mem-qr{grid-template-columns:minmax(0,1fr)}
+  .mem-qr>svg{order:2;max-width:230px}
+  .mem-wide{display:none}
+  .mem-narrow{display:block}
+  .mem-qr dl>div{grid-template-columns:92px minmax(0,1fr) 44px}
+}

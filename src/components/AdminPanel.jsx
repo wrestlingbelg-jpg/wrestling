@@ -27,6 +27,8 @@ import {
 } from "lucide-react";
 import { useConfirm } from "./ConfirmDialog";
 import SiteEditor from "./SiteEditor";
+import MembershipManager from "./admin/MembershipManager";
+import { getMembershipSettings, groupTitle, mailMember, memberState } from "../lib/membership";
 import SponsorManager from "./admin/SponsorManager";
 import VideoManager from "./admin/VideoManager";
 import { PostPhotoField } from "./admin/PhotoField";
@@ -42,22 +44,22 @@ const GROUP_KEYS = ["Beginners", "Kinderen", "Volwassenen"];
 
 const OVERVIEW_TEXT = {
   nl: {
-        newRequests: "Nieuwe aanvragen", pendingAccounts: "Accounts wachten", activeMembers: "Actieve leerlingen",
-    paidMonth: "Betaald deze maand", unpaid: "Nog niet betaald", absences: "Afwezigheidsmeldingen",
+        newRequests: "Nieuwe aanvragen", pendingAccounts: "Accounts wachten", inTeams: "In de groepen", inTrial: "In proefperiode",
+    mustPay: "Wacht op betaling", toCheck: "Betalingen en attesten nakijken", absences: "Afwezigheidsmeldingen",
     allClear: "Alles is afgehandeld. Geen openstaande aanvragen.",
     open: "Openen", requestSub: "Nieuwe aanvraag", accountSub: "Account wacht op goedkeuring",
     quickPost: "Nieuw bericht", quickSite: "Site bewerken", quickMember: "Leerlingen",
   },
   en: {
-        newRequests: "New requests", pendingAccounts: "Accounts waiting", activeMembers: "Active students",
-    paidMonth: "Paid this month", unpaid: "Not paid yet", absences: "Absence notices",
+        newRequests: "New requests", pendingAccounts: "Accounts waiting", inTeams: "In the groups", inTrial: "In trial",
+    mustPay: "Waiting for payment", toCheck: "Payments and certificates to check", absences: "Absence notices",
     allClear: "All clear. No pending requests.",
     open: "Open", requestSub: "New request", accountSub: "Account waiting for approval",
     quickPost: "New post", quickSite: "Edit site", quickMember: "Students",
   },
   ru: {
-        newRequests: "Новые заявки", pendingAccounts: "Аккаунты ждут", activeMembers: "Активные ученики",
-    paidMonth: "Оплатили в этом месяце", unpaid: "Ещё не оплатили", absences: "Уведомления о пропусках",
+        newRequests: "Новые заявки", pendingAccounts: "Аккаунты ждут", inTeams: "В командах", inTrial: "На пробном",
+    mustPay: "Ждут оплаты", toCheck: "Проверить оплаты и справки", absences: "Уведомления о пропусках",
     allClear: "Всё обработано. Новых заявок нет.",
     open: "Открыть", requestSub: "Новая заявка", accountSub: "Аккаунт ждёт одобрения",
     quickPost: "Новый пост", quickSite: "Редактировать сайт", quickMember: "Ученики",
@@ -275,15 +277,9 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   const [absences, setAbsences] = useState([]);
   const [accounts, setAccounts] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [paymentMonth, setPaymentMonth] = useState(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    return `${y}-${m}`;
-  });
-  const [feeDrafts, setFeeDrafts] = useState({});
-  const [savingFeeId, setSavingFeeId] = useState(null);
-  const [togglingPaymentId, setTogglingPaymentId] = useState(null);
+  const [visits, setVisits] = useState([]);
+  const [ocmwRequests, setOcmwRequests] = useState([]);
+  const [clubReady, setClubReady] = useState(true); // false until script 9 has been run
   const [cmsPosts, setCmsPosts] = useState([]);
   const [cmsOverrides, setCmsOverrides] = useState([]);
   const [postForm, setPostForm] = useState({
@@ -383,6 +379,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       { data: payData, error: payError },
       { data: postsData },
       { data: overridesData },
+      { data: visitData },
+      { data: ocmwData, error: ocmwError },
     ] = await Promise.all([
       supabase
         .from("trial_requests")
@@ -401,7 +399,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         .select("*")
         .order("created_at", { ascending: false }),
       supabase
-        .from("membership_payments")
+        .from("club_payments")
         .select("*")
         .order("created_at", { ascending: false }),
       supabase
@@ -410,6 +408,12 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         .order("created_at", { ascending: false }),
       supabase
         .from("site_content_overrides")
+        .select("*"),
+      supabase
+        .from("trial_visits")
+        .select("*"),
+      supabase
+        .from("ocmw_requests")
         .select("*"),
     ]);
 
@@ -435,25 +439,12 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       } else {
         setAccounts(accData || []);
       }
-      if (!payError) {
-        setPayments(payData || []);
-      }
-      setMembers((prevMembers) => {
-        const nextList = memData || [];
-        setFeeDrafts((prevDrafts) => {
-          const updated = { ...prevDrafts };
-          nextList.forEach((m) => {
-            if (updated[m.id] === undefined) {
-              updated[m.id] =
-                m.monthly_fee !== undefined && m.monthly_fee !== null
-                  ? String(m.monthly_fee)
-                  : "0";
-            }
-          });
-          return updated;
-        });
-        return nextList;
-      });
+      if (!payError) setPayments(payData || []);
+      // the tables of script 9
+      const missing = [payError, ocmwError].some((e) => ["42P01", "PGRST205"].includes(e?.code));
+      if (missing || (!payError && !ocmwError)) setClubReady(!missing);
+      setOcmwRequests(ocmwData || []);
+      setVisits(visitData || []);
       setCmsPosts(postsData || []);
       setCmsOverrides(overridesData || []);
     }
@@ -573,6 +564,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     }
 
     setNotice(message);
+    if (memberId) mailMember(memberId);
     await loadData();
   };
 
@@ -675,6 +667,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         group: t.groups?.[groupKey] || groupKey,
       })
     );
+    if (cardId) mailMember(cardId);
     await loadData();
   };
 
@@ -743,6 +736,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         coach_notes: "",
       });
       setNotice(t.memberAddedNotice);
+      if (matchedAccount && created?.id) mailMember(created.id);
       await loadData();
     }
   };
@@ -1049,7 +1043,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       rows.map((row) => {
         const saved = cmsOverrides.find((o) => o.content_key === row.content_key && o.lang === row.lang);
         // fields of this row that the editor does not show stay as they are
-        const value_json = ["photos", "videos", "design", "layout", "sponsors", "sponsor_packs"].includes(row.content_key)
+        const value_json = ["photos", "videos", "design", "layout", "sponsors", "sponsor_packs", "membership"].includes(row.content_key)
           ? row.value_json
           : { ...(saved?.value_json || {}), ...row.value_json };
         return { lang: row.lang, content_key: row.content_key, value_json, updated_at: now };
@@ -1066,87 +1060,11 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     return true;
   };
 
-  const handleSaveMemberFeeRun = async (member) => {
-    if (!supabase) return;
-    setSavingFeeId(member.id);
-    setNotice("");
-    const rawVal = String(feeDrafts[member.id] ?? member.monthly_fee ?? "0").replace(",", ".");
-    const parsedFee = Number.parseFloat(rawVal);
-    const safeFee = Number.isFinite(parsedFee) && parsedFee >= 0 ? Number(parsedFee.toFixed(2)) : 0;
-
-    const { error } = await supabase
-      .from("members")
-      .update({ monthly_fee: safeFee })
-      .eq("id", member.id);
-
-    setSavingFeeId(null);
-    if (error) {
-      setNotice(`Ошибка сохранения суммы взноса: ${error.message}`);
-      return;
-    }
-    setNotice(`Ежемесячный взнос для «${member.full_name}» обновлён: ${safeFee.toFixed(2)} €`);
-    await loadData();
-  };
-
-  const handleTogglePaymentStatusRun = async (member, existingPayment) => {
-    if (!supabase) return;
-    setTogglingPaymentId(`${member.id}-${paymentMonth}`);
-    setNotice("");
-
-    const rawVal = String(feeDrafts[member.id] ?? existingPayment?.amount ?? member.monthly_fee ?? "0").replace(",", ".");
-    const parsedFee = Number.parseFloat(rawVal);
-    const amount = Number.isFinite(parsedFee) && parsedFee >= 0 ? Number(parsedFee.toFixed(2)) : 0;
-
-    const isCurrentlyPaid = existingPayment?.status === "paid";
-    const nextStatus = isCurrentlyPaid ? "unpaid" : "paid";
-    const paidAt = nextStatus === "paid" ? new Date().toISOString() : null;
-
-    const { error } = await supabase.from("membership_payments").upsert(
-      [
-        {
-          member_id: member.id,
-          period_month: paymentMonth,
-          amount,
-          status: nextStatus,
-          payment_method: member.payment_method || "bank_transfer",
-          paid_at: paidAt,
-          updated_at: new Date().toISOString(),
-        },
-      ],
-      { onConflict: "member_id,period_month" }
-    );
-
-    if (error) {
-      setTogglingPaymentId(null);
-      setNotice(`Ошибка обновления оплаты: ${error.message}`);
-      return;
-    }
-
-    if (nextStatus === "paid") {
-      const [yStr, mStr] = paymentMonth.split("-");
-      const yNum = Number.parseInt(yStr, 10);
-      const mNum = Number.parseInt(mStr, 10);
-      if (yNum && mNum) {
-        const lastDay = new Date(yNum, mNum, 0).getDate();
-        const paidUntilStr = `${yStr}-${mStr}-${String(lastDay).padStart(2, "0")}`;
-        await supabase
-          .from("members")
-          .update({ paid_until: paidUntilStr, monthly_fee: amount })
-          .eq("id", member.id);
-      }
-    }
-
-    setTogglingPaymentId(null);
-    setNotice(
-      nextStatus === "paid"
-        ? `Оплата за ${paymentMonth} для «${member.full_name}» отмечена как оплаченная (${amount.toFixed(2)} €).`
-        : `Статус оплаты за ${paymentMonth} для «${member.full_name}» сброшен на «Не оплачено».`
-    );
-    await loadData();
-  };
-
   const handleDeleteMemberRun = async (memberId) => {
     if (!supabase) return;
+    // private documents do not stay behind when the student is deleted
+    const files = ocmwRequests.filter((q) => q.member_id === memberId && q.file_path).map((q) => q.file_path);
+    if (files.length > 0) await supabase.storage.from("attesten").remove(files);
     await supabase.from("members").delete().eq("id", memberId);
     await loadData();
   };
@@ -1161,7 +1079,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     if (!ok) return undefined;
     return fn(...args);
   };
-  const groupName = (g) => (g ? String(g) : "");
+  const groupName = (g) => (g ? groupTitle(g, lang) : "");
   const handleLogout = run("logout", null, handleLogoutRun);
   const handleConfirmRequest = run("confirmRequest", (req) => ({ name: req.name, group: groupName(req.group_key) }), handleConfirmRequestRun);
   const handleAddAccountToStudents = run(
@@ -1188,16 +1106,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   const handleCreatePost = run("createPost", () => ({ title: postForm.title.trim() }), handleCreatePostRun);
   const handleSaveEditPost = run("saveEditPost", () => ({ title: editingPostForm.title.trim() }), handleSaveEditPostRun);
   const handleDeletePost = run("deletePost", (post) => ({ title: post.title || post.id }), handleDeletePostRun);
-  const handleSaveMemberFee = run("saveFee", (m) => ({ name: m.full_name, amount: String(feeDrafts[m.id] ?? m.monthly_fee ?? "0") }), handleSaveMemberFeeRun);
-  const handleTogglePaymentStatus = run(
-    "togglePayment",
-    (m, existing) => ({
-      name: m.full_name,
-      month: paymentMonth,
-      state: existing?.status === "paid" ? (lang === "ru" ? "будет отмечено «не оплачено»" : lang === "en" ? "will be marked unpaid" : "wordt onbetaald") : (lang === "ru" ? "будет отмечено «оплачено»" : lang === "en" ? "will be marked paid" : "wordt betaald"),
-    }),
-    handleTogglePaymentStatusRun
-  );
   const confirmSaveSite = run("saveContent", null, handleSaveSite);
   const handleDeleteMember = run("deleteMember", (id) => ({ name: memberName(id) }), handleDeleteMemberRun);
 
@@ -1305,7 +1213,13 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
 
   const pendingCount = visibleRequests.filter((r) => r.status === "pending").length;
   const pendingAccountsCount = accounts.filter((a) => a.approved === false).length;
-  const paidThisMonth = payments.filter((p) => p.period_month === paymentMonth && p.status === "paid").length;
+  const clubSettings = getMembershipSettings(cmsOverrides);
+  const stateOf = (m) => memberState(m, visits, clubSettings).state;
+  const countState = (...states) => members.filter((m) => m.active !== false && states.includes(stateOf(m))).length;
+  const inTeams = countState("active", "legacy");
+  const inTrial = countState("trial");
+  const mustPay = countState("trial_over", "expired");
+  const toCheck = payments.filter((p) => p.status === "open" && p.method === "bank" && p.member_id).length + ocmwRequests.filter((q) => q.status === "submitted").length;
   const OV = OVERVIEW_TEXT[lang] || OVERVIEW_TEXT.nl;
   const newSponsorRequests = sponsorRequests.filter((r) => r.status === "new");
   const changeSponsorRequest = async (query) => {
@@ -1348,9 +1262,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     setCreatingPost(false);
     setTab(next);
   };
-  const unpaidCount = members.filter((m) => m.active !== false).length
-    ? Math.max(members.length - paidThisMonth, 0)
-    : 0;
   const navigation = [
     [null, [["overview", LayoutDashboard]]],
     [x.groupClub, [
@@ -1358,7 +1269,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       ["accounts", UserCog, pendingAccountsCount],
       ["members", Users],
       ["absences", BellOff, absences.length, "quiet"],
-      ["payments", Wallet, unpaidCount, "quiet"],
+      ["payments", Wallet, toCheck],
       ["sponsors", Handshake, newSponsorRequests.length],
     ]],
     [x.groupSite, [
@@ -1421,12 +1332,6 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
                 <ArrowLeft size={17} aria-hidden="true" />{x.back}
               </button>
             )}
-            {tab === "payments" && (
-              <label className="adm-inline">
-                <span>{x.month}</span>
-                <input type="month" value={paymentMonth} onChange={(e) => setPaymentMonth(e.target.value)} />
-              </label>
-            )}
             {tab !== "site" && (
               <button type="button" className="icon-btn" title={t.refreshBtn} aria-label={t.refreshBtn} onClick={loadData} disabled={dataLoading}>
                 <RefreshCw size={18} />
@@ -1449,9 +1354,10 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
             {[
               { key: "requests", label: OV.newRequests, value: pendingCount, tone: pendingCount > 0 ? "warn" : "", go: "requests" },
               { key: "accounts", label: OV.pendingAccounts, value: pendingAccountsCount, tone: pendingAccountsCount > 0 ? "warn" : "", go: "accounts" },
-              { key: "members", label: OV.activeMembers, value: members.filter((m) => m.active !== false).length, tone: "", go: "members" },
-              { key: "paid", label: OV.paidMonth, value: `${paidThisMonth}/${members.length}`, tone: "", go: "payments" },
-              { key: "unpaid", label: OV.unpaid, value: Math.max(members.length - paidThisMonth, 0), tone: members.length - paidThisMonth > 0 ? "bad" : "", go: "payments" },
+              { key: "members", label: OV.inTeams, value: inTeams, tone: "", go: "payments" },
+              { key: "trial", label: OV.inTrial, value: inTrial, tone: "", go: "payments" },
+              { key: "check", label: OV.toCheck, value: toCheck, tone: toCheck > 0 ? "warn" : "", go: "payments" },
+              { key: "unpaid", label: OV.mustPay, value: mustPay, tone: "", go: "payments" },
               { key: "absences", label: OV.absences, value: absences.length, tone: "", go: "absences" },
             ].map((card) => (
               <button key={card.key} type="button" className={`stat-card ${card.tone}`} onClick={() => openTab(card.go)}>
@@ -1820,97 +1726,22 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
           goTo={openTab}
         />
       ) : tab === "payments" ? (
-        <div>
-          {members.length === 0 ? (
-            <p style={{ color: "var(--muted)" }}>{x.noMembers}</p>
-          ) : (
-            <div className="admin-list">
-              {members.map((m) => {
-                const payRecord = payments.find(
-                  (p) => p.member_id === m.id && p.period_month === paymentMonth
-                );
-                const isPaid = payRecord?.status === "paid";
-                const feeInputVal =
-                  feeDrafts[m.id] !== undefined
-                    ? feeDrafts[m.id]
-                    : String(m.monthly_fee ?? 0);
-                const busyKey = `${m.id}-${paymentMonth}`;
-
-                return (
-                  <div key={m.id} className="admin-row">
-                    <div style={{ flex: "1 1 280px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          gap: 10,
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        <strong style={{ fontSize: 16 }}>{m.full_name}</strong>
-                        <span className="time-badge">
-                          {t.groups?.[m.group_key] || m.group_key}
-                        </span>
-                        <span
-                          className={`status-pill ${
-                            isPaid ? "status-confirmed" : "status-pending"
-                          }`}
-                        >
-                          {isPaid ? x.paid : x.unpaid}
-                        </span>
-                      </div>
-                      <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 4 }}>
-                        {m.contact || "—"}
-                        {m.paid_until ? `, ${x.paidUntil.toLowerCase()} ${m.paid_until}` : ""}
-                      </div>
-                    </div>
-
-                    <div className="admin-actions">
-                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={feeInputVal}
-                          onChange={(e) =>
-                            setFeeDrafts((prev) => ({
-                              ...prev,
-                              [m.id]: e.target.value,
-                            }))
-                          }
-                          style={{ width: 92, padding: "8px 10px", fontSize: 14 }}
-                          aria-label={`${x.fee}, EUR: ${m.full_name}`}
-                        />
-                        <span style={{ fontSize: 14, color: "var(--text-secondary)" }}>€</span>
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          disabled={savingFeeId === m.id}
-                          onClick={() => handleSaveMemberFee(m)}
-                        >
-                          {savingFeeId === m.id ? "…" : x.saveFee}
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        className={isPaid ? "btn btn-ghost" : "btn btn-primary"}
-                        disabled={togglingPaymentId === busyKey}
-                        onClick={() => handleTogglePaymentStatus(m, payRecord)}
-                      >
-                        {togglingPaymentId === busyKey
-                          ? "…"
-                          : isPaid
-                          ? x.undoPaid
-                          : x.markPaid}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <MembershipManager
+          lang={lang}
+          groups={Object.fromEntries(GROUP_KEYS.map((key) => [key, groupTitle(key, lang)]))}
+          members={members}
+          visits={visits}
+          payments={payments}
+          requests={ocmwRequests}
+          overrides={cmsOverrides}
+          ready={clubReady}
+          onSaveSettings={handleSaveSite}
+          onNotice={(text, bad) => {
+            setNotice(text);
+            setNoticeBad(bad);
+          }}
+          reload={loadData}
+        />
       ) : tab === "absences" ? (
         <div>
           {absences.length === 0 ? (
@@ -2025,6 +1856,9 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
                     >
                       {m.active ? t.activeStatus : t.pausedStatus}
                     </span>
+                    {clubReady && m.active && stateOf(m) !== "legacy" && (
+                      <span className={`status-pill ${{ active: "status-confirmed", trial: "status-pending" }[stateOf(m)] || "status-rejected"}`}>{x.memStates[stateOf(m)]}</span>
+                    )}
                   </div>
                   <div
                     style={{ fontSize: 14, color: "var(--text-secondary)", marginTop: 4 }}

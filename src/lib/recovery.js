@@ -22,6 +22,20 @@ function readLanguage() {
 }
 readLanguage();
 
+// The buttons in our letters: ?account=1 opens the account, ?beheer=1 opens the admin panel.
+function readEntry() {
+  if (typeof window === "undefined") return null;
+  const query = new URLSearchParams(window.location.search);
+  const admin = query.has("beheer");
+  if (!admin && !query.has("account")) return null;
+  query.delete("account");
+  query.delete("beheer");
+  const rest = query.toString();
+  window.history.replaceState(window.history.state, "", window.location.pathname + (rest ? `?${rest}` : "") + window.location.hash);
+  return { admin };
+}
+export const accountEntry = readEntry();
+
 function read() {
   if (typeof window === "undefined") return null;
   try {

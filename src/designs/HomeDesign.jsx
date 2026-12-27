@@ -1,3 +1,4 @@
+import FeeInfo from "./FeeInfo";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   ArrowRight,
@@ -636,6 +637,7 @@ function TrialPage(props) {
           </div>
         </div>
       </section>
+      <FeeInfo lang={lang} membership={props.membership} />
     </>
   );
 }

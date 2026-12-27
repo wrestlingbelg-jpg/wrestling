@@ -14,31 +14,26 @@ import {
   Mail,
   Clock3,
 } from "lucide-react";
+import { euro, groupTitle, longDate, memberState } from "../lib/membership";
+import MembershipCard from "./MembershipCard";
 
 const CAB = {
   nl: {
+    stTrial: "Proefperiode", stWaiting: "Wacht op betaling", refunded: "Terugbetaald", online: "Online", bank: "Overschrijving", cash: "Contant",
     nav: { overview: "Overzicht", schedule: "Rooster", payments: "Betalingen", absence: "Afwezigheid", profile: "Profiel" },
     hello: "Hallo",
     helloSub: "Hier vind je alles over je trainingen.",
     group: "Groep",
     status: "Status",
-    active: "Actief",
-    paused: "Gepauzeerd",
-    thisMonth: "Deze maand",
     paid: "Betaald",
-    unpaid: "Niet betaald",
-    notRequired: "Geen bedrag",
-    absences: "Meldingen",
     coachNote: "Bericht van de coach",
     quick: "Snelle acties",
     reportAbsence: "Afwezigheid melden",
     openSchedule: "Bekijk rooster",
-    payAlert: "De bijdrage voor deze maand is nog niet betaald.",
     trainingDays: "Trainingsdagen",
     trainingTime: "Tijd",
     location: "Locatie",
     gear: "Neem sportkleding, schone worstelschoenen of sokken en water mee.",
-    feeTitle: "Maandbijdrage",
     history: "Betalingsgeschiedenis",
     noPayments: "Nog geen betalingen geregistreerd.",
     period: "Periode",
@@ -60,28 +55,21 @@ const CAB = {
     athlete: "Sporter",
   },
   en: {
+    stTrial: "Trial", stWaiting: "Waiting for payment", refunded: "Refunded", online: "Online", bank: "Bank transfer", cash: "Cash",
     nav: { overview: "Overview", schedule: "Schedule", payments: "Payments", absence: "Absence", profile: "Profile" },
     hello: "Hello",
     helloSub: "Everything about your training in one place.",
     group: "Group",
     status: "Status",
-    active: "Active",
-    paused: "Paused",
-    thisMonth: "This month",
     paid: "Paid",
-    unpaid: "Not paid",
-    notRequired: "No amount",
-    absences: "Notices",
     coachNote: "Message from the coach",
     quick: "Quick actions",
     reportAbsence: "Report absence",
     openSchedule: "View schedule",
-    payAlert: "This month's fee has not been paid yet.",
     trainingDays: "Training days",
     trainingTime: "Time",
     location: "Location",
     gear: "Bring sports clothes, clean wrestling shoes or socks and water.",
-    feeTitle: "Monthly fee",
     history: "Payment history",
     noPayments: "No payments recorded yet.",
     period: "Period",
@@ -103,28 +91,21 @@ const CAB = {
     athlete: "Athlete",
   },
   ru: {
+    stTrial: "Пробный период", stWaiting: "Ждёт оплаты", refunded: "Возвращено", online: "Онлайн", bank: "Перевод", cash: "Наличные",
     nav: { overview: "Обзор", schedule: "Расписание", payments: "Оплаты", absence: "Пропуски", profile: "Профиль" },
     hello: "Привет",
     helloSub: "Всё о ваших тренировках в одном месте.",
     group: "Группа",
     status: "Статус",
-    active: "Активен",
-    paused: "На паузе",
-    thisMonth: "Этот месяц",
     paid: "Оплачено",
-    unpaid: "Не оплачено",
-    notRequired: "Сумма не указана",
-    absences: "Уведомления",
     coachNote: "Сообщение от тренера",
     quick: "Быстрые действия",
     reportAbsence: "Сообщить о пропуске",
     openSchedule: "Смотреть расписание",
-    payAlert: "Взнос за этот месяц ещё не оплачен.",
     trainingDays: "Дни тренировок",
     trainingTime: "Время",
     location: "Адрес",
     gear: "Возьмите спортивную форму, чистые борцовки или носки и воду.",
-    feeTitle: "Ежемесячный взнос",
     history: "История оплат",
     noPayments: "Оплат пока нет.",
     period: "Период",
@@ -156,10 +137,6 @@ function monthLabel(period, lang) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function money(value, lang) {
-  return new Intl.NumberFormat(LOCALE[lang] || "nl-BE", { style: "currency", currency: "EUR" }).format(Number(value) || 0);
-}
-
 function initials(name, email) {
   const source = (name || "").trim() || (email || "").split("@")[0] || "?";
   const parts = source.split(/[\s._-]+/).filter(Boolean);
@@ -176,6 +153,12 @@ export default function MemberCabinet({
   onSelectProfile,
   notices,
   payments,
+  visits,
+  clubPayments,
+  settings,
+  requests,
+  onClaim,
+  onAttest,
   dataLoading,
   isStaff,
   onOpenAdmin,
@@ -198,9 +181,9 @@ export default function MemberCabinet({
   onSendAbsence,
 }) {
   const c = CAB[lang] || CAB.nl;
-  const [tab, setTab] = useState("overview");
+  const [chosenTab, setTab] = useState("overview");
   const groupKey = activeProfile?.group_key || "Beginners";
-  const groupLabel = t.groups?.[groupKey] || groupKey;
+  const groupLabel = groupTitle(groupKey, lang);
   // Same schedule as on the home page, including changes made in the site editor.
   const groupSchedule = scheduleItems.filter((item) => item.groupKey === groupKey);
   const scheduleRows = groupSchedule.length
@@ -208,8 +191,6 @@ export default function MemberCabinet({
     : [t.scheduleByGroup?.[groupKey] || t.scheduleByGroup?.Beginners || {}];
   const email = session.user.email;
   const fullName = activeProfile?.full_name || session.user.user_metadata?.full_name || email.split("@")[0];
-  const currentPeriod = new Date().toISOString().slice(0, 7);
-
   const myPayments = useMemo(
     () =>
       (payments || [])
@@ -217,21 +198,30 @@ export default function MemberCabinet({
         .sort((a, b) => String(b.period_month).localeCompare(String(a.period_month))),
     [payments, activeProfile]
   );
-  const currentPayment = myPayments.find((p) => p.period_month === currentPeriod);
-  const fee = Number(activeProfile?.monthly_fee) || 0;
-  const currentPaid = currentPayment?.status === "paid";
-  const owes = Boolean(activeProfile) && !currentPaid && (fee > 0 || Boolean(currentPayment));
+  const status = memberState(activeProfile, visits, settings);
+  const owes = Boolean(activeProfile) && ["trial_over", "expired"].includes(status.state);
+  // one history: yearly fees, and the monthly payments of before
+  const history = [
+    ...(clubPayments || [])
+      .filter((p) => p.member_id === activeProfile?.id && ["paid", "refunded"].includes(p.status))
+      .map((p) => ({ id: p.id, period: `${longDate(p.valid_from, lang)} – ${longDate(p.valid_until, lang)}`, amount: p.amount, how: c[p.method], ok: p.status === "paid", on: p.paid_at })),
+    ...myPayments.filter((p) => p.status === "paid").map((p) => ({ id: p.id || p.period_month, period: monthLabel(p.period_month, lang), amount: p.amount, how: "", ok: true, on: p.paid_at })),
+  ];
+  const membership = activeProfile && (
+    <MembershipCard key={activeProfile.id} lang={lang} member={activeProfile} status={status} settings={settings} groupLabel={groupLabel} payments={clubPayments} requests={requests} onClaim={onClaim} onAttest={onAttest} />
+  );
 
   const tabs = activeProfile
     ? [
         ["overview", LayoutDashboard],
-        ["schedule", Calendar],
+        ...(status.mayTrain ? [["schedule", Calendar]] : []),
         ["payments", Wallet],
-        ["absence", BellOff],
+        ...(status.mayTrain ? [["absence", BellOff]] : []),
         ["profile", UserRound],
       ]
     : [["overview", LayoutDashboard], ["profile", UserRound]];
 
+  const tab = tabs.some(([key]) => key === chosenTab) ? chosenTab : "overview";
   const firstName = String(fullName).split(" ")[0];
 
   return (
@@ -245,7 +235,7 @@ export default function MemberCabinet({
             <div className="cabinet-id-text">
               <strong>{fullName}</strong>
               <small>{email}</small>
-              {activeProfile && <span className="user-role">{groupLabel}</span>}
+              {activeProfile && <span className="user-role">{["active", "legacy"].includes(status.state) ? groupLabel : status.state === "trial" ? c.stTrial : c.stWaiting}</span>}
             </div>
           </div>
 
@@ -324,38 +314,8 @@ export default function MemberCabinet({
                 </div>
               ) : (
                 <>
-                  {owes && (
-                    <div className="cabinet-alert">
-                      <Wallet size={18} />
-                      <span>{c.payAlert}</span>
-                      <button type="button" className="btn btn-ghost" onClick={() => setTab("payments")}>
-                        {c.nav.payments}
-                      </button>
-                    </div>
-                  )}
-                  <div className="stat-grid">
-                    <div className="stat-card static">
-                      <span className="stat-value stat-text">{groupLabel}</span>
-                      <span className="stat-label">{c.group}</span>
-                    </div>
-                    <div className="stat-card static">
-                      <span className={`stat-value stat-text ${activeProfile.active ? "ok" : "bad"}`}>
-                        {activeProfile.active ? c.active : c.paused}
-                      </span>
-                      <span className="stat-label">{c.status}</span>
-                    </div>
-                    <div className={`stat-card static ${owes ? "warn" : ""}`}>
-                      <span className={`stat-value stat-text ${currentPaid ? "ok" : ""}`}>
-                        {currentPaid ? c.paid : fee > 0 || currentPayment ? c.unpaid : c.notRequired}
-                      </span>
-                      <span className="stat-label">{c.thisMonth} • {monthLabel(currentPeriod, lang)}</span>
-                    </div>
-                    <div className="stat-card static">
-                      <span className="stat-value">{notices.length}</span>
-                      <span className="stat-label">{c.absences}</span>
-                    </div>
-                  </div>
-
+                  {status.state !== "legacy" && membership}
+                  {status.mayTrain && <>
                   <div className="booking-layout">
                     <div className="info-panel">
                       <div className="cabinet-card-head"><Calendar size={18} /> <h4 className="font-display">{c.nav.schedule}</h4></div>
@@ -383,6 +343,7 @@ export default function MemberCabinet({
                       <button type="button" className="btn btn-ghost" onClick={() => setTab("schedule")}>{c.openSchedule}</button>
                     </div>
                   </div>
+                  </>}
                 </>
               )}
             </div>
@@ -419,38 +380,23 @@ export default function MemberCabinet({
           {tab === "payments" && activeProfile && (
             <div style={{ display: "grid", gap: 18 }}>
               <h3 className="font-display" style={{ fontSize: 24, margin: 0 }}>{c.nav.payments}</h3>
-              <div className="stat-grid">
-                <div className="stat-card static">
-                  <span className="stat-value stat-text">{money(fee, lang)}</span>
-                  <span className="stat-label">{c.feeTitle}</span>
-                </div>
-                <div className={`stat-card static ${owes ? "warn" : ""}`}>
-                  <span className={`stat-value stat-text ${currentPaid ? "ok" : ""}`}>
-                    {currentPaid ? c.paid : fee > 0 || currentPayment ? c.unpaid : c.notRequired}
-                  </span>
-                  <span className="stat-label">{monthLabel(currentPeriod, lang)}</span>
-                </div>
-              </div>
+              {membership}
               <div className="form-panel">
                 <h4 className="font-display" style={{ fontSize: 18, margin: "0 0 12px" }}>{c.history}</h4>
-                {myPayments.length === 0 ? (
+                {history.length === 0 ? (
                   <p style={{ color: "var(--muted)", margin: 0 }}>{c.noPayments}</p>
                 ) : (
                   <div className="pay-table" role="table">
                     <div className="pay-row pay-head" role="row">
                       <span>{c.period}</span><span>{c.amount}</span><span>{c.status}</span>
                     </div>
-                    {myPayments.map((p) => (
-                      <div key={p.id || p.period_month} className="pay-row" role="row">
-                        <span>{monthLabel(p.period_month, lang)}</span>
-                        <span>{money(p.amount, lang)}</span>
+                    {history.map((p) => (
+                      <div key={p.id} className="pay-row" role="row">
+                        <span>{p.period}</span>
+                        <span>{euro(p.amount, lang)}{p.how && <small className="pay-date">{p.how}</small>}</span>
                         <span>
-                          <em className={`status-pill ${p.status === "paid" ? "status-confirmed" : "status-rejected"}`}>
-                            {p.status === "paid" ? c.paid : c.unpaid}
-                          </em>
-                          {p.status === "paid" && p.paid_at ? (
-                            <small className="pay-date">{c.paidOn} {new Date(p.paid_at).toLocaleDateString(LOCALE[lang] || "nl-BE")}</small>
-                          ) : null}
+                          <em className={`status-pill ${p.ok ? "status-confirmed" : "status-rejected"}`}>{p.ok ? c.paid : c.refunded}</em>
+                          {p.ok && p.on && <small className="pay-date">{c.paidOn} {new Date(p.on).toLocaleDateString(LOCALE[lang] || "nl-BE")}</small>}
                         </span>
                       </div>
                     ))}

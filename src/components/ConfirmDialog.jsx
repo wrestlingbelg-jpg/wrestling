@@ -26,9 +26,9 @@ const UI = {
 const ACTIONS = {
   confirmRequest: {
     danger: false,
-    nl: ["Aanvraag goedkeuren?", "{name} wordt toegevoegd aan de leerlingen (groep {group})."],
-    en: ["Approve request?", "{name} will be added to the students (group {group})."],
-    ru: ["Подтвердить заявку?", "{name} будет добавлен(а) в список учеников (группа {group})."],
+    nl: ["Aanvraag goedkeuren?", "{name} start met de gratis proefperiode. Gekozen groep na de betaling: {group}."],
+    en: ["Approve request?", "{name} starts the free trial. Chosen group after the payment: {group}."],
+    ru: ["Одобрить заявку?", "{name} начнёт бесплатный пробный период. Выбранная группа после оплаты: {group}."],
   },
   rejectRequest: {
     danger: false,
@@ -86,9 +86,9 @@ const ACTIONS = {
   },
   addAccountToStudents: {
     danger: false,
-    nl: ["Toevoegen als leerling?", "{name} wordt goedgekeurd en toegevoegd aan groep {group}. Daarna kan de persoon inloggen."],
-    en: ["Add as student?", "{name} will be approved and added to group {group}. They can then log in."],
-    ru: ["Добавить в ученики?", "{name} будет одобрен(а) и добавлен(а) в группу {group}. После этого можно войти в кабинет."],
+    nl: ["Account goedkeuren?", "{name} kan dan inloggen en start met de gratis proefperiode. Na de betaling komt de persoon automatisch in groep {group}."],
+    en: ["Approve account?", "{name} can then log in and starts the free trial. After the payment the person joins group {group} automatically."],
+    ru: ["Одобрить аккаунт?", "{name} сможет войти и начнёт бесплатный пробный период. После оплаты автоматически попадёт в группу {group}."],
   },
   createPost: {
     danger: false,
@@ -131,18 +131,6 @@ const ACTIONS = {
     nl: ["Video van de site halen?", "“{title}” verdwijnt van de site. Op YouTube blijft de video staan."],
     en: ["Remove this video from the site?", "“{title}” disappears from the site. It stays on YouTube."],
     ru: ["Убрать видео с сайта?", "«{title}» исчезнет с сайта. На YouTube видео останется."],
-  },
-  saveFee: {
-    danger: false,
-    nl: ["Bedrag opslaan?", "Maandbedrag van {name}: € {amount}."],
-    en: ["Save fee?", "Monthly fee for {name}: € {amount}."],
-    ru: ["Сохранить сумму?", "Ежемесячная сумма для {name}: € {amount}."],
-  },
-  togglePayment: {
-    danger: false,
-    nl: ["Betaling wijzigen?", "{name}: {state} voor {month}."],
-    en: ["Change payment?", "{name}: {state} for {month}."],
-    ru: ["Изменить оплату?", "{name}: {state} за {month}."],
   },
   deleteMember: {
     danger: true,

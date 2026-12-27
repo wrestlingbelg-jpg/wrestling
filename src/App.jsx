@@ -26,7 +26,8 @@ import { getPhone } from "./lib/contact";
 import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
 import { getSponsorPacks, getSponsors } from "./lib/sponsors";
 import { getVideos } from "./lib/siteVideos";
-import { endRecovery, recoveryLink } from "./lib/recovery";
+import { endRecovery, recoveryLink, accountEntry } from "./lib/recovery";
+import { getMembershipSettings } from "./lib/membership";
 import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
@@ -195,7 +196,7 @@ const CONTENT_WAIT_MS = 2500;
 const SPLASH_KEY = "wrestling_splash_seen_v1";
 
 function shouldShowSplash() {
-  if (typeof window === "undefined" || IN_EDITOR || recoveryLink) return false;
+  if (typeof window === "undefined" || IN_EDITOR || recoveryLink || accountEntry) return false;
   try {
     if (!window.matchMedia("(max-width: 820px)").matches) return false;
     if (window.sessionStorage.getItem(SPLASH_KEY)) return false;
@@ -254,9 +255,9 @@ export default function App() {
   const reduceMotion = useReducedMotion();
   // the link from the "forgot password" e-mail opens the account screen at once
   const [recovery, setRecovery] = useState(IN_EDITOR ? null : recoveryLink);
-  const [accountOpen, setAccountOpen] = useState(Boolean(recovery));
+  const [accountOpen, setAccountOpen] = useState(Boolean(recovery || accountEntry));
   const [accountMode, setAccountMode] = useState("login");
-  const [accountView, setAccountView] = useState("auto");
+  const [accountView, setAccountView] = useState(accountEntry && !accountEntry.admin ? "member" : "auto");
   const account = useAuth();
   // the preview shows what a visitor sees
   const auth = IN_EDITOR ? { ...account, user: null } : account;
@@ -357,6 +358,7 @@ export default function App() {
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
   const photos = useMemo(() => getPhotoSettings(cmsOverrides), [cmsOverrides]);
+  const membership = useMemo(() => getMembershipSettings(cmsOverrides), [cmsOverrides]);
   const phone = useMemo(() => getPhone(cmsOverrides), [cmsOverrides]);
   const packs = useMemo(() => getSponsorPacks(cmsOverrides), [cmsOverrides]);
   const sponsors = useMemo(() => getSponsors(cmsOverrides), [cmsOverrides]);
@@ -937,6 +939,7 @@ export default function App() {
           formatDate={formatPostDate}
           onPickGroup={handleGroupSelect}
           signedIn={Boolean(auth.user)}
+          membership={membership}
           form={bookingForm}
           mapsUrl={MAPS_URL}
           instagramUrl={INSTAGRAM_URL}

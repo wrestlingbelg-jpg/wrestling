@@ -1,5 +1,6 @@
 // Videos live on YouTube; the site stores only the video code and the titles
-// in site_content_overrides (content_key = "videos"): { items: [{ id, title: { nl, en, ru }, added }] }
+// in site_content_overrides (content_key = "videos"): { items: [{ id, title: { nl, en, ru }, added, short }] }
+// short = a vertical video (YouTube Shorts)
 export const VIDEOS_KEY = "videos";
 
 const ID = /^[\w-]{11}$/;
@@ -24,6 +25,23 @@ export function parseYouTubeId(input) {
 }
 
 export const videoThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+// The upright cover that YouTube makes for Shorts. Other videos do not have it.
+export const shortThumb = (id) => `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
+export const isUpright = (img) => img.naturalWidth > 120 && img.naturalHeight > img.naturalWidth;
+
+// Shorts are recognised by the link, or else by their upright cover.
+export function isShort(link, id) {
+  if (/\/shorts\//i.test(link)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(false), 4000);
+    const done = (result) => { clearTimeout(timer); resolve(result); };
+    img.onload = () => done(isUpright(img));
+    img.onerror = () => done(false);
+    img.src = shortThumb(id);
+  });
+}
+
 export const videoWatchUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 export const videoEmbedUrl = (id) =>
   `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;

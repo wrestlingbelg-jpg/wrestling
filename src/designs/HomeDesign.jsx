@@ -22,7 +22,7 @@ import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
-import { videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
+import { isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
@@ -320,9 +320,10 @@ function PostLink({ lang, t, post, formatDate, className = "" }) {
 function VideoCard({ lang, video, className = "" }) {
   const x = designText(lang);
   const [playing, setPlaying] = useState(false);
+  const [plain, setPlain] = useState(!video.short); // no upright cover: take the middle of the usual one
   const title = videoTitle(video, lang);
   return (
-    <article className={`d-post d-video ${className}`}>
+    <article className={`d-post d-video ${video.short ? "is-short" : ""} ${className}`}>
       <div className="d-post-media">
         {playing ? (
           <iframe
@@ -334,13 +335,32 @@ function VideoCard({ lang, video, className = "" }) {
           />
         ) : (
           <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={() => setPlaying(true)}>
-            <img src={videoThumb(video.id)} alt="" loading="lazy" />
+            <img
+              src={plain ? videoThumb(video.id) : shortThumb(video.id)}
+              alt=""
+              loading="lazy"
+              onError={() => setPlain(true)}
+              onLoad={(e) => !plain && !isUpright(e.currentTarget) && setPlain(true)}
+            />
             <span className="d-play"><Play size={30} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
           </button>
         )}
       </div>
       {title && <h3>{title}</h3>}
     </article>
+  );
+}
+
+// Shorts: a row of upright cards; on a phone it is swiped sideways.
+function Shorts({ lang, videos }) {
+  if (videos.length === 0) return null;
+  return (
+    <div className="d-shorts">
+      <h3 className="d-shorts-title">Shorts</h3>
+      <ul>
+        {videos.map((video) => <li key={video.id}><VideoCard lang={lang} video={video} /></li>)}
+      </ul>
+    </div>
   );
 }
 
@@ -404,16 +424,20 @@ function HomeNews(props) {
 function HomeVideo(props) {
   const { lang, t, videos } = props;
   if (videos.length === 0) return null;
-  const shown = videos.slice(0, 3);
+  const shown = videos.filter((video) => !video.short).slice(0, 3);
+  const shorts = videos.filter((video) => video.short).slice(0, 5);
   return (
     <section className="d-sec d-videos">
       <div className="d-wrap">
         <SectionHead title={t.videoSection.title} href={PATHS.video} link={designText(lang).allVideos} />
-        <div className={`d-feature is-${shown.length}`}>
-          {shown.map((video, idx) => (
-            <VideoCard key={video.id} lang={lang} video={video} className={idx === 0 ? "is-main" : ""} />
-          ))}
-        </div>
+        {shown.length > 0 && (
+          <div className={`d-feature is-${shown.length}`}>
+            {shown.map((video, idx) => (
+              <VideoCard key={video.id} lang={lang} video={video} className={idx === 0 ? "is-main" : ""} />
+            ))}
+          </div>
+        )}
+        <Shorts lang={lang} videos={shorts} />
       </div>
     </section>
   );
@@ -480,6 +504,7 @@ function NewsPage(props) {
 
 function VideoPage(props) {
   const { t, lang, videos, loaded, instagramUrl } = props;
+  const wide = videos.filter((video) => !video.short);
   return (
     <>
       <PageHead {...props} title={t.videoSection.title} lead={t.videoSection.desc} slot="headVideo" />
@@ -493,10 +518,11 @@ function VideoPage(props) {
               </a>
             </div>
           )}
-          {videos.length > 0 && <VideoCard lang={lang} video={videos[0]} className="is-lead" />}
-          {videos.length > 1 && (
+          {wide.length > 0 && <VideoCard lang={lang} video={wide[0]} className="is-lead" />}
+          <Shorts lang={lang} videos={videos.filter((video) => video.short)} />
+          {wide.length > 1 && (
             <div className="d-grid">
-              {videos.slice(1).map((video) => <VideoCard key={video.id} lang={lang} video={video} />)}
+              {wide.slice(1).map((video) => <VideoCard key={video.id} lang={lang} video={video} />)}
             </div>
           )}
         </div>

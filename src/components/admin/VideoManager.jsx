@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { ArrowUpRight, ChevronDown, ChevronUp, Trash2 } from "lucide-react";
-import { fetchVideoTitle, getVideos, parseYouTubeId, videoThumb, videoTitle, videoWatchUrl, VIDEOS_KEY } from "../../lib/siteVideos";
+import { fetchVideoTitle, getVideos, isShort, parseYouTubeId, videoThumb, videoTitle, videoWatchUrl, VIDEOS_KEY } from "../../lib/siteVideos";
 import { hasCyrillic, mtTranslate } from "../../lib/translate";
 import { adminText, LANGS } from "./adminText";
 
@@ -21,7 +21,7 @@ async function titleInAllLanguages(text) {
   return title;
 }
 
-function VideoRow({ x, lang, video, index, length, busy, onMove, onRemove, onTitle }) {
+function VideoRow({ x, lang, video, index, length, busy, onMove, onRemove, onTitle, onShort }) {
   const [title, setTitle] = useState(video.title || {});
   const changed = LANGS.some((l) => (title[l] || "").trim() !== (video.title?.[l] || ""));
   return (
@@ -34,6 +34,10 @@ function VideoRow({ x, lang, video, index, length, busy, onMove, onRemove, onTit
             <input type="text" aria-label={`${x.videoTitle}, ${l.toUpperCase()}`} value={title[l] || ""} onChange={(e) => setTitle((v) => ({ ...v, [l]: e.target.value }))} />
           </label>
         ))}
+        <label className="adm-check">
+          <input type="checkbox" checked={Boolean(video.short)} disabled={busy} onChange={(e) => onShort(e.target.checked)} />
+          {x.videoShort}
+        </label>
         <div className="admin-actions">
           {changed && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onTitle(title)}>{x.save}</button>}
           <a className="btn btn-ghost" href={videoWatchUrl(video.id)} target="_blank" rel="noreferrer">{x.videoOpen}<ArrowUpRight size={16} aria-hidden="true" /></a>
@@ -68,16 +72,16 @@ export default function VideoManager({ lang, overrides, onSave, confirmRemove })
     if (videos.some((video) => video.id === id)) return setError(x.videoTwice);
     setError("");
     setBusy(true);
-    const title = await fetchVideoTitle(id);
+    const [title, short] = await Promise.all([fetchVideoTitle(id), isShort(url, id)]);
     setBusy(false);
-    return setFound({ id, title });
+    return setFound({ id, title, short });
   };
 
   const publish = async (event) => {
     event.preventDefault();
     setBusy(true);
     const title = await titleInAllLanguages(found.title.trim());
-    if (await store([{ id: found.id, title, added: new Date().toISOString() }, ...videos])) {
+    if (await store([{ id: found.id, title, short: found.short, added: new Date().toISOString() }, ...videos])) {
       setFound(null);
       setUrl("");
     }
@@ -110,6 +114,10 @@ export default function VideoManager({ lang, overrides, onSave, confirmRemove })
                 {x.videoTitle}
                 <input type="text" required autoFocus value={found.title} onChange={(e) => setFound((v) => ({ ...v, title: e.target.value }))} />
               </label>
+              <label className="adm-check">
+                <input type="checkbox" checked={found.short} onChange={(e) => setFound((v) => ({ ...v, short: e.target.checked }))} />
+                {x.videoShort}
+              </label>
               <div className="admin-actions">
                 <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? x.busy : x.videoPublish}</button>
                 <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => setFound(null)}>{x.cancel}</button>
@@ -137,6 +145,7 @@ export default function VideoManager({ lang, overrides, onSave, confirmRemove })
               busy={busy}
               onMove={(step) => moveVideo(index, step)}
               onRemove={async () => (await confirmRemove(videoTitle(video, lang))) && store(videos.filter((v) => v.id !== video.id))}
+              onShort={(short) => store(videos.map((v) => (v.id === video.id ? { ...v, short } : v)))}
               onTitle={(title) => store(videos.map((v) => (v.id === video.id ? { ...v, title: Object.fromEntries(LANGS.map((l) => [l, (title[l] || "").trim()])) } : v)))}
             />
           ))}

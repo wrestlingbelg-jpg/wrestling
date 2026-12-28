@@ -227,6 +227,14 @@ main:focus { outline: none; }
 .d-video.is-short .d-post-media { aspect-ratio: 9 / 16 !important; }
 .d-video.is-short h3 { font-size: 18px; }
 .d-video.is-short .d-play { width: 60px !important; height: 60px !important; margin: -30px 0 0 -30px !important; }
+.d-reel-mark { position: absolute; z-index: 1; left: 14px; top: 14px; display: grid; }
+.d-reel { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 16px; border: 0; overflow-y: auto; background: rgba(0, 0, 0, .86); color: #fff; }
+.d-reel::backdrop { background: none; }
+.d-reel[open] { display: grid; place-items: center; }
+.d-reel > div { display: grid; gap: 10px; width: 100%; max-width: 440px; }
+.d-reel button { position: static; display: inline-flex; align-items: center; justify-content: center; gap: 8px; justify-self: end; width: auto; min-height: 44px; height: auto; padding: 0 14px; border: 0; background: none; color: #fff; font: 700 16px var(--d-text); cursor: pointer; }
+.d-reel button::after { content: none; }
+.d-reel iframe { position: static; display: block; width: 100%; height: min(min(440px, 100vw - 32px) * 1.25 + 150px, 100dvh - 96px); border: 0; border-radius: 4px; background: #fff; }
 .d-soon { display: grid; justify-items: start; gap: 28px; padding: clamp(32px, 5vw, 64px); background: var(--d-panel); }
 .d-soon p { max-width: 24em; font-size: clamp(22px, 2.4vw, 32px); font-weight: 700; line-height: 1.3; }
 

@@ -227,7 +227,11 @@ html.account-lock body { overflow: hidden; }
 .adm-video { display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 24px; }
 li.adm-video { padding: 20px; border-radius: 12px; background: var(--a-panel); }
 li.adm-video .adm-fields { gap: 10px; }
+.adm-cover { display: grid; justify-items: start; gap: 8px; }
+.adm-cover p { color: var(--a-soft); }
+.adm-video-empty { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 8px; background: #26292f; color: var(--a-soft); }
 .adm-video > img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: #26292f; }
+.adm-video > img.is-cover { object-fit: contain; }
 
 @media (max-width: 1240px) {
   .adm-editor { grid-template-columns: minmax(0, 1fr); }

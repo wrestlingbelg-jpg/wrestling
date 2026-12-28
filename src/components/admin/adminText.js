@@ -12,7 +12,7 @@ const TEXT = {
       payments: "Proefperiode, lidgeld per jaar en wie in welke groep zit.",
       site: "Kies een pagina, pas teksten en foto's aan en bekijk het resultaat meteen.",
       cms: "Berichten op de pagina Nieuws.",
-      videos: "De video's staan op YouTube en spelen op de pagina Video's van je site.",
+      videos: "Video's van YouTube en Instagram. Ze spelen op de pagina Video's van je site.",
       sponsors: "Aanvragen van bedrijven en de logo's op de pagina Sponsors.",
     },
     attention: "Vereist aandacht", quick: "Snel naar", signedIn: "Ingelogd als", memberView: "Ledenweergave", closeNotice: "Melding sluiten",
@@ -38,7 +38,7 @@ const TEXT = {
     menuHint: "De volgorde in het menu en op de homepage. Een verborgen pagina staat niet in het menu.", show: "Tonen", hide: "Verbergen",
     designHint: "Klik op een ontwerp om het rechts te bekijken. Bezoekers zien het pas na Opslaan.", designNow: "Nu op de site",
     // videos
-    videoAdd: "Video toevoegen", videoUrl: "Link van YouTube (ook Shorts)", videoFind: "Verder", videoBad: "Dit is geen link naar een YouTube-video. Open de video op YouTube, klik op Delen en kopieer de link.", videoTwice: "Deze video staat al op de site.", videoTitle: "Titel op de site", videoShort: "Verticale video (Shorts)", videoPublish: "Op de site zetten", videoNone: "Nog geen video's", videoNoneHint: "Zet een video op YouTube, kopieer de link en plak die hierboven. Tot dan staat op de pagina dat er binnenkort video's komen.", videoOpen: "Openen op YouTube",
+    videoAdd: "Video toevoegen", videoUrl: "Link van YouTube of Instagram", videoFind: "Verder", videoBad: "Deze link werkt niet. Open de video op YouTube of Instagram, klik op Delen en kopieer de link. Bij Instagram moet er /reel/ of /p/ in staan.", videoTwice: "Deze video staat al op de site.", videoTitle: "Titel op de site", videoShort: "Verticale video (Shorts)", videoPublish: "Op de site zetten", videoNone: "Nog geen video's", videoNoneHint: "Kopieer de link van een video op YouTube of Instagram en plak die hierboven. Tot dan staat op de pagina dat er binnenkort video's komen.", videoOpen: "Openen op YouTube", reelOpen: "Openen op Instagram", reelCover: "Omslag kiezen", reelCoverNew: "Andere omslag", reelHint: "Instagram geeft de omslag niet door. Kies zelf een staande foto of een schermafbeelding van de video. Zonder foto blijft de kaart donker.",
   },
   en: {
     brand: "Admin", toSite: "Back to the site", menu: "Admin menu",
@@ -53,7 +53,7 @@ const TEXT = {
       payments: "Trial period, yearly fee and who is in which group.",
       site: "Choose a page, change its texts and photos and see the result at once.",
       cms: "Posts on the News page.",
-      videos: "The videos are on YouTube and play on the Videos page of your site.",
+      videos: "Videos from YouTube and Instagram. They play on the Videos page of your site.",
       sponsors: "Requests from companies and the logos on the Sponsors page.",
     },
     attention: "Needs attention", quick: "Go to", signedIn: "Signed in as", memberView: "Member view", closeNotice: "Close message",
@@ -75,7 +75,7 @@ const TEXT = {
     sp: { cut: "Remove white background", cutFailed: "The logo could not be edited. Choose the file again with “Replace”.", plate: "Background behind the logo", plateDark: "Dark, like the site", plateLight: "White tile, for dark logos",  requests: "Requests from companies", noRequests: "No requests yet", noTable: "Requests are not switched on yet", noTableHint: "Run script 8 once in Supabase, in the SQL Editor. After that companies can send the form.", other: "Not sure yet", fresh: "New", handled: "Contacted", markHandled: "Mark as contacted", mail: "Email", call: "Call", list: "Sponsors on the site", add: "Add sponsor", none: "No sponsors yet", noneHint: "Add a company with its logo. It appears on the Sponsors page and on the home page.", name: "Company name", url: "Website", badUrl: "This is not a valid web address.", level: "Package", noLogo: "Logo", pickLogo: "Choose logo", logoHint: "PNG or JPG. A white background is cut away automatically." },
     menuHint: "The order in the menu and on the home page. A hidden page is not in the menu.", show: "Show", hide: "Hide",
     designHint: "Click a design to see it on the right. Visitors see it only after you save.", designNow: "On the site now",
-    videoAdd: "Add a video", videoUrl: "YouTube link (Shorts too)", videoFind: "Continue", videoBad: "This is not a link to a YouTube video. Open the video on YouTube, click Share and copy the link.", videoTwice: "This video is already on the site.", videoTitle: "Title on the site", videoShort: "Vertical video (Shorts)", videoPublish: "Put on the site", videoNone: "No videos yet", videoNoneHint: "Put a video on YouTube, copy the link and paste it above. Until then the page says that videos are coming soon.", videoOpen: "Open on YouTube",
+    videoAdd: "Add a video", videoUrl: "YouTube or Instagram link", videoFind: "Continue", videoBad: "This link does not work. Open the video on YouTube or Instagram, click Share and copy the link. An Instagram link must contain /reel/ or /p/.", videoTwice: "This video is already on the site.", videoTitle: "Title on the site", videoShort: "Vertical video (Shorts)", videoPublish: "Put on the site", videoNone: "No videos yet", videoNoneHint: "Copy the link of a video on YouTube or Instagram and paste it above. Until then the page says that videos are coming soon.", videoOpen: "Open on YouTube", reelOpen: "Open on Instagram", reelCover: "Choose a cover", reelCoverNew: "Change the cover", reelHint: "Instagram does not pass on the cover. Choose an upright photo or a screenshot of the video. Without a photo the card stays dark.",
   },
   ru: {
     brand: "Управление", toSite: "На сайт", menu: "Меню управления",
@@ -90,7 +90,7 @@ const TEXT = {
       payments: "Пробный период, годовой взнос и кто в какой команде.",
       site: "Выберите страницу, измените тексты и фото и сразу посмотрите результат.",
       cms: "Посты на странице «Новости».",
-      videos: "Видео лежат на YouTube, а смотрят их на странице «Видео» вашего сайта.",
+      videos: "Видео из YouTube и Instagram. Их смотрят на странице «Видео» вашего сайта.",
       sponsors: "Заявки компаний и логотипы на странице «Спонсорам».",
     },
     attention: "Требует внимания", quick: "Быстрый переход", signedIn: "Вы вошли как", memberView: "Вид участника", closeNotice: "Закрыть сообщение",
@@ -112,7 +112,7 @@ const TEXT = {
     sp: { cut: "Убрать белый фон", cutFailed: "Не удалось обработать логотип. Выберите файл ещё раз кнопкой «Заменить».", plate: "Фон под логотипом", plateDark: "Тёмный, как сайт", plateLight: "Белая плашка, для тёмных логотипов",  requests: "Заявки компаний", noRequests: "Заявок пока нет", noTable: "Приём заявок ещё не включён", noTableHint: "Один раз запустите скрипт 8 в Supabase, в SQL Editor. После этого компании смогут отправлять форму.", other: "Пока не решили", fresh: "Новая", handled: "Связались", markHandled: "Мы связались", mail: "Написать", call: "Позвонить", list: "Спонсоры на сайте", add: "Добавить спонсора", none: "Спонсоров пока нет", noneHint: "Добавьте компанию с логотипом. Она появится на странице «Спонсорам» и на главной.", name: "Название компании", url: "Сайт", badUrl: "Это не похоже на адрес сайта.", level: "Пакет", noLogo: "Логотип", pickLogo: "Выбрать логотип", logoHint: "PNG или JPG. Белый фон вокруг логотипа уберётся сам." },
     menuHint: "Порядок в меню и на главной. Скрытой страницы в меню нет.", show: "Показать", hide: "Скрыть",
     designHint: "Нажмите на дизайн, чтобы увидеть его в просмотре. Посетители увидят его только после сохранения.", designNow: "Сейчас на сайте",
-    videoAdd: "Добавить видео", videoUrl: "Ссылка с YouTube (можно Shorts)", videoFind: "Дальше", videoBad: "Это не ссылка на видео YouTube. Откройте видео на YouTube, нажмите «Поделиться» и скопируйте ссылку.", videoTwice: "Это видео уже есть на сайте.", videoTitle: "Название на сайте", videoShort: "Вертикальное видео (Shorts)", videoPublish: "Добавить на сайт", videoNone: "Видео пока нет", videoNoneHint: "Загрузите видео на YouTube, скопируйте ссылку и вставьте её выше. До этого на странице написано, что видео скоро появятся.", videoOpen: "Открыть на YouTube",
+    videoAdd: "Добавить видео", videoUrl: "Ссылка с YouTube или Instagram", videoFind: "Дальше", videoBad: "Эта ссылка не подходит. Откройте видео на YouTube или в Instagram, нажмите «Поделиться» и скопируйте ссылку. В ссылке Instagram должно быть /reel/ или /p/.", videoTwice: "Это видео уже есть на сайте.", videoTitle: "Название на сайте", videoShort: "Вертикальное видео (Shorts)", videoPublish: "Добавить на сайт", videoNone: "Видео пока нет", videoNoneHint: "Скопируйте ссылку на видео в YouTube или Instagram и вставьте её выше. До этого на странице написано, что видео скоро появятся.", videoOpen: "Открыть на YouTube", reelOpen: "Открыть в Instagram", reelCover: "Выбрать обложку", reelCoverNew: "Сменить обложку", reelHint: "Instagram не передаёт обложку. Выберите вертикальное фото или снимок экрана из ролика. Без фото карточка останется тёмной.",
   },
 };
 

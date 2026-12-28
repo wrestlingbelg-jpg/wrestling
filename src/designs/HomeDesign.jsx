@@ -8,6 +8,7 @@ import {
   Footprints,
   GlassWater,
   Instagram,
+  X,
   MapPin,
   Navigation,
   Phone,
@@ -22,7 +23,7 @@ import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
-import { isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
+import { instagramEmbedUrl, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
@@ -351,14 +352,51 @@ function VideoCard({ lang, video, className = "" }) {
   );
 }
 
-// Shorts: a row of upright cards; on a phone it is swiped sideways.
+// A video of Instagram opens in a window over the page: its player is too small inside a card.
+function ReelCard({ lang, video }) {
+  const x = designText(lang);
+  const [open, setOpen] = useState(false);
+  const dialog = useRef(null);
+  const title = videoTitle(video, lang);
+  useEffect(() => {
+    if (!open) return undefined;
+    const box = dialog.current;
+    box.showModal();
+    const before = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => { document.documentElement.style.overflow = before; };
+  }, [open]);
+  return (
+    <article className="d-post d-video is-short is-reel">
+      <div className="d-post-media">
+        <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={() => setOpen(true)}>
+          {video.cover && <img src={video.cover} alt="" loading="lazy" />}
+          <span className="d-play"><Play size={30} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
+          <span className="d-reel-mark"><Instagram size={22} {...ICON} /></span>
+        </button>
+      </div>
+      {title && <h3>{title}</h3>}
+      {open && (
+        <dialog ref={dialog} className="d-reel" aria-label={title || "Instagram"} onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
+          <div>
+            <button type="button" onClick={() => dialog.current.close()}><X size={20} aria-hidden="true" />{x.closeVideo}</button>
+            <iframe title={title || "Instagram"} src={instagramEmbedUrl(video.ig)} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share" allowFullScreen />
+          </div>
+        </dialog>
+      )}
+    </article>
+  );
+}
+
+// Shorts and reels: a row of upright cards; on a phone it is swiped sideways.
 function Shorts({ lang, videos }) {
   if (videos.length === 0) return null;
+  const reels = videos.filter((video) => video.ig).length;
   return (
     <div className="d-shorts">
-      <h3 className="d-shorts-title">Shorts</h3>
+      <h3>{reels === 0 ? "Shorts" : reels === videos.length ? "Reels" : designText(lang).shortsReels}</h3>
       <ul>
-        {videos.map((video) => <li key={video.id}><VideoCard lang={lang} video={video} /></li>)}
+        {videos.map((video) => <li key={video.id}>{video.ig ? <ReelCard lang={lang} video={video} /> : <VideoCard lang={lang} video={video} />}</li>)}
       </ul>
     </div>
   );

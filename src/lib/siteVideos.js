@@ -1,6 +1,8 @@
 // Videos live on YouTube; the site stores only the video code and the titles
 // in site_content_overrides (content_key = "videos"): { items: [{ id, title: { nl, en, ru }, added, short }] }
 // short = a vertical video (YouTube Shorts)
+// Instagram: { id: "ig-CODE", ig: "CODE", cover, short: true, title, added }. Instagram does not give
+// the cover to other sites, so the admin adds a picture.
 export const VIDEOS_KEY = "videos";
 
 const ID = /^[\w-]{11}$/;
@@ -23,6 +25,14 @@ export function parseYouTubeId(input) {
   }
   return ID.test(id || "") ? id : null;
 }
+
+// A post or reel of Instagram. Links of the form /share/... hide the real code and are not accepted.
+export function parseInstagram(input) {
+  const match = String(input || "").trim().match(/^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?!share\/|stories\/)(?:[\w.]+\/)?(?:reels?|p|tv)\/([\w-]{5,40})(?:[/?#]|$)/i);
+  return match && match[1].toLowerCase() !== "audio" ? match[1] : null;
+}
+export const instagramUrl = (code) => `https://www.instagram.com/p/${code}/`;
+export const instagramEmbedUrl = (code) => `https://www.instagram.com/p/${code}/embed/`;
 
 export const videoThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 // The upright cover that YouTube makes for Shorts. Other videos do not have it.
@@ -51,7 +61,7 @@ export function getVideos(overrides = []) {
     ? overrides.find((r) => r.content_key === VIDEOS_KEY && r.lang === "all")
     : null;
   const items = Array.isArray(row?.value_json?.items) ? row.value_json.items : [];
-  return items.filter((item) => ID.test(item?.id || ""));
+  return items.filter((item) => ID.test(item?.id || "") || /^[\w-]{5,40}$/.test(item?.ig || ""));
 }
 
 export function videoTitle(video, lang) {

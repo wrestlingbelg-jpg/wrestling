@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { ImagePlus, RotateCcw, Trash2 } from "lucide-react";
 import { PHOTO_SLOTS } from "../../lib/sitePhotos";
 
-function PickButton({ x, label, upload, onUrl, primary }) {
+export function PickButton({ x, label, upload, onUrl, primary }) {
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
   const pick = async (event) => {

@@ -1700,7 +1700,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
           </ul>
         )
       ) : tab === "videos" ? (
-        <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} confirmRemove={(title) => askConfirm("deleteVideo", { title })} />
+        <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} upload={(file) => uploadMediaFile(file, "videos")} confirmRemove={(title, reel) => askConfirm(reel ? "deleteReel" : "deleteVideo", { title })} />
       ) : tab === "sponsors" ? (
         <SponsorManager
           lang={lang}

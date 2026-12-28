@@ -28,6 +28,7 @@ import { getSponsorPacks, getSponsors } from "./lib/sponsors";
 import { getVideos } from "./lib/siteVideos";
 import { endRecovery, recoveryLink, accountEntry } from "./lib/recovery";
 import { getMembershipSettings } from "./lib/membership";
+import { describePage } from "./lib/seo";
 import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
@@ -433,10 +434,6 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = t.htmlLang;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc) {
-      metaDesc.setAttribute("content", t.pageDesc);
-    }
   }, [t]);
 
   const handleChange = (e) => {
@@ -548,18 +545,10 @@ export default function App() {
   const activePost =
     route.type === "post" ? cmsPosts.find((post) => String(post.id) === String(route.id)) : null;
 
-  const pageName =
-    route.type === "post"
-      ? activePost?.title
-      : route.type === "trial"
-      ? t.nav.cta
-      : route.type === "home"
-      ? ""
-      : navItems.find((item) => item.id === route.type)?.label;
-  const documentTitle = pageName ? `${pageName} — WRESTLING GYM` : t.pageTitle;
+  const postMissing = route.type === "post" && cmsLoaded && !activePost;
   useEffect(() => {
-    document.title = documentTitle;
-  }, [documentTitle]);
+    describePage({ lang, type: route.type, postId: route.id, post: activePost, missing: postMissing, phone, instagram: INSTAGRAM_URL });
+  }, [lang, route.type, route.id, activePost, postMissing, phone]);
 
   const handleShare = async () => {
     const url = window.location.href;

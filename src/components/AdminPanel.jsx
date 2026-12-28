@@ -892,6 +892,21 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   const uploadLogo = (file) => uploadMediaFile(file, "sponsors", { maxSide: 1600, logo: true });
   const uploadPostPhoto = (file) => uploadMediaFile(file, "posts");
 
+  // Own clips: the file and its cover picture. Returns the public addresses, or null.
+  const uploadClip = async (paths, blobs) => {
+    const store = supabase.storage.from("site-media");
+    for (const [i, path] of paths.entries()) {
+      const contentType = path.endsWith(".mp4") ? "video/mp4" : "image/jpeg";
+      const { error } = await store.upload(path, blobs[i], { upsert: false, contentType, cacheControl: "31536000" });
+      if (error) {
+        if (i > 0) await store.remove(paths.slice(0, i));
+        return null;
+      }
+    }
+    return paths.map((path) => store.getPublicUrl(path).data.publicUrl);
+  };
+  const removeClip = (paths) => supabase.storage.from("site-media").remove(paths);
+
   const handleCreatePostRun = async (e) => {
     e.preventDefault();
     if (!supabase || !postForm.title.trim() || !postForm.description.trim()) return;
@@ -1700,7 +1715,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
           </ul>
         )
       ) : tab === "videos" ? (
-        <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} upload={(file) => uploadMediaFile(file, "videos")} confirmRemove={(title, reel) => askConfirm(reel ? "deleteReel" : "deleteVideo", { title })} />
+        <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} upload={(file) => uploadMediaFile(file, "videos")} uploadClip={uploadClip} removeClip={removeClip} confirmRemove={(title, kind) => askConfirm(kind, { title })} />
       ) : tab === "sponsors" ? (
         <SponsorManager
           lang={lang}

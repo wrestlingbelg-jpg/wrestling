@@ -3,6 +3,7 @@
 // short = a vertical video (YouTube Shorts)
 // Instagram: { id: "ig-CODE", ig: "CODE", cover, short: true, title, added }. Instagram does not give
 // the cover to other sites, so the admin adds a picture.
+// Own clip: { id: "own-...", file, cover, short, bytes, title, added }. The files are in the site-media storage.
 export const VIDEOS_KEY = "videos";
 
 const ID = /^[\w-]{11}$/;
@@ -34,6 +35,10 @@ export function parseInstagram(input) {
 export const instagramUrl = (code) => `https://www.instagram.com/p/${code}/`;
 export const instagramEmbedUrl = (code) => `https://www.instagram.com/p/${code}/embed/`;
 
+const LINK = /^https?:\/\//i;
+export const isOwn = (video) => LINK.test(video?.file || "");
+export const ownVideoPaths = (id) => [`videos/${id}.mp4`, `videos/${id}.jpg`];
+
 export const videoThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 // The upright cover that YouTube makes for Shorts. Other videos do not have it.
 export const shortThumb = (id) => `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
@@ -61,7 +66,7 @@ export function getVideos(overrides = []) {
     ? overrides.find((r) => r.content_key === VIDEOS_KEY && r.lang === "all")
     : null;
   const items = Array.isArray(row?.value_json?.items) ? row.value_json.items : [];
-  return items.filter((item) => ID.test(item?.id || "") || /^[\w-]{5,40}$/.test(item?.ig || ""));
+  return items.filter((item) => ID.test(item?.id || "") || /^[\w-]{5,40}$/.test(item?.ig || "") || Boolean(isOwn(item) && item.id));
 }
 
 export function videoTitle(video, lang) {

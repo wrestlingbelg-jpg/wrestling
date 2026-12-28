@@ -1,5 +1,6 @@
 import FeeInfo from "./FeeInfo";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -23,7 +24,7 @@ import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
-import { instagramEmbedUrl, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
+import { instagramEmbedUrl, isOwn, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
@@ -317,16 +318,25 @@ function PostLink({ lang, t, post, formatDate, className = "" }) {
   );
 }
 
-// The player is loaded from YouTube only after a click: faster pages, no tracking before that.
+// The video is loaded only after a click: faster pages, no tracking by YouTube before that.
 function VideoCard({ lang, video, className = "" }) {
   const x = designText(lang);
   const [playing, setPlaying] = useState(false);
-  const [plain, setPlain] = useState(!video.short); // no upright cover: take the middle of the usual one
+  const [plain, setPlain] = useState(!video.short || isOwn(video)); // no upright cover: take the middle of the usual one
   const title = videoTitle(video, lang);
+  const own = isOwn(video);
+  const player = useRef(null);
+  // Phones start a video with sound only when it is asked for within the tap itself.
+  const start = () => {
+    flushSync(() => setPlaying(true));
+    player.current?.play()?.catch(() => {}); // refused: the play button of the player is there
+  };
   return (
     <article className={`d-post d-video ${video.short ? "is-short" : ""} ${className}`}>
       <div className="d-post-media">
-        {playing ? (
+        {playing && own ? (
+          <video ref={player} src={video.file} poster={video.cover} aria-label={title} controls playsInline />
+        ) : playing ? (
           <iframe
             title={title || "YouTube"}
             src={videoEmbedUrl(video.id)}
@@ -335,9 +345,9 @@ function VideoCard({ lang, video, className = "" }) {
             allowFullScreen
           />
         ) : (
-          <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={() => setPlaying(true)}>
+          <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={start}>
             <img
-              src={plain ? videoThumb(video.id) : shortThumb(video.id)}
+              src={own ? video.cover : plain ? videoThumb(video.id) : shortThumb(video.id)}
               alt=""
               loading="lazy"
               onError={() => setPlain(true)}
@@ -392,9 +402,10 @@ function ReelCard({ lang, video }) {
 function Shorts({ lang, videos }) {
   if (videos.length === 0) return null;
   const reels = videos.filter((video) => video.ig).length;
+  const heading = videos.some(isOwn) ? designText(lang).shortVideos : reels === 0 ? "Shorts" : reels === videos.length ? "Reels" : designText(lang).shortsReels;
   return (
     <div className="d-shorts">
-      <h3>{reels === 0 ? "Shorts" : reels === videos.length ? "Reels" : designText(lang).shortsReels}</h3>
+      <h3>{heading}</h3>
       <ul>
         {videos.map((video) => <li key={video.id}>{video.ig ? <ReelCard lang={lang} video={video} /> : <VideoCard lang={lang} video={video} />}</li>)}
       </ul>

@@ -1,6 +1,8 @@
-import React, { useState } from "react";
-import { ArrowUpRight, ChevronDown, ChevronUp, Instagram, Trash2 } from "lucide-react";
-import { fetchVideoTitle, getVideos, instagramUrl, isShort, parseInstagram, parseYouTubeId, videoThumb, videoTitle, videoWatchUrl, VIDEOS_KEY } from "../../lib/siteVideos";
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, ChevronUp, Instagram, Trash2, Upload } from "lucide-react";
+import { makeLight, MAX_TOTAL_MB, readClip } from "../../lib/ownVideo";
+import { unsaved } from "../../lib/unsaved";
+import { fetchVideoTitle, getVideos, instagramUrl, isOwn, isShort, ownVideoPaths, parseInstagram, parseYouTubeId, videoThumb, videoTitle, videoWatchUrl, VIDEOS_KEY } from "../../lib/siteVideos";
 import { hasCyrillic, mtTranslate } from "../../lib/translate";
 import { PickButton } from "./PhotoField";
 import { adminText, LANGS } from "./adminText";
@@ -23,6 +25,7 @@ async function titleInAllLanguages(text) {
 }
 
 function Cover({ video }) {
+  if (isOwn(video)) return <video src={video.file} poster={video.cover} controls preload="none" playsInline />;
   if (!video.ig) return <img src={videoThumb(video.id)} alt="" loading="lazy" />;
   return video.cover ? <img className="is-cover" src={video.cover} alt="" /> : <span className="adm-video-empty"><Instagram size={34} aria-hidden="true" /></span>;
 }
@@ -40,7 +43,7 @@ function VideoRow({ x, lang, video, index, length, busy, onMove, onRemove, onTit
             <input type="text" aria-label={`${x.videoTitle}, ${l.toUpperCase()}`} value={title[l] || ""} onChange={(e) => setTitle((v) => ({ ...v, [l]: e.target.value }))} />
           </label>
         ))}
-        {!video.ig && (
+        {!video.ig && !isOwn(video) && (
           <label className="adm-check">
             <input type="checkbox" checked={Boolean(video.short)} disabled={busy} onChange={(e) => onShort(e.target.checked)} />
             {x.videoShort}
@@ -49,7 +52,7 @@ function VideoRow({ x, lang, video, index, length, busy, onMove, onRemove, onTit
         <div className="admin-actions">
           {changed && <button type="button" className="btn btn-primary" disabled={busy} onClick={() => onTitle(title)}>{x.save}</button>}
           {video.ig && <PickButton x={x} label={video.cover ? x.reelCoverNew : x.reelCover} upload={upload} onUrl={onCover} />}
-          <a className="btn btn-ghost" href={video.ig ? instagramUrl(video.ig) : videoWatchUrl(video.id)} target="_blank" rel="noreferrer">{video.ig ? x.reelOpen : x.videoOpen}<ArrowUpRight size={16} aria-hidden="true" /></a>
+          {!isOwn(video) && <a className="btn btn-ghost" href={video.ig ? instagramUrl(video.ig) : videoWatchUrl(video.id)} target="_blank" rel="noreferrer">{video.ig ? x.reelOpen : x.videoOpen}<ArrowUpRight size={16} aria-hidden="true" /></a>}
           <button type="button" className="icon-btn" title={x.up} aria-label={`${x.up}: ${videoTitle(video, lang)}`} disabled={busy || index === 0} onClick={() => onMove(-1)}><ChevronUp size={17} /></button>
           <button type="button" className="icon-btn" title={x.down} aria-label={`${x.down}: ${videoTitle(video, lang)}`} disabled={busy || index === length - 1} onClick={() => onMove(1)}><ChevronDown size={17} /></button>
           <button type="button" className="icon-btn danger" title={x.remove} aria-label={`${x.remove}: ${videoTitle(video, lang)}`} disabled={busy} onClick={onRemove}><Trash2 size={16} /></button>
@@ -59,9 +62,124 @@ function VideoRow({ x, lang, video, index, length, busy, onMove, onRemove, onTit
   );
 }
 
-export default function VideoManager({ lang, overrides, onSave, upload, confirmRemove }) {
+const FAULTS = { format: "ownFormat", long: "ownLong", big: "ownBig", browser: "ownBrowser", convert: "ownConvert" };
+
+// A clip from the phone or the computer: choose, look, give a title, put on the site.
+function OwnClip({ x, full, clip, setClip, onPublish }) {
+  const input = useRef(null);
+  const stopper = useRef(null);
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState("");
+  const [step, setStep] = useState(null); // null | { name: "read" | "light" | "upload", percent }
+
+  const held = useRef(null);
+  held.current = clip;
+  useEffect(() => () => {
+    stopper.current?.abort();
+    unsaved.current = false;
+    if (held.current) URL.revokeObjectURL(held.current.url);
+  }, []);
+  useEffect(() => {
+    unsaved.current = Boolean(clip);
+    if (!clip) return undefined;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [clip]);
+
+  const pick = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setError("");
+    setStep({ name: "read" });
+    try {
+      setClip(await readClip(file));
+      setTitle("");
+    } catch (fault) {
+      setError(x[FAULTS[fault.code]] || x.ownFormat);
+    }
+    setStep(null);
+  };
+
+  const close = () => {
+    stopper.current?.abort();
+    URL.revokeObjectURL(clip.url);
+    setClip(null);
+    setStep(null);
+    setError("");
+  };
+
+  const publish = async (event) => {
+    event.preventDefault();
+    const stop = new AbortController();
+    stopper.current = stop;
+    setError("");
+    try {
+      let blob = clip.light || clip.file;
+      if (clip.convert && !clip.light) {
+        setStep({ name: "light", percent: 0 });
+        blob = await makeLight(clip, (part) => setStep((v) => {
+          const percent = Math.round(part * 100);
+          return v?.percent === percent || stop.signal.aborted ? v : { name: "light", percent };
+        }), stop.signal);
+        setClip((v) => v && { ...v, light: blob }); // a failed upload does not start all over
+      }
+      if (stop.signal.aborted) return;
+      setStep({ name: "upload" });
+      if (await onPublish({ ...clip, blob }, title.trim())) close();
+      else setError(x.ownFail);
+    } catch (fault) {
+      if (stop.signal.aborted) return;
+      setError(x[FAULTS[fault.code]] || x.ownFail);
+    }
+    setStep(null);
+  };
+
+  if (!clip) {
+    return (
+      <div className="adm-own">
+        <strong>{x.ownVideo}</strong>
+        <p>{full ? x.ownFull : x.ownHint}</p>
+        <button type="button" className="btn btn-primary" disabled={Boolean(step) || full} onClick={() => input.current.click()}>
+          <Upload size={17} aria-hidden="true" />{step ? x.ownRead : x.ownPick}
+        </button>
+        <input ref={input} type="file" accept="video/*" hidden onChange={pick} />
+        {error && <p className="form-error" role="alert">{error}</p>}
+      </div>
+    );
+  }
+  return (
+    <form className="adm-video" onSubmit={publish}>
+      <video src={clip.url} controls={!step} muted playsInline preload="metadata" />
+      <div className="adm-fields">
+        <label>
+          {x.videoTitle}
+          <input type="text" required autoFocus maxLength={120} disabled={Boolean(step)} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        {step && (
+          <div className="adm-progress" role="status">
+            <strong>{step.name === "light" ? x.ownLight.replace("{n}", step.percent) : x.ownUpload}</strong>
+            <progress aria-hidden="true" {...(step.name === "light" ? { value: step.percent, max: 100 } : {})} />
+            <p>{step.name === "light" ? x.ownLightHint : x.ownUploadHint}</p>
+          </div>
+        )}
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <div className="admin-actions">
+          {!step && <button type="submit" className="btn btn-primary">{x.videoPublish}</button>}
+          {step?.name !== "upload" && <button type="button" className="btn btn-ghost" onClick={close}>{x.cancel}</button>}
+        </div>
+      </div>
+    </form>
+  );
+}
+
+export default function VideoManager({ lang, overrides, onSave, upload, uploadClip, removeClip, confirmRemove }) {
   const x = adminText(lang);
   const videos = getVideos(overrides);
+  const current = useRef(videos); // the list can change while a clip is being uploaded
+  current.current = videos;
+  const [clip, setClip] = useState(null);
   const [url, setUrl] = useState("");
   const [error, setError] = useState("");
   const [found, setFound] = useState(null); // { id, ig, cover, title, short }
@@ -98,6 +216,31 @@ export default function VideoManager({ lang, overrides, onSave, upload, confirmR
     }
   };
 
+  const publishClip = async (made, name) => {
+    const id = `own-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const paths = ownVideoPaths(id);
+    let links = null;
+    try {
+      links = await uploadClip(paths, [made.blob, made.poster]);
+    } catch (_err) {
+      // no internet
+    }
+    if (!links) return false;
+    const title = await titleInAllLanguages(name);
+    const video = { id, file: links[0], cover: links[1], short: made.tall, bytes: made.blob.size, title, added: new Date().toISOString() };
+    if (await store([video, ...current.current])) return true;
+    await removeClip(paths);
+    return false;
+  };
+
+  const removeVideo = async (video) => {
+    const own = isOwn(video);
+    if (!(await confirmRemove(videoTitle(video, lang), own ? "deleteOwnVideo" : video.ig ? "deleteReel" : "deleteVideo"))) return;
+    if ((await store(videos.filter((v) => v.id !== video.id))) && own) await removeClip(ownVideoPaths(video.id));
+  };
+
+  const megabytes = Math.ceil(videos.reduce((sum, video) => sum + (isOwn(video) ? video.bytes || 0 : 0), 0) / 1048576);
+
   const moveVideo = (index, step) => {
     const items = [...videos];
     items.splice(index + step, 0, items.splice(index, 1)[0]);
@@ -108,7 +251,8 @@ export default function VideoManager({ lang, overrides, onSave, upload, confirmR
     <div className="adm-stack">
       <section className="adm-panel">
         <h4>{x.videoAdd}</h4>
-        {!found ? (
+        {!found && <OwnClip x={x} full={megabytes >= MAX_TOTAL_MB} clip={clip} setClip={setClip} onPublish={publishClip} />}
+        {clip ? null : !found ? (
           <form className="adm-row-form" onSubmit={find}>
             <label>
               {x.videoUrl}
@@ -143,6 +287,7 @@ export default function VideoManager({ lang, overrides, onSave, upload, confirmR
             </div>
           </form>
         )}
+        {megabytes > 0 && !clip && !found && <p className="adm-weight">{x.ownWeight.replace("{n}", megabytes).replace("{max}", MAX_TOTAL_MB)}</p>}
       </section>
 
       {videos.length === 0 ? (
@@ -162,7 +307,7 @@ export default function VideoManager({ lang, overrides, onSave, upload, confirmR
               length={videos.length}
               busy={busy}
               onMove={(step) => moveVideo(index, step)}
-              onRemove={async () => (await confirmRemove(videoTitle(video, lang), Boolean(video.ig))) && store(videos.filter((v) => v.id !== video.id))}
+              onRemove={() => removeVideo(video)}
               upload={upload}
               onCover={(cover) => store(videos.map((v) => (v.id === video.id ? { ...v, cover } : v)))}
               onShort={(short) => store(videos.map((v) => (v.id === video.id ? { ...v, short } : v)))}

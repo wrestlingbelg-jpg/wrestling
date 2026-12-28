@@ -126,6 +126,12 @@ const ACTIONS = {
     en: ["Remove this sponsor from the site?", "{name} disappears from the Sponsors page and the home page."],
     ru: ["Убрать спонсора с сайта?", "{name} исчезнет со страницы «Спонсорам» и с главной."],
   },
+  deleteOwnVideo: {
+    danger: true,
+    nl: ["Video verwijderen?", "“{title}” verdwijnt van de site en het bestand wordt voorgoed gewist."],
+    en: ["Delete this video?", "“{title}” disappears from the site and the file is deleted for good."],
+    ru: ["Удалить видео?", "«{title}» исчезнет с сайта, а файл будет удалён навсегда."],
+  },
   deleteReel: {
     danger: false,
     nl: ["Video van de site halen?", "“{title}” verdwijnt van de site. Op Instagram blijft de video staan."],

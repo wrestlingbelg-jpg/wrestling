@@ -20,6 +20,7 @@ const PAGE_FIELDS = {
   },
   news: { texts: [["newsTitle", "pageTitle"], ["newsDesc", "pageDesc", 2]], photos: [["headNews", "head"]] },
   video: { texts: [["videoTitle", "pageTitle"], ["videoDesc", "pageDesc", 2]], photos: [["headVideo", "head"]] },
+  gallery: { texts: [["galleryTitle", "pageTitle"], ["galleryDesc", "pageDesc", 2]], photos: [["headGallery", "head"]] },
   schedule: { texts: [["scheduleTitle", "pageTitle"], ["bring", "bring", 3]], photos: [["headSchedule", "head"]] },
   club: { texts: [["clubTitle", "pageTitle"], ["clubDesc", "pageDesc", 2]], photos: [["headClub", "head"], ["clubTeam", "clubTeam"]] },
   sponsors: { texts: [["sponsorTitle", "pageTitle"], ["sponsorDesc", "pageDesc", 2]], photos: [["headSponsors", "samplePost"]] },
@@ -30,6 +31,7 @@ const PAGE_FIELDS = {
 const POINTERS = {
   news: ["cms", "newsHint", "newsLink"],
   video: ["videos", "videoHint", "videoLink"],
+  gallery: ["albums", "galleryHint", "galleryLink"],
   sponsors: ["sponsors", "sponsorHint", "sponsorLink"],
 };
 const TABS = [...Object.keys(PAGE_FIELDS), "menu", "design"];

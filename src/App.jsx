@@ -26,6 +26,7 @@ import { getPhone } from "./lib/contact";
 import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
 import { getSponsorPacks, getSponsors } from "./lib/sponsors";
 import { getVideos } from "./lib/siteVideos";
+import { albumCover, albumTitle, getAlbums, photoUrl } from "./lib/albums";
 import { endRecovery, recoveryLink, accountEntry } from "./lib/recovery";
 import { getMembershipSettings } from "./lib/membership";
 import { describePage } from "./lib/seo";
@@ -350,7 +351,7 @@ export default function App() {
   useEffect(() => {
     if (!IN_EDITOR) return;
     if (reported.current && reported.current !== route.type) {
-      window.parent.postMessage({ type: "wg-page", page: route.type }, window.location.origin);
+      window.parent.postMessage({ type: "wg-page", page: route.type === "album" ? "gallery" : route.type }, window.location.origin);
     }
     reported.current = route.type;
   }, [route.type]);
@@ -363,6 +364,8 @@ export default function App() {
   const phone = useMemo(() => getPhone(cmsOverrides), [cmsOverrides]);
   const packs = useMemo(() => getSponsorPacks(cmsOverrides), [cmsOverrides]);
   const sponsors = useMemo(() => getSponsors(cmsOverrides), [cmsOverrides]);
+  const albums = useMemo(() => getAlbums(cmsOverrides), [cmsOverrides]);
+  const activeAlbum = route.type === "album" ? albums.find((album) => album.id === route.id) : null;
   const videos = useMemo(() => getVideos(cmsOverrides), [cmsOverrides]);
   const [previewDesign] = useState(readPreviewDesign);
   const design = previewDesign || getSavedDesign(cmsOverrides);
@@ -382,13 +385,15 @@ export default function App() {
     { id: "home", href: PATHS.home, label: designText(lang).home },
     ...layout.order
       .filter((id) => !layout.hidden.includes(id))
+      // the menu shows the photo page as soon as there is something to see
+      .filter((id) => id !== "gallery" || IN_EDITOR || albums.some((album) => album.photos.length))
       .map((id) => ({
         id,
         href: PATHS[id],
         label: id === "booking" ? t.nav.location : t.nav[id],
       })),
   ];
-  const activeNav = route.type === "post" ? "news" : route.type;
+  const activeNav = { post: "news", album: "gallery" }[route.type] || route.type;
 
   useEffect(() => {
     if (IN_EDITOR) return;
@@ -545,10 +550,14 @@ export default function App() {
   const activePost =
     route.type === "post" ? cmsPosts.find((post) => String(post.id) === String(route.id)) : null;
 
-  const postMissing = route.type === "post" && cmsLoaded && !activePost;
+  const postMissing = cmsLoaded && ((route.type === "post" && !activePost) || (route.type === "album" && !activeAlbum));
+  const albumInfo = useMemo(
+    () => activeAlbum && { title: albumTitle(activeAlbum, lang), image: activeAlbum.photos.length ? photoUrl(activeAlbum, albumCover(activeAlbum)) : null },
+    [activeAlbum, lang]
+  );
   useEffect(() => {
-    describePage({ lang, type: route.type, postId: route.id, post: activePost, missing: postMissing, phone, instagram: INSTAGRAM_URL });
-  }, [lang, route.type, route.id, activePost, postMissing, phone]);
+    describePage({ lang, type: route.type, postId: route.id, post: activePost, album: albumInfo, missing: postMissing, phone, instagram: INSTAGRAM_URL });
+  }, [lang, route.type, route.id, activePost, albumInfo, postMissing, phone]);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -912,7 +921,7 @@ export default function App() {
         renderPostPage()
       ) : (
         <HomeDesign
-          key={route.type}
+          key={`${route.type}${route.id || ""}`}
           page={route.type}
           design={design}
           lang={lang}
@@ -921,6 +930,8 @@ export default function App() {
           posts={cmsPosts}
           photos={photos}
           videos={videos}
+          albums={albums}
+          album={activeAlbum}
           packs={packs}
           sponsors={sponsors}
           locked={IN_EDITOR}

@@ -7,6 +7,7 @@ export const TRANSLATIONS = {
     brandSub: "Sint-Niklaas • Vrij Worstelen",
     nav: {
       video: "Video's",
+      gallery: "Foto's",
       sponsors: "Sponsors",
       schedule: "Rooster",
       club: "Club",
@@ -418,6 +419,11 @@ export const TRANSLATIONS = {
       title: "WORD SPONSOR",
       desc: "Geef jonge worstelaars in Sint-Niklaas een duw in de rug en laat je bedrijf zien in de zaal, op de kledij en op toernooien.",
     },
+    gallerySection: {
+      title: "FOTO'S VAN DE CLUB",
+      desc: "Toernooien, trainingen en momenten met het team.",
+      empty: "Hier komen binnenkort onze eerste foto's.",
+    },
     videoSection: {
       title: "VIDEO'S VAN DE CLUB",
       desc: "Trainingen, wedstrijden en momenten van het team.",
@@ -438,6 +444,7 @@ export const TRANSLATIONS = {
     brandSub: "Sint-Niklaas • Freestyle Wrestling",
     nav: {
       video: "Videos",
+      gallery: "Photos",
       sponsors: "Sponsors",
       schedule: "Schedule",
       club: "Club",
@@ -849,6 +856,11 @@ export const TRANSLATIONS = {
       title: "BECOME A SPONSOR",
       desc: "Back young wrestlers in Sint-Niklaas and show your company in the hall, on the kit and at tournaments.",
     },
+    gallerySection: {
+      title: "CLUB PHOTOS",
+      desc: "Tournaments, training and moments with the team.",
+      empty: "Our first photos will appear here soon.",
+    },
     videoSection: {
       title: "CLUB VIDEOS",
       desc: "Training, matches and team moments.",
@@ -869,6 +881,7 @@ export const TRANSLATIONS = {
     brandSub: "Синт-Никлас • Вольная борьба",
     nav: {
       video: "Видео",
+      gallery: "Фото",
       sponsors: "Спонсорам",
       schedule: "Расписание",
       club: "О клубе",
@@ -1279,6 +1292,11 @@ export const TRANSLATIONS = {
     sponsorSection: {
       title: "СТАНЬТЕ СПОНСОРОМ",
       desc: "Поддержите юных борцов Синт-Никласа и покажите свою компанию в зале, на форме и на турнирах.",
+    },
+    gallerySection: {
+      title: "ФОТО КЛУБА",
+      desc: "Турниры, тренировки и жизнь команды.",
+      empty: "Скоро здесь появятся наши первые фотографии.",
     },
     videoSection: {
       title: "ВИДЕО КЛУБА",

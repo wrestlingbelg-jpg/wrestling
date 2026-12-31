@@ -26,6 +26,8 @@ import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
 import { instagramEmbedUrl, isOwn, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
+import { AlbumLink, AlbumPage } from "./Albums";
+import { albumText } from "../lib/albums";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
 // One icon style for the whole site.
@@ -511,9 +513,25 @@ function HomeClub({ lang, t, photos }) {
   );
 }
 
+function HomeGallery(props) {
+  const { t, lang, albums } = props;
+  const shown = albums.filter((album) => album.photos.length).slice(0, 3);
+  if (shown.length === 0) return null;
+  return (
+    <section className="d-sec d-gallery">
+      <div className="d-wrap">
+        <SectionHead title={t.gallerySection.title} href={PATHS.gallery} link={albumText(lang).all} />
+        <div className={`d-feature is-${shown.length}`}>
+          {shown.map((album, idx) => <AlbumLink key={album.id} {...props} album={album} className={idx === 0 ? "is-main" : ""} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Home(props) {
   const { layout } = props;
-  const blocks = { schedule: HomeSchedule, news: HomeNews, video: HomeVideo, club: HomeClub, sponsors: HomeSponsors };
+  const blocks = { schedule: HomeSchedule, news: HomeNews, video: HomeVideo, gallery: HomeGallery, club: HomeClub, sponsors: HomeSponsors };
   return (
     <>
       <Hero {...props} />
@@ -572,6 +590,35 @@ function VideoPage(props) {
           {wide.length > 1 && (
             <div className="d-grid">
               {wide.slice(1).map((video) => <VideoCard key={video.id} lang={lang} video={video} />)}
+            </div>
+          )}
+        </div>
+      </section>
+      <CallToAction {...props} />
+    </>
+  );
+}
+
+function GalleryPage(props) {
+  const { t, albums, loaded, instagramUrl } = props;
+  const shown = albums.filter((album) => album.photos.length);
+  return (
+    <>
+      <PageHead {...props} title={t.gallerySection.title} lead={t.gallerySection.desc} slot="headGallery" />
+      <section className="d-page-body">
+        <div className="d-wrap">
+          {shown.length === 0 && loaded && (
+            <div className="d-soon">
+              <p>{t.gallerySection.empty}</p>
+              <a href={instagramUrl} target="_blank" rel="noreferrer" className="d-btn d-btn-line">
+                <Instagram size={20} {...ICON} />@wrestling_gym
+              </a>
+            </div>
+          )}
+          {shown.length > 0 && <AlbumLink {...props} album={shown[0]} className="is-lead" />}
+          {shown.length > 1 && (
+            <div className="d-grid">
+              {shown.slice(1).map((album) => <AlbumLink key={album.id} {...props} album={album} />)}
             </div>
           )}
         </div>
@@ -721,6 +768,8 @@ const PAGES = {
   home: Home,
   news: NewsPage,
   video: VideoPage,
+  gallery: GalleryPage,
+  album: (props) => <AlbumPage {...props}><CallToAction {...props} /></AlbumPage>,
   schedule: SchedulePage,
   club: ClubPage,
   sponsors: (props) => (

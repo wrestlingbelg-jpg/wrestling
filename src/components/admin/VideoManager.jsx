@@ -3,26 +3,9 @@ import { ArrowUpRight, ChevronDown, ChevronUp, Instagram, Trash2, Upload } from 
 import { makeLight, MAX_TOTAL_MB, readClip } from "../../lib/ownVideo";
 import { unsaved } from "../../lib/unsaved";
 import { fetchVideoTitle, getVideos, instagramUrl, isOwn, isShort, ownVideoPaths, parseInstagram, parseYouTubeId, videoThumb, videoTitle, videoWatchUrl, VIDEOS_KEY } from "../../lib/siteVideos";
-import { hasCyrillic, mtTranslate } from "../../lib/translate";
+import { titleInAllLanguages } from "../../lib/translate";
 import { PickButton } from "./PhotoField";
 import { adminText, LANGS } from "./adminText";
-
-async function titleInAllLanguages(text) {
-  const source = hasCyrillic(text) ? "ru" : "Autodetect";
-  const title = {};
-  for (const lang of LANGS) {
-    if (lang === source) {
-      title[lang] = text;
-      continue;
-    }
-    try {
-      title[lang] = (await mtTranslate(text, lang, source)) || text;
-    } catch (_err) {
-      title[lang] = text; // can be corrected by hand in the list
-    }
-  }
-  return title;
-}
 
 function Cover({ video }) {
   if (isOwn(video)) return <video src={video.file} poster={video.cover} controls preload="none" playsInline />;

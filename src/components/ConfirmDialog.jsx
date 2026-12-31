@@ -126,6 +126,18 @@ const ACTIONS = {
     en: ["Remove this sponsor from the site?", "{name} disappears from the Sponsors page and the home page."],
     ru: ["Убрать спонсора с сайта?", "{name} исчезнет со страницы «Спонсорам» и с главной."],
   },
+  deleteAlbum: {
+    danger: true,
+    nl: ["Album verwijderen?", "“{title}” en alle foto's ({count}) worden voorgoed gewist."],
+    en: ["Delete this album?", "“{title}” and all its photos ({count}) are deleted for good."],
+    ru: ["Удалить альбом?", "«{title}» и все его фото ({count}) будут удалены навсегда."],
+  },
+  deletePhotos: {
+    danger: true,
+    nl: ["Foto's verwijderen?", "Gekozen foto's: {count}. Ze worden voorgoed gewist uit “{title}”."],
+    en: ["Delete photos?", "Chosen photos: {count}. They are deleted for good from “{title}”."],
+    ru: ["Удалить фото?", "Выбрано фото: {count}. Они будут удалены из альбома «{title}» навсегда."],
+  },
   deleteOwnVideo: {
     danger: true,
     nl: ["Video verwijderen?", "“{title}” verdwijnt van de site en het bestand wordt voorgoed gewist."],

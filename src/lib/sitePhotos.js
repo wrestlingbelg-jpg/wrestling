@@ -15,6 +15,7 @@ export const PHOTO_SLOTS = {
   cta: { src: MEDAL },
   headNews: { src: CHAMPIONS, position: "50% 12%" },
   headVideo: { src: TEAM, position: "50% 18%" },
+  headGallery: { src: CHAMPIONS, position: "50% 12%" },
   headSchedule: { src: BELT },
   headClub: { src: BELT },
   clubTeam: { src: TEAM, srcSet: `/designs/team-900.webp 900w, ${TEAM} 1747w` },

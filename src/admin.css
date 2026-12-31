@@ -227,6 +227,20 @@ html.account-lock body { overflow: hidden; }
 .adm-video { display: grid; grid-template-columns: 260px minmax(0, 1fr); align-items: start; gap: 24px; }
 li.adm-video { padding: 20px; border-radius: 12px; background: var(--a-panel); }
 li.adm-video .adm-fields { gap: 10px; }
+.adm-album-new { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 16px; }
+.adm-album-date { max-width: 220px; }
+.adm-album-pick { align-items: center; }
+.adm-album-head, .adm-album-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.adm-album-head { justify-content: space-between; }
+.adm-panel .adm-album-head h4 { margin: 0; }
+.adm-album-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.adm-album-photos button { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: #26292f; cursor: pointer; }
+.adm-album-photos img { width: 100%; height: 100%; object-fit: cover; }
+.adm-album-photos button[aria-pressed="true"] { outline: 3px solid var(--a-red); outline-offset: -3px; }
+.adm-album-photos button[aria-pressed="true"] img { opacity: .55; }
+.adm-album-photos span { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--a-red); color: #fff; }
+.adm-album-photos em { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 5px; background: rgba(0, 0, 0, .78); color: #fff; font-size: 13px; font-style: normal; font-weight: 600; }
+@media (max-width: 640px) { .adm-album-new { grid-template-columns: minmax(0, 1fr); } .adm-album-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .adm-own { display: grid; justify-items: start; gap: 10px; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
 .adm-own p, .adm-progress p, .adm-weight { color: var(--a-soft); }
 .adm-panel .adm-weight { margin-top: 18px; }

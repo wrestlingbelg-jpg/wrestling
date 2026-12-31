@@ -6,12 +6,14 @@ export const PATHS = {
   home: "/",
   news: "/nieuws",
   video: "/video",
+  gallery: "/fotos",
   schedule: "/rooster",
   club: "/club",
   sponsors: "/sponsors",
   booking: "/locatie",
   trial: "/proefles",
 };
+export const albumPath = (id) => `${PATHS.gallery}/${encodeURIComponent(id)}`;
 export const postPath = (id) => `${PATHS.news}/${encodeURIComponent(id)}`;
 
 // Links from before the site had pages (they may be shared somewhere).
@@ -41,6 +43,8 @@ function parseLocation() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const post = path.match(/^\/nieuws\/([^/]+)$/);
   if (post) return { type: "post", id: safeDecode(post[1]), path };
+  const album = path.match(/^\/fotos\/([^/]+)$/);
+  if (album) return { type: "album", id: safeDecode(album[1]), path };
   const type = Object.keys(PATHS).find((key) => PATHS[key] === path);
   return { type: type || "home", path: type ? path : "/" };
 }

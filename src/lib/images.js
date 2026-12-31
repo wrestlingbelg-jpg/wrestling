@@ -143,3 +143,33 @@ export async function prepareImage(file, { maxSide = MAX_SIDE, logo = false } = 
   if (!blob) throw new Error("image encode failed");
   return { blob, ext: { "image/webp": "webp", "image/png": "png" }[blob.type] || "jpg", plate };
 }
+
+// A photo of an album in two sizes. Drawing it again also removes the hidden data of the phone,
+// such as the place where the photo was made.
+export async function prepareAlbumPhoto(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const draw = (source, width, height, maxSide) => {
+    const scale = Math.min(1, maxSide / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const pen = canvas.getContext("2d");
+    pen.fillStyle = "#fff";
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  };
+  const large = draw(bitmap, bitmap.width, bitmap.height, 1600);
+  bitmap.close?.();
+  const small = draw(large, large.width, large.height, 640);
+  let type = "image/webp";
+  let big = await toBlob(large, type, 0.82);
+  if (big?.type !== type) {
+    type = "image/jpeg"; // Safari cannot write webp
+    big = await toBlob(large, type, 0.82);
+  }
+  const thumb = await toBlob(small, type, 0.78);
+  if (!big || !thumb) throw new Error("image encode failed");
+  return { big, thumb, width: large.width, height: large.height, ext: type === "image/webp" ? "webp" : "jpg" };
+}

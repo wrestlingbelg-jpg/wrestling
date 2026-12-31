@@ -13,6 +13,7 @@ import {
   Newspaper,
   PanelsTopLeft,
   Pencil,
+  Images,
   Play,
   Plus,
   RefreshCw,
@@ -30,6 +31,7 @@ import SiteEditor from "./SiteEditor";
 import MembershipManager from "./admin/MembershipManager";
 import { getMembershipSettings, groupTitle, mailMember, memberState } from "../lib/membership";
 import SponsorManager from "./admin/SponsorManager";
+import AlbumManager from "./admin/AlbumManager";
 import VideoManager from "./admin/VideoManager";
 import { PostPhotoField } from "./admin/PhotoField";
 import { adminText } from "./admin/adminText";
@@ -907,6 +909,29 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   };
   const removeClip = (paths) => supabase.storage.from("site-media").remove(paths);
 
+  // Photo albums: put() uploads the large and the small photo together, or neither.
+  const albumStorage = {
+    put: async (paths, blobs) => {
+      const store = supabase.storage.from("site-media");
+      try {
+        for (const [i, path] of paths.entries()) {
+          const { error } = await store.upload(path, blobs[i], { upsert: false, contentType: blobs[i].type, cacheControl: "31536000" });
+          if (error) {
+            if (i > 0) await store.remove(paths.slice(0, i));
+            return false;
+          }
+        }
+        return true;
+      } catch (_err) {
+        return false; // no internet
+      }
+    },
+    remove: async (paths) => {
+      for (let i = 0; i < paths.length; i += 200) await supabase.storage.from("site-media").remove(paths.slice(i, i + 200));
+    },
+    address: (folder) => supabase.storage.from("site-media").getPublicUrl(folder).data.publicUrl,
+  };
+
   const handleCreatePostRun = async (e) => {
     e.preventDefault();
     if (!supabase || !postForm.title.trim() || !postForm.description.trim()) return;
@@ -1058,7 +1083,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       rows.map((row) => {
         const saved = cmsOverrides.find((o) => o.content_key === row.content_key && o.lang === row.lang);
         // fields of this row that the editor does not show stay as they are
-        const value_json = ["photos", "videos", "design", "layout", "sponsors", "sponsor_packs", "membership"].includes(row.content_key)
+        const value_json = ["photos", "videos", "albums", "design", "layout", "sponsors", "sponsor_packs", "membership"].includes(row.content_key)
           ? row.value_json
           : { ...(saved?.value_json || {}), ...row.value_json };
         return { lang: row.lang, content_key: row.content_key, value_json, updated_at: now };
@@ -1291,6 +1316,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       ["site", PanelsTopLeft],
       ["cms", Newspaper],
       ["videos", Play],
+      ["albums", Images],
     ]],
   ];
 
@@ -1716,6 +1742,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         )
       ) : tab === "videos" ? (
         <VideoManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} upload={(file) => uploadMediaFile(file, "videos")} uploadClip={uploadClip} removeClip={removeClip} confirmRemove={(title, kind) => askConfirm(kind, { title })} />
+      ) : tab === "albums" ? (
+        <AlbumManager lang={lang} overrides={cmsOverrides} onSave={handleSaveSite} storage={albumStorage} confirmRemove={askConfirm} />
       ) : tab === "sponsors" ? (
         <SponsorManager
           lang={lang}

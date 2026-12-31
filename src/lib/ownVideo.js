@@ -4,7 +4,7 @@
 import { plainMp4 } from "./mp4";
 
 // All own clips together. The free storage has 1000 MB, and the photos of the site need room too.
-export const MAX_TOTAL_MB = 600;
+export const MAX_TOTAL_MB = 500;
 export const MAX_SECONDS = 120;
 const MAX_BYTES = 48 * 1024 * 1024;
 const MAX_SIDE = 1280;

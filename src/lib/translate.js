@@ -40,3 +40,21 @@ export async function mtTranslate(text, target, source = "ru") {
 }
 
 export const hasCyrillic = (text) => /[\u0400-\u04FF]/.test(String(text || ""));
+
+// The title of a video or a photo album. A failed translation can be corrected by hand.
+export async function titleInAllLanguages(text) {
+  const source = hasCyrillic(text) ? "ru" : "Autodetect";
+  const title = {};
+  for (const lang of ["nl", "en", "ru"]) {
+    if (lang === source) {
+      title[lang] = text;
+      continue;
+    }
+    try {
+      title[lang] = (await mtTranslate(text, lang, source)) || text;
+    } catch (_err) {
+      title[lang] = text; // can be corrected by hand in the list
+    }
+  }
+  return title;
+}

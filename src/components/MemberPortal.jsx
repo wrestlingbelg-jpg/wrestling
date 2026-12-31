@@ -39,7 +39,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
-  const [requestGroupKey, setRequestGroupKey] = useState("Beginners");
+  const [requestGroupKey, setRequestGroupKey] = useState(""); // the person chooses, nothing is chosen beforehand
   const [requestNotes, setRequestNotes] = useState("");
   const [submittingAuth, setSubmittingAuth] = useState(false);
 
@@ -405,6 +405,7 @@ export default function MemberPortal({ lang = "nl", onQueuedRequestSubmitted, in
         setFirstName("");
         setLastName("");
         setPhone("");
+        setRequestGroupKey("");
         setRequestNotes("");
         setPassword("");
       }

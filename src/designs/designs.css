@@ -559,6 +559,13 @@ main:focus { outline: none; }
 .auth-label button:hover, .auth-back:hover { color: #fff; }
 .auth-back { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-bottom: 24px; }
 .auth-field small { color: #b4b4bb; font-size: 15px; line-height: 1.4; }
+.auth-star { color: var(--d-red-text); font-style: normal; }
+.auth-must { margin: 0 !important; color: #b4b4bb; font-size: 15px; }
+.auth-form .auth-wrong { color: #ff9d92; font: 600 15px/1.4 var(--d-text); }
+.auth-form input:not([type="radio"])[aria-invalid="true"] { border-color: var(--d-red-text); box-shadow: 0 0 0 1px var(--d-red-text); }
+.auth-groups input[aria-invalid="true"] + span { border-color: var(--d-red-text); }
+.auth-groups .auth-wrong { grid-column: 1 / -1; }
+.auth-form label:not(.auth-groups label) { align-content: start; }
 .auth-password { position: relative; display: block; }
 .auth-form .auth-password input { padding-right: 60px; }
 .auth-password button { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; background: none; color: #c9c9ce; cursor: pointer; }

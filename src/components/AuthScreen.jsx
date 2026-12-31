@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, BellOff, Calendar, Clock3, Eye, EyeOff, MailCheck, Wallet, X } from "lucide-react";
 import logoUrl from "../assets/logo-small.webp";
 import wordmarkUrl from "../assets/wordmark.svg";
@@ -36,6 +37,7 @@ const TEXT = {
     weakPassword: "Dit wachtwoord is te makkelijk te raden. Kies een langer wachtwoord.",
     passwordError: "Het wachtwoord is niet opgeslagen. Controleer de internetverbinding en probeer opnieuw.",
     queuedError: "Je bent ingelogd, maar je bewaarde aanvraag kon niet worden verzonden. Vul het formulier opnieuw in.",
+    must: {all: "Velden met * zijn verplicht.", check: "Vul de rood gemarkeerde velden in.", firstName: "Vul je voornaam in.", lastName: "Vul je achternaam in.", email: "Vul een geldig e-mailadres in, bijvoorbeeld naam@gmail.com.", phone: "Vul een geldig telefoonnummer in, bijvoorbeeld +32 470 12 34 56.", group: "Kies een groep.", password: "Kies een wachtwoord van minstens 6 tekens."},
   },
   en: {
     loginHead: "WELCOME BACK",
@@ -68,6 +70,7 @@ const TEXT = {
     weakPassword: "This password is too easy to guess. Choose a longer one.",
     passwordError: "The password was not saved. Check your internet connection and try again.",
     queuedError: "You are signed in, but your saved request could not be sent. Please fill in the form again.",
+    must: {all: "Fields with * are required.", check: "Fill in the fields marked in red.", firstName: "Enter your first name.", lastName: "Enter your last name.", email: "Enter a valid email address, for example name@gmail.com.", phone: "Enter a valid phone number, for example +32 470 12 34 56.", group: "Choose a group.", password: "Choose a password of at least 6 characters."},
   },
   ru: {
     loginHead: "С ВОЗВРАЩЕНИЕМ",
@@ -100,9 +103,25 @@ const TEXT = {
     weakPassword: "Этот пароль легко угадать. Придумайте пароль длиннее.",
     passwordError: "Пароль не сохранён. Проверьте интернет и попробуйте ещё раз.",
     queuedError: "Вы вошли, но сохранённую заявку отправить не удалось. Заполните форму ещё раз.",
+    must: {all: "Поля со звёздочкой * обязательны.", check: "Заполните поля, отмеченные красным.", firstName: "Введите имя.", lastName: "Введите фамилию.", email: "Введите правильный email, например name@gmail.com.", phone: "Введите правильный номер телефона, например +32 470 12 34 56.", group: "Выберите группу.", password: "Придумайте пароль не короче 6 символов."},
   },
 };
 export const authText = (lang) => TEXT[lang] || TEXT.nl;
+
+// Registration: which required fields are still empty or wrong. Only the note may stay empty.
+function wrongFields(values) {
+  const digits = values.phone.replace(/\D/g, "").length;
+  return {
+    firstName: !/\p{L}/u.test(values.firstName),
+    lastName: !/\p{L}/u.test(values.lastName),
+    email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(values.email.trim()),
+    phone: digits < 8 || digits > 15 || !/^[+\d\s()./-]+$/.test(values.phone.trim()),
+    group: !values.group,
+    password: values.password.length < 6,
+  };
+}
+
+const Star = () => <i className="auth-star" aria-hidden="true">{"\u00a0"}*</i>;
 
 export default function AuthScreen({
   t, lang, mode, onMode, values, setters, onSubmit, busy, error, sent, notice, photo, onOpen, onClose,
@@ -117,6 +136,8 @@ export default function AuthScreen({
   const lead = isForgot ? x.forgotLead : isNew ? x.newLead : isLogin ? t.loginDesc : t.registerDesc;
   const submitLabel = isForgot ? x.sendLink : isNew ? x.save : isLogin ? t.loginBtn : t.registerBtn;
   const [showPassword, setShowPassword] = useState(false);
+  const [tried, setTried] = useState(false); // after the first attempt the messages follow the typing
+  const form = useRef(null);
   const errorBox = useRef(null);
   const doneTitle = useRef(null);
 
@@ -132,7 +153,24 @@ export default function AuthScreen({
     if (sent) doneTitle.current?.focus();
   }, [sent]);
 
-  const field = (name) => ({ value: values[name], onChange: (e) => setters[name](e.target.value) });
+  useEffect(() => setTried(false), [mode, sent]);
+
+  const wrong = isRegister && tried ? wrongFields(values) : {};
+  const field = (name) => ({
+    value: values[name],
+    onChange: (e) => setters[name](e.target.value),
+    ...(wrong[name] ? { "aria-invalid": true, "aria-describedby": `auth-wrong-${name}` } : {}),
+  });
+  const problem = (name) => wrong[name] && <small id={`auth-wrong-${name}`} className="auth-wrong">{x.must[name]}</small>;
+  const submit = (event) => {
+    if (isRegister && Object.values(wrongFields(values)).some(Boolean)) {
+      event.preventDefault();
+      flushSync(() => setTried(true));
+      form.current.querySelector('[aria-invalid="true"]')?.focus();
+      return;
+    }
+    onSubmit(event);
+  };
 
   return (
     <div className="auth">
@@ -188,22 +226,25 @@ export default function AuthScreen({
               <p className="auth-lead">{lead}</p>
               {notice && <p className="auth-notice">{notice}</p>}
 
-              <form className="auth-form" onSubmit={onSubmit}>
+              <form ref={form} className="auth-form" noValidate={isRegister} onSubmit={submit}>
+                {isRegister && <p className="auth-must">{x.must.all}</p>}
                 {isRegister && (
                   <div className="auth-two">
                     <label>
-                      {t.firstNameLabel}
-                      <input type="text" required autoComplete="given-name" {...field("firstName")} />
+                      <span>{t.firstNameLabel}<Star /></span>
+                      <input type="text" required maxLength={60} autoComplete="given-name" {...field("firstName")} />
+                      {problem("firstName")}
                     </label>
                     <label>
-                      {t.lastNameLabel}
-                      <input type="text" required autoComplete="family-name" {...field("lastName")} />
+                      <span>{t.lastNameLabel}<Star /></span>
+                      <input type="text" required maxLength={60} autoComplete="family-name" {...field("lastName")} />
+                      {problem("lastName")}
                     </label>
                   </div>
                 )}
                 {!isNew && <div className={isRegister ? "auth-two" : "auth-one"}>
                   <label>
-                    {t.emailLabel}
+                    <span>{t.emailLabel}{isRegister && <Star />}</span>
                     <input
                       type="email"
                       required
@@ -214,35 +255,41 @@ export default function AuthScreen({
                       placeholder={t.emailPlaceholder}
                       {...field("email")}
                     />
+                    {problem("email")}
                   </label>
                   {isRegister && (
                     <label>
-                      {t.phoneLabel}
-                      <input type="tel" required autoComplete="tel" placeholder="+32" {...field("phone")} />
+                      <span>{t.phoneLabel}<Star /></span>
+                      <input type="tel" required maxLength={30} autoComplete="tel" placeholder="+32" {...field("phone")} />
+                      {problem("phone")}
                     </label>
                   )}
                 </div>}
                 {isRegister && (
                   <fieldset className="auth-groups">
-                    <legend>{t.groupSelectLabel}</legend>
+                    <legend>{t.groupSelectLabel}<Star /></legend>
                     {Object.entries(t.groups).map(([key, label]) => (
                       <label key={key}>
                         <input
                           type="radio"
                           name="auth-group"
                           value={key}
+                          required
+                          aria-invalid={wrong.group || undefined}
+                          aria-describedby={wrong.group ? "auth-wrong-group" : undefined}
                           checked={values.group === key}
                           onChange={() => setters.group(key)}
                         />
                         <span>{label.match(/\((.+)\)/)?.[1] || label}</span>
                       </label>
                     ))}
+                    {problem("group")}
                   </fieldset>
                 )}
                 {!isForgot && <div className={isRegister ? "auth-two" : "auth-one"}>
                   <div className="auth-field">
                     <span className="auth-label">
-                      <label htmlFor="auth-password">{isNew ? x.newLabel : t.passwordLabel}</label>
+                      <label htmlFor="auth-password"><span>{isNew ? x.newLabel : t.passwordLabel}{isRegister && <Star />}</span></label>
                       {isLogin && <button type="button" onClick={() => onMode("forgot")}>{x.forgot}</button>}
                     </span>
                     <span className="auth-password">
@@ -267,7 +314,7 @@ export default function AuthScreen({
                         {showPassword ? <EyeOff size={20} strokeWidth={1.75} /> : <Eye size={20} strokeWidth={1.75} />}
                       </button>
                     </span>
-                    {!isLogin && <small id="auth-password-hint">{x.password}</small>}
+                    {wrong.password ? problem("password") : !isLogin && <small id="auth-password-hint">{x.password}</small>}
                   </div>
                   {isRegister && (
                     <label className="auth-top">
@@ -276,6 +323,7 @@ export default function AuthScreen({
                     </label>
                   )}
                 </div>}
+                {Object.values(wrong).some(Boolean) && <p className="auth-error" role="alert">{x.must.check}</p>}
                 {error && <p ref={errorBox} className="auth-error" role="alert">{error}</p>}
                 <button type="submit" className="d-btn" disabled={busy}>
                   {busy ? x.busy : submitLabel}

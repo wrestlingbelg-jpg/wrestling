@@ -3,7 +3,7 @@ import { Check, ChevronDown, Globe } from "lucide-react";
 
 const NAMES = { nl: "Nederlands", en: "English", ru: "Русский" };
 
-// The language menu in the header on computers. Phones keep the three buttons in the menu.
+// The language menu in the header on computers. Phones have MobileMenu.jsx.
 export default function LangMenu({ lang, langs, setLang, label }) {
   const [open, setOpen] = useState(false);
   const root = useRef(null);

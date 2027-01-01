@@ -4,9 +4,8 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Lock,
-  Menu,
-  X,
   UserRound,
+  X,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
 import {
@@ -30,6 +29,7 @@ import { unsaved } from "./lib/unsaved";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
+import { LangChip, LangSheet, MenuToggle, MobileMenu } from "./components/MobileMenu";
 import LangMenu from "./components/LangMenu";
 import { useAuth } from "./lib/useAuth";
 import { PATHS, useRouter } from "./lib/router";
@@ -143,6 +143,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(shouldShowSplash);
   const hideSplash = useCallback(() => setShowSplash(false), []);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const reduceMotion = useReducedMotion();
   // the link from the "forgot password" e-mail opens the account screen at once
   const [recovery, setRecovery] = useState(IN_EDITOR ? null : recoveryLink);
@@ -417,26 +418,6 @@ export default function App() {
     await auth.signOut();
   };
 
-  const renderLangSwitch = (extraClass) => (
-    <div
-      className={`lang-switch ${extraClass}`.trim()}
-      role="group"
-      aria-label={t.appMessages.langAria}
-    >
-      {SUPPORTED_LANGS.map((code) => (
-        <button
-          key={code}
-          type="button"
-          className={`lang-btn ${lang === code ? "active" : ""}`}
-          aria-pressed={lang === code}
-          onClick={() => setLang(code)}
-        >
-          {code.toUpperCase()}
-        </button>
-      ))}
-    </div>
-  );
-
   const activePost =
     route.type === "post" ? cmsPosts.find((post) => String(post.id) === String(route.id)) : null;
 
@@ -667,52 +648,48 @@ export default function App() {
               {t.nav.cta}
             </a>
 
-            <button
-              type="button"
-              className="nav-toggle mobile-only"
-              aria-expanded={menuOpen}
-              aria-controls="mobile-menu"
-              aria-label={menuOpen ? t.appMessages.closeMenu : t.appMessages.openMenu}
+            {!menuOpen && <LangChip lang={lang} label={t.appMessages.langAria} onClick={() => setLangOpen(true)} />}
+            <MenuToggle
+              open={menuOpen}
+              label={menuOpen ? t.appMessages.closeMenu : t.appMessages.openMenu}
               onClick={() => setMenuOpen((open) => !open)}
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
+            />
           </div>
         </div>
 
-        {menuOpen && (
-          <div id="mobile-menu" className="mobile-menu mobile-only">
-            <div className="container mobile-menu-inner">
-              <nav className="mobile-menu-links" aria-label={t.appMessages.navAria}>
-                {navItems.map((item) => (
-                  <a key={item.id} href={item.href} aria-current={item.id === activeNav ? "page" : undefined} onClick={closeMenu}>{item.label}</a>
-                ))}
-              </nav>
-              {auth.user && (
-                <UserMenu
-                  inline
-                  auth={auth}
-                  labels={t.appMessages.userMenu}
-                  onOpenCabinet={openCabinet}
-                  onOpenAdmin={openAdminPanel}
-                  onSignOut={handleSignOut}
-                />
-              )}
-              <div className="mobile-menu-row">
-                {renderLangSwitch("")}
-                {!auth.user && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost nav-login-btn"
-                    onClick={() => openAccount()}
-                  >
-                    {t.loginSection.navLabel}
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
+        <MobileMenu
+          open={menuOpen}
+          onClose={closeMenu}
+          items={navItems}
+          active={activeNav}
+          navLabel={t.appMessages.navAria}
+          cta={{ href: PATHS.trial, label: t.hero.primaryCta }}
+          login={auth.user ? "" : t.loginSection.navLabel}
+          onLogin={() => openAccount()}
+          lang={lang}
+          langLabel={t.appMessages.langAria}
+          onLang={() => setLangOpen(true)}
+        >
+          {auth.user && (
+            <UserMenu
+              inline
+              auth={auth}
+              labels={t.appMessages.userMenu}
+              onOpenCabinet={openCabinet}
+              onOpenAdmin={openAdminPanel}
+              onSignOut={handleSignOut}
+            />
+          )}
+        </MobileMenu>
+        <LangSheet
+          open={langOpen}
+          onClose={() => setLangOpen(false)}
+          lang={lang}
+          langs={SUPPORTED_LANGS}
+          setLang={setLang}
+          label={t.appMessages.langAria}
+          closeLabel={designText(lang).closeVideo}
+        />
       </motion.header>
 
       <HomeDesign

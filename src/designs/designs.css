@@ -73,10 +73,7 @@
 .site.is-new .brand-logo { width: auto; height: 42px; }
 .site.is-new .nav-links { justify-content: flex-end; }
 .site.is-new .nav-links a { color: #fff; font-size: 17px; }
-.site.is-new .lang-switch, .site.is-new .nav-login-btn, .site.is-new .nav-toggle { background: rgba(10, 10, 10, .45); border-color: transparent; }
-.site.is-new .lang-btn { color: #dadade; min-height: 40px; font-size: 14px; }
-.site.is-new .lang-btn.active { background: none; color: #fff; box-shadow: inset 0 -3px 0 var(--d-red); border-radius: 0; }
-.site.is-new .mobile-menu { background: var(--d-bg); }
+.site.is-new .nav-login-btn, .site.is-new .nav-toggle { background: rgba(10, 10, 10, .45); border-color: transparent; }
 .site.is-new .badge-level { background: var(--d-red); color: #fff; border-color: transparent; border-radius: calc(var(--d-radius) / 2); }
 
 /* ----- hero ----- */
@@ -410,10 +407,8 @@ main:focus, .site.is-new main:focus-visible { outline: none; }
 /* ----- header details ----- */
 .nav-links a[aria-current="page"] { color: var(--text, #fff); }
 .nav-links a[aria-current="page"]::after { transform: scaleX(1); }
-.mobile-menu-links a[aria-current="page"] { color: #ff6a5c; }
 .site.is-new .nav-links a { font-weight: 600; }
 .site.is-new .nav-login-btn { min-height: 44px; padding: 8px 14px; background: none; font-size: 16px; font-weight: 600; }
-.site.is-new .lang-switch { background: none; }
 .lang-menu { position: relative; }
 .lang-trigger { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 10px; border: 0; background: none; color: #fff; font: 600 16px/1.2 var(--d-text); cursor: pointer; }
 .lang-trigger svg:last-child { transition: transform .18s; }
@@ -922,3 +917,66 @@ a.sp-main:hover .sp-visit svg, a.sp-card:hover .sp-name svg { transform: transla
   .d-article-share { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .d-cover-slide { animation: none; } }
+
+/* ----- menu on phones and tablets ----- */
+/* on the body, not on html: otherwise the header loses its place at the top */
+html.menu-lock body { overflow: hidden; }
+.site.is-new .nav-toggle { width: 48px; height: 48px; margin-right: -12px; padding: 0; border: 0; background: none; }
+.nav-toggle > span { position: relative; display: block; width: 26px; height: 18px; }
+.nav-toggle i { position: absolute; left: 0; top: 0; width: 26px; height: 2.5px; background: #fff; transition: transform .38s cubic-bezier(.3, .7, .2, 1), opacity .2s; }
+.nav-toggle i:nth-child(2) { top: 7.75px; }
+.nav-toggle i:nth-child(3) { top: 15.5px; }
+.nav-toggle.is-open i:nth-child(1) { transform: translateY(7.75px) rotate(45deg); }
+.nav-toggle.is-open i:nth-child(2) { opacity: 0; transform: scaleX(.3); }
+.nav-toggle.is-open i:nth-child(3) { transform: translateY(-7.75px) rotate(-45deg); }
+.m-lang-chip { align-items: center; gap: 4px; min-width: 48px; min-height: 48px; padding: 0 8px; border: 0; background: none; color: #fff; font: 700 16px/1 var(--d-text); cursor: pointer; animation: m-fade .3s ease both; }
+@keyframes m-fade { from { opacity: 0; } }
+.mobile-menu { position: absolute; top: 100%; left: 0; right: 0; height: calc(100vh - var(--header-h)); height: calc(100dvh - var(--header-h)); overflow-y: auto; overscroll-behavior: contain; background: var(--d-bg); color: #fff; visibility: hidden; clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); transition: clip-path .36s cubic-bezier(.5, 0, .3, 1), visibility 0s .36s; }
+.mobile-menu.is-open { visibility: visible; clip-path: polygon(0 0, 100% 0, 100% 112%, 0 130%); transition: clip-path .56s cubic-bezier(.22, .75, .2, 1), visibility 0s; }
+.m-menu-in { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; box-sizing: border-box; max-width: 640px; min-height: 100%; margin: 0 auto; padding: 10px clamp(20px, 5vw, 72px) max(24px, env(safe-area-inset-bottom)); }
+.m-menu-in ul { margin: 0; padding: 0; list-style: none; }
+.m-menu-in li { border-bottom: 1px solid #28282c; }
+.m-menu-in li a { position: relative; display: flex; align-items: center; min-height: 48px; padding: clamp(5px, .95dvh, 11px) 0; color: #fff; font: var(--d-weight) clamp(27px, 4.5dvh, 42px)/1 var(--d-display); font-style: var(--d-slant, normal); text-transform: var(--d-case); text-decoration: none; transition: color .2s, padding-left .25s; }
+.site-poster .m-menu-in li a { font-style: italic; }
+.m-menu-in li a[aria-current] { padding-left: 20px; color: var(--d-red-text); }
+.m-menu-in li a[aria-current]::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 7px; background: var(--d-red); }
+.site-poster .m-menu-in li a[aria-current]::before { transform: skewX(-12deg); }
+.m-menu-in li a:active { color: var(--d-red-text); }
+.m-menu-in li, .m-menu-end { opacity: 0; transform: translateY(22px); transition: opacity .2s, transform .2s; }
+.is-open .m-menu-in li, .is-open .m-menu-end { opacity: 1; transform: none; transition: opacity .42s ease, transform .5s cubic-bezier(.2, .75, .2, 1); transition-delay: calc(90ms + var(--i) * 38ms); }
+.m-menu-end { display: grid; gap: 12px; }
+.m-menu-end .d-btn { width: 100%; }
+.m-menu-tools { display: flex; gap: 12px; }
+.m-menu-tools button { display: flex; flex: 1 1 0; align-items: center; justify-content: center; gap: 9px; min-height: 54px; padding: 8px 12px; border: 0; border-radius: var(--d-radius); background: #1b1b1f; color: #fff; font: 700 17px/1.2 var(--d-text); cursor: pointer; transition: background .2s; }
+.m-menu-tools button:active { background: #2e2e34; }
+.m-menu-end .user-menu-inline { margin: 4px 0 0; padding: 0; border: 0; background: none; }
+.m-sheet { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: rgba(0, 0, 0, 0); color: #fff; transition: background .3s; }
+.m-sheet::backdrop { background: none; }
+.m-sheet.is-in { background: rgba(0, 0, 0, .66); }
+.m-sheet > div { position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; max-width: 640px; margin: 0 auto; padding: 14px clamp(20px, 5vw, 32px) max(22px, env(safe-area-inset-bottom)); border-top: 5px solid var(--d-red); background: #17171a; transform: translateY(102%); transition: transform .3s cubic-bezier(.5, 0, .4, 1); }
+.m-sheet.is-in > div { transform: none; transition: transform .42s cubic-bezier(.2, .8, .2, 1); }
+.m-sheet header { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.m-sheet header strong { font: var(--d-weight) 28px/1 var(--d-display); font-style: var(--d-slant, normal); text-transform: var(--d-case); }
+.site-poster .m-sheet header strong { font-style: italic; }
+.m-sheet header button { display: grid; place-items: center; width: 48px; height: 48px; margin-right: -12px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.m-sheet ul { margin: 8px 0 0; padding: 0; list-style: none; }
+.m-sheet li + li { border-top: 1px solid #2f2f35; }
+.m-sheet li button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 62px; padding: 8px 0; border: 0; background: none; color: #d6d6db; font: 500 20px/1.2 var(--d-text); text-align: left; cursor: pointer; }
+.m-sheet li b { display: grid; place-items: center; width: 42px; height: 34px; background: #2a2a30; color: #fff; font-size: 15px; transition: background .2s; }
+.m-sheet li button[aria-current] { color: #fff; font-weight: 700; }
+.m-sheet li button[aria-current] b { background: var(--d-red); }
+.m-sheet li svg { margin-left: auto; color: var(--d-red-text); }
+.m-sheet li button:active b { background: var(--d-red); }
+.site.is-new .m-sheet li button:focus-visible { outline-offset: -3px; }
+@media (max-width: 1024px) {
+  .m-lang-chip.mobile-only { display: inline-flex; }
+  .mobile-menu.mobile-only { display: block; }
+  .site.is-new .nav-actions { gap: 2px; }
+}
+@media (max-width: 400px) { .site.is-new .brand { gap: 9px; } .brand-word { height: 13px; } }
+@media (max-width: 372px) { .brand-word { height: 12px; } }
+@media (max-width: 345px) { .navbar .brand-word { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu, .mobile-menu.is-open, .m-menu-in li, .m-menu-end, .is-open .m-menu-in li, .is-open .m-menu-end, .nav-toggle i, .m-sheet, .m-sheet > div, .m-sheet.is-in > div { transition: none; }
+  .m-lang-chip { animation: none; }
+}

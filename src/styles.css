@@ -165,41 +165,6 @@ body {
   flex-shrink: 0;
 }
 
-.lang-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 11px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border);
-}
-
-.lang-btn {
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-family: inherit;
-  font-weight: 800;
-  font-size: 12px;
-  min-width: 36px;
-  min-height: 32px;
-  padding: 0 9px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.lang-btn:hover {
-  color: var(--text);
-}
-
-.lang-btn.active {
-  background: #ffffff;
-  color: #06080c;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-}
-
 .nav-login-btn {
   min-height: 40px;
   padding: 8px 16px;
@@ -222,48 +187,6 @@ body {
 
 .mobile-only {
   display: none;
-}
-
-.mobile-menu {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  max-height: calc(100vh - var(--header-h));
-  overflow-y: auto;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border-strong);
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
-}
-
-.mobile-menu-inner {
-  display: grid;
-  gap: 16px;
-  padding-top: 12px;
-  padding-bottom: 20px;
-}
-
-.mobile-menu-links {
-  display: grid;
-}
-
-.mobile-menu-links a {
-  display: flex;
-  align-items: center;
-  min-height: 52px;
-  color: var(--text);
-  text-decoration: none;
-  font-size: 18px;
-  font-weight: 700;
-  border-bottom: 1px solid var(--border);
-}
-
-.mobile-menu-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
 }
 
 /* ===== Buttons ===== */

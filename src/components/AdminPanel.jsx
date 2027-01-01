@@ -34,7 +34,8 @@ import SponsorManager from "./admin/SponsorManager";
 import AccountInfo from "./admin/AccountInfo";
 import AlbumManager from "./admin/AlbumManager";
 import VideoManager from "./admin/VideoManager";
-import { PostPhotoField } from "./admin/PhotoField";
+import { PostPhotosField } from "./admin/PhotoField";
+import { postPhotos, withPhotos } from "../lib/postPhotos";
 import { adminText } from "./admin/adminText";
 import { prepareImage } from "../lib/images";
 import { hasCyrillic, mtTranslate } from "../lib/translate";
@@ -215,10 +216,11 @@ function FullScreen({ onChange }) {
 }
 
 function PostForm({ t, x, form, setForm, upload, busy, isNew, onSubmit, onCancel }) {
+  const [uploading, setUploading] = useState(false);
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
   return (
     <form className="adm-panel adm-post-form" onSubmit={onSubmit}>
-      <PostPhotoField x={x} value={form.image_url} upload={upload} onChange={(image_url) => setForm((f) => ({ ...f, image_url }))} />
+      <PostPhotosField x={x} photos={form.photos} upload={upload} onBusy={setUploading} onChange={(change) => setForm((f) => ({ ...f, photos: change(f.photos) }))} />
       <div className="adm-fields">
         <label>
           {x.title}
@@ -248,7 +250,7 @@ function PostForm({ t, x, form, setForm, upload, busy, isNew, onSubmit, onCancel
           <PostTranslationsEditor t={t} form={form} onChange={(translations) => setForm((f) => ({ ...f, translations }))} />
         )}
         <div className="admin-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? x.busy : isNew ? x.publish : x.save}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || uploading}>{busy ? x.busy : uploading ? x.uploading : isNew ? x.publish : x.save}</button>
           <button type="button" className="btn btn-ghost" disabled={busy} onClick={onCancel}>{x.cancel}</button>
         </div>
       </div>
@@ -289,7 +291,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     title: "",
     category: "",
     badge_text: "",
-    image_url: "",
+    photos: [],
     description: "",
     published: true,
     translations: emptyTr(),
@@ -299,7 +301,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     title: "",
     category: "",
     badge_text: "",
-    image_url: "",
+    photos: [],
     description: "",
     published: true,
     translations: emptyTr(),
@@ -893,7 +895,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   };
   const uploadSitePhoto = (file) => uploadMediaFile(file, "site");
   const uploadLogo = (file) => uploadMediaFile(file, "sponsors", { maxSide: 1600, logo: true });
-  const uploadPostPhoto = (file) => uploadMediaFile(file, "posts");
+  const uploadPostPhoto = (file) => uploadMediaFile(file, "posts", { maxSide: 1600 });
 
   // Own clips: the file and its cover picture. Returns the public addresses, or null.
   const uploadClip = async (paths, blobs) => {
@@ -941,17 +943,17 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     setSavingPost(true);
     const built = await buildPostTranslations(postForm);
     // incomplete: save the post without translations, they are retried when the admin panel opens
-    const translations = built.failed.length ? null : built.translations;
+    const translations = withPhotos(built.failed.length ? {} : built.translations, postForm.photos);
 
     const { error } = await supabase.from("site_posts").insert([
       {
         title: postForm.title.trim(),
         category: postForm.category.trim() || "News",
         badge_text: postForm.badge_text.trim() || null,
-        image_url: postForm.image_url.trim() || null,
+        image_url: postForm.photos[0] || null,
         description: postForm.description.trim(),
         published: Boolean(postForm.published),
-        ...(translations ? { translations } : {}),
+        ...(Object.keys(translations).length ? { translations } : {}),
       },
     ]);
 
@@ -966,7 +968,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       title: "",
       category: "",
       badge_text: "",
-      image_url: "",
+      photos: [],
       description: "",
       published: true,
       translations: emptyTr(),
@@ -982,7 +984,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       title: post.title || "",
       category: post.category || "",
       badge_text: post.badge_text || "",
-      image_url: post.image_url || "",
+      photos: postPhotos(post),
       description: post.description || "",
       published: post.published !== false,
       translations: mergeTr(post.translations),
@@ -1007,10 +1009,10 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
         title: editingPostForm.title.trim(),
         category: editingPostForm.category.trim() || "News",
         badge_text: editingPostForm.badge_text.trim() || null,
-        image_url: editingPostForm.image_url.trim() || null,
+        image_url: editingPostForm.photos[0] || null,
         description: editingPostForm.description.trim(),
         published: Boolean(editingPostForm.published),
-        translations,
+        translations: withPhotos(translations, editingPostForm.photos),
         updated_at: new Date().toISOString(),
       })
       .eq("id", postId);
@@ -1048,7 +1050,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
     const todo = cmsPosts.filter(
       (post) =>
         !translatedIdsRef.current.has(post.id) &&
-        (!post.translations || Object.keys(post.translations).length === 0)
+        !TR_LANGS.some((l) => post.translations?.[l])
     );
     if (todo.length === 0) return;
     todo.forEach((post) => translatedIdsRef.current.add(post.id));
@@ -1061,7 +1063,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
           if (failed.length) continue; // retried the next time the admin panel is opened
           const { error } = await supabase
             .from("site_posts")
-            .update({ translations })
+            .update({ translations: withPhotos(translations, postPhotos(post)) })
             .eq("id", post.id);
           if (!error) saved += 1;
         } catch (_e) {

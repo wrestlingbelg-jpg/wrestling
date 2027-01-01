@@ -14,6 +14,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
+import { PostCover } from "./components/Slideshow";
+import { postPhotos } from "./lib/postPhotos";
 import {
   applyContentOverrides,
   fetchHomepageCmsData,
@@ -590,6 +592,7 @@ export default function App() {
     }
 
     const paragraphs = splitParagraphs(activePost.description);
+    const photos = postPhotos(activePost);
     const otherPosts = cmsPosts.filter((post) => post.id !== activePost.id).slice(0, 6);
 
     return (
@@ -617,12 +620,7 @@ export default function App() {
             <h1 className="font-display post-title">{activePost.title}</h1>
           </header>
 
-          {activePost.image_url && (
-            <figure className="post-cover">
-              <img src={activePost.image_url} alt="" className="post-cover-bg" aria-hidden="true" />
-              <img src={activePost.image_url} alt={activePost.title} className="post-cover-img" />
-            </figure>
-          )}
+          {photos.length > 0 && <PostCover key={activePost.id} urls={photos} title={activePost.title} lang={lang} />}
 
           <div className="post-content">
             {paragraphs.map((paragraph, index) => (

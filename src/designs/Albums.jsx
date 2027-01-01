@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { ArrowLeft, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { albumCover, albumSlides, albumText, albumTitle, photoUrl } from "../lib/albums";
 import { albumPath, PATHS } from "../lib/router";
+import { Slideshow } from "../components/Slideshow";
 
-const SLIDE_MS = 3600;
 const noon = (date) => `${date}T12:00:00`;
 
 function AlbumMeta({ album, lang, formatDate }) {
@@ -15,65 +15,12 @@ function AlbumMeta({ album, lang, formatDate }) {
   );
 }
 
-// The photos of the album take turns. Only while the card is on the screen, and not for people
-// who asked their device for less motion. Every next photo is loaded just before its turn.
-function Slideshow({ album, small, delay }) {
-  const slides = useRef(null);
-  slides.current ||= albumSlides(album);
-  const box = useRef(null);
-  const [turn, setTurn] = useState({ now: 0, before: null });
-  useEffect(() => {
-    const list = slides.current;
-    if (list.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
-    let timer = 0;
-    let gone = false;
-    let visible = false;
-    let now = 0;
-    const plan = (wait) => {
-      clearTimeout(timer);
-      if (visible && !document.hidden) timer = setTimeout(show, wait);
-    };
-    const show = async () => {
-      const next = (now + 1) % list.length;
-      const img = new Image();
-      img.src = photoUrl(album, list[next], small);
-      const ok = await img.decode().then(() => true, () => false);
-      if (gone) return;
-      if (!visible || document.hidden) return;
-      setTurn({ now: next, before: now });
-      now = next;
-      plan(ok ? SLIDE_MS : 0);
-    };
-    const watcher = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      plan(SLIDE_MS - 1000 + delay);
-    }, { threshold: 0.35 });
-    const onHide = () => plan(SLIDE_MS);
-    watcher.observe(box.current);
-    document.addEventListener("visibilitychange", onHide);
-    return () => {
-      gone = true;
-      clearTimeout(timer);
-      watcher.disconnect();
-      document.removeEventListener("visibilitychange", onHide);
-    };
-  }, [album, small, delay]);
-  const shown = turn.before === null ? [turn.now] : [turn.before, turn.now];
-  return (
-    <span ref={box} className="d-post-media d-slides">
-      {shown.map((i) => (
-        <img key={slides.current[i]} src={photoUrl(album, slides.current[i], small)} alt="" className={turn.before === null ? "is-first" : ""} />
-      ))}
-    </span>
-  );
-}
-
 export function AlbumLink({ album, lang, formatDate, className = "", slides = false, order = 0 }) {
   const small = !/is-(main|lead)/.test(className);
   return (
     <a className={`d-post ${className}`} href={albumPath(album.id)}>
       {slides ? (
-        <Slideshow key={album.photos.length + (album.cover || "")} album={album} small={small} delay={(order % 3) * 1100} />
+        <Slideshow urls={albumSlides(album).map((key) => photoUrl(album, key, small))} delay={(order % 3) * 1100} />
       ) : (
         <span className="d-post-media"><img src={photoUrl(album, albumCover(album), small)} alt="" loading="lazy" /></span>
       )}

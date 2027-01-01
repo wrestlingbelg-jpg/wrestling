@@ -681,6 +681,57 @@ body {
   object-fit: contain;
 }
 
+.post-cover-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0f17;
+  animation: d-slide-in 1.1s ease both;
+}
+
+.post-cover-slide.is-first {
+  animation: none;
+}
+
+.post-cover-dots {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.post-cover-dots button {
+  width: 28px;
+  height: 32px;
+  padding: 11px 9px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.post-cover-dots button::before {
+  content: "";
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.post-cover-dots button[aria-current="true"]::before {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 0 3px var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .post-cover-slide {
+    animation: none;
+  }
+}
+
 .post-content {
   max-width: 68ch;
   margin: 0 auto;

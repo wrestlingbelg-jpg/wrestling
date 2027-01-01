@@ -27,6 +27,8 @@ import { photoProps } from "../lib/sitePhotos";
 import { instagramEmbedUrl, isOwn, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import { AlbumLink, AlbumPage } from "./Albums";
+import { Slideshow } from "../components/Slideshow";
+import { postPhotos } from "../lib/postPhotos";
 import { albumText } from "../lib/albums";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
@@ -304,10 +306,15 @@ function Bring({ lang, t }) {
   );
 }
 
-function PostLink({ lang, t, post, formatDate, className = "" }) {
+function PostLink({ lang, t, post, formatDate, className = "", order = 0 }) {
+  const photos = postPhotos(post);
   return (
     <a className={`d-post ${className}`} href={postPath(post.id)}>
-      <span className="d-post-media">{post.image_url && <img src={post.image_url} alt="" loading="lazy" />}</span>
+      {photos.length > 1 ? (
+        <Slideshow urls={photos} delay={(order % 3) * 1100} />
+      ) : (
+        <span className="d-post-media">{photos[0] && <img src={photos[0]} alt="" loading="lazy" />}</span>
+      )}
       <span className="d-post-text">
         <span className="d-post-meta">
           <span>{post.category || t.appMessages.newsFallbackCategory}</span>
@@ -464,7 +471,7 @@ function HomeNews(props) {
         <SectionHead title={x.latest} href={PATHS.news} link={x.allNews} />
         <div className={`d-feature is-${shown.length}`}>
           {shown.map((post, idx) => (
-            <PostLink key={post.id} {...props} post={post} className={idx === 0 ? "is-main" : ""} />
+            <PostLink key={post.id} {...props} post={post} order={idx} className={idx === 0 ? "is-main" : ""} />
           ))}
         </div>
       </div>
@@ -559,7 +566,7 @@ function NewsPage(props) {
           {posts.length > 0 && <PostLink {...props} post={posts[0]} className="is-lead" />}
           {posts.length > 1 && (
             <div className="d-grid">
-              {posts.slice(1).map((post) => <PostLink key={post.id} {...props} post={post} />)}
+              {posts.slice(1).map((post, idx) => <PostLink key={post.id} {...props} post={post} order={idx + 1} />)}
             </div>
           )}
         </div>

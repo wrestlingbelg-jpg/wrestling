@@ -31,6 +31,7 @@ import SiteEditor from "./SiteEditor";
 import MembershipManager from "./admin/MembershipManager";
 import { getMembershipSettings, groupTitle, mailMember, memberState } from "../lib/membership";
 import SponsorManager from "./admin/SponsorManager";
+import AccountInfo from "./admin/AccountInfo";
 import AlbumManager from "./admin/AlbumManager";
 import VideoManager from "./admin/VideoManager";
 import { PostPhotoField } from "./admin/PhotoField";
@@ -1124,7 +1125,15 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
   const handleConfirmRequest = run("confirmRequest", (req) => ({ name: req.name, group: groupName(req.group_key) }), handleConfirmRequestRun);
   const handleAddAccountToStudents = run(
     "addAccountToStudents",
-    (acc) => ({ name: acc.full_name || acc.email || "", group: groupName(accountGroupDrafts?.[acc.user_id] || "Beginners") }),
+    (acc) => {
+      const { linked, waiting } = findCardForAccount(acc);
+      const card = linked || waiting;
+      const request = findAccountRequest(acc);
+      return {
+        name: card?.full_name || request?.name || acc.email || "",
+        group: groupName(accountGroupDrafts?.[acc.user_id] || card?.group_key || request?.group_key || "Beginners"),
+      };
+    },
     handleAddAccountToStudentsRun
   );
   const handleRejectRequest = run("rejectRequest", (id) => ({ name: requests.find((r) => r.id === id)?.name || "" }), handleRejectRequestRun);
@@ -1586,11 +1595,11 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
                   const alreadyStudent = !!linked && !isPending;
 
                   return (
-                    <div key={acc.user_id} className="admin-row">
-                      <div style={{ flex: "1 1 260px", minWidth: 0 }}>
+                    <div key={acc.user_id} className={`admin-row ${isPending && !isStaff ? "is-waiting" : ""}`}>
+                      <div>
                         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                          <strong style={{ fontSize: 15, overflowWrap: "anywhere" }}>
-                            {acc.email || acc.user_id}
+                          <strong style={{ fontSize: isStaff ? 15 : 17, overflowWrap: "anywhere" }}>
+                            {(!isStaff && displayName) || acc.email || acc.user_id}
                           </strong>
                           {isStaff && (
                             <span className="status-pill status-confirmed">{roleLabel}</span>
@@ -1606,10 +1615,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
                             </span>
                           )}
                         </div>
-                        {!isStaff && displayName && (
-                          <div style={{ fontSize: 14, color: "var(--muted)", marginTop: 4 }}>
-                            {displayName}
-                          </div>
+                        {!isStaff && (
+                          <AccountInfo lang={lang} account={acc} request={accReq} card={card} groups={t.groups} pending={isPending} />
                         )}
                       </div>
 

@@ -237,6 +237,12 @@ main:focus { outline: none; }
 .d-reel button::after { content: none; }
 .d-reel iframe { position: static; display: block; width: 100%; height: min(min(440px, 100vw - 32px) * 1.25 + 150px, 100dvh - 96px); border: 0; border-radius: 4px; background: #fff; }
 /* photo albums */
+.d-slides { position: relative; }
+.d-slides img { position: absolute; inset: 0; animation: d-slide-in 1.1s ease both, d-slide-zoom 6s linear both; }
+.d-slides img.is-first { animation-name: none, d-slide-zoom; }
+@keyframes d-slide-in { from { opacity: 0; } }
+@keyframes d-slide-zoom { from { transform: scale(1); } to { transform: scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { .d-slides img { animation: none; } }
 .d-page-body.d-album { padding-top: clamp(36px, 4.4vw, 68px); }
 .d-album-back { margin-bottom: clamp(24px, 3vw, 40px); }
 .d-link.d-album-back:hover svg { transform: translateX(-5px); }

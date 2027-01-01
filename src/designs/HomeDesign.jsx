@@ -615,10 +615,10 @@ function GalleryPage(props) {
               </a>
             </div>
           )}
-          {shown.length > 0 && <AlbumLink {...props} album={shown[0]} className="is-lead" />}
+          {shown.length > 0 && <AlbumLink {...props} album={shown[0]} className="is-lead" slides />}
           {shown.length > 1 && (
             <div className="d-grid">
-              {shown.slice(1).map((album) => <AlbumLink key={album.id} {...props} album={album} />)}
+              {shown.slice(1).map((album, idx) => <AlbumLink key={album.id} {...props} album={album} slides order={idx + 1} />)}
             </div>
           )}
         </div>

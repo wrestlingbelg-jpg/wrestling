@@ -241,6 +241,18 @@ li.adm-video .adm-fields { gap: 10px; }
 .adm-album-photos span { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--a-red); color: #fff; }
 .adm-album-photos em { position: absolute; left: 6px; bottom: 6px; padding: 2px 8px; border-radius: 5px; background: rgba(0, 0, 0, .78); color: #fff; font-size: 13px; font-style: normal; font-weight: 600; }
 @media (max-width: 640px) { .adm-album-new { grid-template-columns: minmax(0, 1fr); } .adm-album-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.adm-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px 24px; margin: 16px 0 0; }
+.adm-info dt { color: var(--a-soft); font-size: 14px; }
+.adm-info dd { margin: 2px 0 0; font-size: 16px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.adm-info a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.adm-info-phone { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.adm-info-phone a { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
+.admin-shell .adm-info-lost { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: #3a2c10; color: #ffdf94; font-size: 15px; }
+.adm-info-more { margin-top: 6px; }
+.adm-info-more summary { width: fit-content; min-height: 28px; color: var(--a-soft); font-size: 14px; cursor: pointer; }
+.adm-info-more summary:hover { color: #fff; }
+.admin-shell .admin-row.is-waiting { align-items: flex-start; flex-wrap: wrap; }
+.admin-shell .admin-row.is-waiting > div:first-child { flex-basis: 100%; }
 .adm-own { display: grid; justify-items: start; gap: 10px; padding-bottom: 24px; margin-bottom: 24px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
 .adm-own p, .adm-progress p, .adm-weight { color: var(--a-soft); }
 .adm-panel .adm-weight { margin-top: 18px; }

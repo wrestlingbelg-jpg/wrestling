@@ -15,6 +15,17 @@ export const photoUrl = (album, key, small) => `${album.base}/${small ? smallKey
 export const albumTitle = (album, lang) => album.title?.[lang] || album.title?.nl || album.title?.ru || album.title?.en || "";
 export const albumCover = (album) => (album.photos.some(([key]) => key === album.cover) ? album.cover : album.photos[0]?.[0]);
 
+// Photos that take turns on the card of an album: the cover first, then some from the whole album.
+// Wide photos fit the card; upright ones are used only when there are too few wide ones.
+export function albumSlides(album, max = 8) {
+  const cover = albumCover(album);
+  const others = album.photos.filter(([key]) => key !== cover);
+  const wide = others.filter(([, width, height]) => width / height >= 1.2);
+  const pool = wide.length >= 2 ? wide : others;
+  const count = Math.min(max - 1, pool.length);
+  return [cover, ...Array.from({ length: count }, (_, i) => pool[Math.floor((i * pool.length) / count)][0])];
+}
+
 export function getAlbums(overrides = []) {
   const row = Array.isArray(overrides) ? overrides.find((r) => r.content_key === ALBUMS_KEY && r.lang === "all") : null;
   const items = Array.isArray(row?.value_json?.items) ? row.value_json.items : [];

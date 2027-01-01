@@ -40,6 +40,8 @@ export const isOwn = (video) => LINK.test(video?.file || "");
 export const ownVideoPaths = (id) => [`videos/${id}.mp4`, `videos/${id}.jpg`];
 
 export const videoThumb = (id) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+// From sharp to small. Not every video has the sharp ones.
+export const videoCovers = (id) => ["maxresdefault", "sddefault", "hqdefault"].map((size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`);
 // The upright cover that YouTube makes for Shorts. Other videos do not have it.
 export const shortThumb = (id) => `https://i.ytimg.com/vi/${id}/oardefault.jpg`;
 export const isUpright = (img) => img.naturalWidth > 120 && img.naturalHeight > img.naturalWidth;
@@ -72,6 +74,16 @@ export function getVideos(overrides = []) {
 export function videoTitle(video, lang) {
   const title = video?.title || {};
   return title[lang] || title.nl || title.en || title.ru || "";
+}
+
+// "Wrestling Gym | Khairulla #shorts" -> { main: "Khairulla" }; "A | B" -> main A, sub B.
+// On the site of the club its own name is not repeated, hashtags are for YouTube only.
+export function videoName(video, lang) {
+  const full = videoTitle(video, lang).replace(/(^|\s)#[\p{L}\p{N}_]+/gu, " ").replace(/\s+/g, " ").trim();
+  const parts = full.split(/\s*[|｜]\s*/).filter(Boolean);
+  const own = parts.filter((part) => !/^@?wrestling[\s_]gym$/i.test(part));
+  const [main = parts[0] || "", ...rest] = own;
+  return { full: parts.join(", "), main, sub: rest.join(", ") };
 }
 
 // Asks YouTube for the title. No answer is not a problem: the admin types it.

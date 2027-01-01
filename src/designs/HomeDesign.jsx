@@ -1,6 +1,5 @@
 import FeeInfo from "./FeeInfo";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -9,11 +8,9 @@ import {
   Footprints,
   GlassWater,
   Instagram,
-  X,
   MapPin,
   Navigation,
   Phone,
-  Play,
   Shirt,
   ShieldCheck,
   Trophy,
@@ -24,7 +21,7 @@ import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
-import { instagramEmbedUrl, isOwn, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
+import { moreVideos, Shorts, VideoCard, VideoLead, VideoTheater } from "./Videos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import HeroVideo from "./HeroVideo";
 import { AlbumLink, AlbumPage } from "./Albums";
@@ -336,101 +333,6 @@ function PostLink({ lang, t, post, formatDate, className = "", order = 0 }) {
   );
 }
 
-// The video is loaded only after a click: faster pages, no tracking by YouTube before that.
-function VideoCard({ lang, video, className = "" }) {
-  const x = designText(lang);
-  const [playing, setPlaying] = useState(false);
-  const [plain, setPlain] = useState(!video.short || isOwn(video)); // no upright cover: take the middle of the usual one
-  const title = videoTitle(video, lang);
-  const own = isOwn(video);
-  const player = useRef(null);
-  // Phones start a video with sound only when it is asked for within the tap itself.
-  const start = () => {
-    flushSync(() => setPlaying(true));
-    player.current?.play()?.catch(() => {}); // refused: the play button of the player is there
-  };
-  return (
-    <article className={`d-post d-video ${video.short ? "is-short" : ""} ${className}`}>
-      <div className="d-post-media">
-        {playing && own ? (
-          <video ref={player} src={video.file} poster={video.cover} aria-label={title} controls playsInline />
-        ) : playing ? (
-          <iframe
-            title={title || "YouTube"}
-            src={videoEmbedUrl(video.id)}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            referrerPolicy="strict-origin-when-cross-origin"
-            allowFullScreen
-          />
-        ) : (
-          <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={start}>
-            <img
-              src={own ? video.cover : plain ? videoThumb(video.id) : shortThumb(video.id)}
-              alt=""
-              loading="lazy"
-              onError={() => setPlain(true)}
-              onLoad={(e) => !plain && !isUpright(e.currentTarget) && setPlain(true)}
-            />
-            <span className="d-play"><Play size={30} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
-          </button>
-        )}
-      </div>
-      {title && <h3>{title}</h3>}
-    </article>
-  );
-}
-
-// A video of Instagram opens in a window over the page: its player is too small inside a card.
-function ReelCard({ lang, video }) {
-  const x = designText(lang);
-  const [open, setOpen] = useState(false);
-  const dialog = useRef(null);
-  const title = videoTitle(video, lang);
-  useEffect(() => {
-    if (!open) return undefined;
-    const box = dialog.current;
-    box.showModal();
-    const before = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
-    return () => { document.documentElement.style.overflow = before; };
-  }, [open]);
-  return (
-    <article className="d-post d-video is-short is-reel">
-      <div className="d-post-media">
-        <button type="button" aria-label={`${x.playVideo}: ${title}`} onClick={() => setOpen(true)}>
-          {video.cover && <img src={video.cover} alt="" loading="lazy" />}
-          <span className="d-play"><Play size={30} fill="currentColor" strokeWidth={0} aria-hidden="true" /></span>
-          <span className="d-reel-mark"><Instagram size={22} {...ICON} /></span>
-        </button>
-      </div>
-      {title && <h3>{title}</h3>}
-      {open && (
-        <dialog ref={dialog} className="d-reel" aria-label={title || "Instagram"} onClose={() => setOpen(false)} onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}>
-          <div>
-            <button type="button" onClick={() => dialog.current.close()}><X size={20} aria-hidden="true" />{x.closeVideo}</button>
-            <iframe title={title || "Instagram"} src={instagramEmbedUrl(video.ig)} allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture; web-share" allowFullScreen />
-          </div>
-        </dialog>
-      )}
-    </article>
-  );
-}
-
-// Shorts and reels: a row of upright cards; on a phone it is swiped sideways.
-function Shorts({ lang, videos }) {
-  if (videos.length === 0) return null;
-  const reels = videos.filter((video) => video.ig).length;
-  const heading = videos.some(isOwn) ? designText(lang).shortVideos : reels === 0 ? "Shorts" : reels === videos.length ? "Reels" : designText(lang).shortsReels;
-  return (
-    <div className="d-shorts">
-      <h3>{heading}</h3>
-      <ul>
-        {videos.map((video) => <li key={video.id}>{video.ig ? <ReelCard lang={lang} video={video} /> : <VideoCard lang={lang} video={video} />}</li>)}
-      </ul>
-    </div>
-  );
-}
-
 function SectionHead({ title, href, link }) {
   return (
     <div className="d-sec-head">
@@ -493,22 +395,25 @@ function HomeNews(props) {
 }
 
 function HomeVideo(props) {
-  const { lang, t, videos } = props;
+  const { lang, t, videos, formatDate, instagramUrl } = props;
   if (videos.length === 0) return null;
   const shown = videos.filter((video) => !video.short).slice(0, 3);
-  const shorts = videos.filter((video) => video.short).slice(0, 5);
+  const shorts = videos.filter((video) => video.short).slice(0, 4);
   return (
     <section className="d-sec d-videos">
       <div className="d-wrap">
         <SectionHead title={t.videoSection.title} href={PATHS.video} link={designText(lang).allVideos} />
-        {shown.length > 0 && (
-          <div className={`d-feature is-${shown.length}`}>
-            {shown.map((video, idx) => (
-              <VideoCard key={video.id} lang={lang} video={video} className={idx === 0 ? "is-main" : ""} />
-            ))}
-          </div>
-        )}
-        <Shorts lang={lang} videos={shorts} />
+        <VideoTheater videos={[...shown, ...shorts]} lang={lang}>
+          {shown.length === 1 && <VideoLead lang={lang} video={shown[0]} formatDate={formatDate} />}
+          {shown.length > 1 && (
+            <div className={`d-feature is-${shown.length}`}>
+              {shown.map((video, idx) => (
+                <VideoCard key={video.id} lang={lang} video={video} formatDate={formatDate} className={idx === 0 ? "is-main" : ""} />
+              ))}
+            </div>
+          )}
+          <Shorts lang={lang} videos={shorts} instagramUrl={instagramUrl} />
+        </VideoTheater>
       </div>
     </section>
   );
@@ -595,8 +500,9 @@ function NewsPage(props) {
 }
 
 function VideoPage(props) {
-  const { t, lang, videos, loaded, instagramUrl } = props;
+  const { t, lang, videos, loaded, instagramUrl, formatDate } = props;
   const wide = videos.filter((video) => !video.short);
+  const shorts = videos.filter((video) => video.short);
   return (
     <>
       <PageHead {...props} title={t.videoSection.title} lead={t.videoSection.desc} slot="headVideo" />
@@ -610,13 +516,18 @@ function VideoPage(props) {
               </a>
             </div>
           )}
-          {wide.length > 0 && <VideoCard lang={lang} video={wide[0]} className="is-lead" />}
-          <Shorts lang={lang} videos={videos.filter((video) => video.short)} />
-          {wide.length > 1 && (
-            <div className="d-grid">
-              {wide.slice(1).map((video) => <VideoCard key={video.id} lang={lang} video={video} />)}
-            </div>
-          )}
+          <VideoTheater videos={[...wide, ...shorts]} lang={lang}>
+            {wide.length > 0 && <VideoLead lang={lang} video={wide[0]} formatDate={formatDate} />}
+            {wide.length > 1 && (
+              <div className="d-more-videos">
+                <h3>{moreVideos(lang)}</h3>
+                <div className="d-grid">
+                  {wide.slice(1).map((video) => <VideoCard key={video.id} lang={lang} video={video} formatDate={formatDate} />)}
+                </div>
+              </div>
+            )}
+            <Shorts lang={lang} videos={shorts} instagramUrl={instagramUrl} />
+          </VideoTheater>
         </div>
       </section>
       <CallToAction {...props} />

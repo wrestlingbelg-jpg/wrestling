@@ -155,16 +155,18 @@ export function writeCmsCache({ posts, overrides }) {
   }
 }
 
+// Older posts call the club by its Instagram name; in a sentence it is "Wrestling Gym".
+const clubName = (text) => String(text || "").replace(/(^|[^@\w./])wrestling_gym\b/gi, "$1Wrestling Gym");
+
 export function localizePost(post, lang) {
-  const tr = post?.translations?.[lang];
-  if (!tr || typeof tr !== "object") return post;
+  const tr = post?.translations?.[lang] || {};
   const pick = (key) => (typeof tr[key] === "string" && tr[key].trim() ? tr[key].trim() : post[key]);
   return {
     ...post,
-    title: pick("title"),
+    title: clubName(pick("title")),
     category: pick("category"),
     badge_text: pick("badge_text"),
-    description: pick("description"),
+    description: clubName(pick("description")),
   };
 }
 

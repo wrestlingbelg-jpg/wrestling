@@ -240,6 +240,7 @@ function PostForm({ t, x, form, setForm, upload, busy, isNew, onSubmit, onCancel
           {x.text}
           <textarea rows={9} required value={form.description} onChange={set("description")} />
         </label>
+        <p className="adm-hint">{x.textHelp}</p>
         <label className="adm-check">
           <input type="checkbox" checked={form.published} onChange={(e) => setForm((f) => ({ ...f, published: e.target.checked }))} />
           {x.published}

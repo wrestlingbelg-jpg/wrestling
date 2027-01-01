@@ -30,6 +30,8 @@ import HeroVideo from "./HeroVideo";
 import { AlbumLink, AlbumPage } from "./Albums";
 import { Slideshow } from "../components/Slideshow";
 import { postPhotos } from "../lib/postPhotos";
+import { postIntro } from "../lib/postText";
+import { PostPage } from "./PostPage";
 import { albumText } from "../lib/albums";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
@@ -313,6 +315,7 @@ function Bring({ lang, t }) {
 
 function PostLink({ lang, t, post, formatDate, className = "", order = 0 }) {
   const photos = postPhotos(post);
+  const intro = className === "is-lead" ? postIntro(post.description) : "";
   return (
     <a className={`d-post ${className}`} href={postPath(post.id)}>
       {photos.length > 1 ? (
@@ -326,6 +329,7 @@ function PostLink({ lang, t, post, formatDate, className = "", order = 0 }) {
           {post.created_at && <time dateTime={post.created_at}>{formatDate(post.created_at, lang)}</time>}
         </span>
         <h3>{post.title}</h3>
+        {intro && <p className="d-post-intro">{intro}</p>}
         <span className="d-post-more">{t.appMessages.readMore}<ArrowRight size={18} {...ICON} /></span>
       </span>
     </a>
@@ -788,6 +792,7 @@ function TrialPage(props) {
 const PAGES = {
   home: Home,
   news: NewsPage,
+  post: (props) => <PostPage {...props}><CallToAction {...props} /></PostPage>,
   video: VideoPage,
   gallery: GalleryPage,
   album: (props) => <AlbumPage {...props}><CallToAction {...props} /></AlbumPage>,

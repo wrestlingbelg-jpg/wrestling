@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const SLIDE_MS = 3600;
 
@@ -68,24 +69,42 @@ export function Slideshow({ urls, delay = 0 }) {
   );
 }
 
-const PHOTO = { nl: "Foto", en: "Photo", ru: "Фото" };
+const PHOTO = {
+  nl: { prev: "Vorige foto", next: "Volgende foto" },
+  en: { prev: "Previous photo", next: "Next photo" },
+  ru: { prev: "Предыдущее фото", next: "Следующее фото" },
+};
 
-// On the page of a post: whole photos, nothing is cut off, with dots to choose one.
+// On the page of a post. Wide photos fill the frame; an upright or very wide one is shown whole,
+// on a soft copy of itself.
+const fit = (event) => {
+  const { naturalWidth, naturalHeight } = event.currentTarget;
+  const ratio = naturalWidth / naturalHeight;
+  const figure = event.currentTarget.closest("figure");
+  // a single photo that is almost square gets a square frame
+  const square = !figure.querySelector("figcaption") && ratio >= 0.85 && ratio < 1.2;
+  figure.toggleAttribute("data-square", square);
+  event.currentTarget.parentElement.toggleAttribute("data-whole", !square && (ratio < 1.2 || ratio > 2.1));
+};
+
 export function PostCover({ urls, title, lang }) {
   const { box, shown, now, look, jump } = useSlides(urls, 0);
+  const x = PHOTO[lang] || PHOTO.nl;
+  const count = urls.length;
+  const go = (step) => jump.current?.((now + step + count) % count);
   return (
-    <figure className="post-cover" ref={box}>
+    <figure className="d-cover" ref={box}>
       {shown.map((i) => (
-        <span key={i} className={`post-cover-slide ${look(i)}`}>
-          <img src={urls[i]} alt="" className="post-cover-bg" aria-hidden="true" />
-          <img src={urls[i]} alt={i === now ? title : ""} className="post-cover-img" />
+        <span key={i} className={`d-cover-slide ${look(i)}`}>
+          <img src={urls[i]} alt="" className="d-cover-back" aria-hidden="true" />
+          <img src={urls[i]} alt={i === now ? title : ""} className="d-cover-photo" onLoad={fit} />
         </span>
       ))}
-      {urls.length > 1 && (
-        <figcaption className="post-cover-dots">
-          {urls.map((url, i) => (
-            <button key={url} type="button" aria-label={`${PHOTO[lang] || PHOTO.nl} ${i + 1}`} aria-current={i === now} onClick={() => jump.current?.(i)} />
-          ))}
+      {count > 1 && (
+        <figcaption>
+          <button type="button" aria-label={x.prev} onClick={() => go(-1)}><ChevronLeft size={22} aria-hidden="true" /></button>
+          <span>{now + 1} / {count}</span>
+          <button type="button" aria-label={x.next} onClick={() => go(1)}><ChevronRight size={22} aria-hidden="true" /></button>
         </figcaption>
       )}
     </figure>

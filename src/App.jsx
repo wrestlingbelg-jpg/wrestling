@@ -6,16 +6,9 @@ import {
   Lock,
   Menu,
   X,
-  ArrowRight,
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Share2,
   UserRound,
 } from "lucide-react";
 import { TRANSLATIONS } from "./translations";
-import { PostCover } from "./components/Slideshow";
-import { postPhotos } from "./lib/postPhotos";
 import {
   applyContentOverrides,
   fetchHomepageCmsData,
@@ -39,7 +32,7 @@ import MemberPortal from "./components/MemberPortal";
 import UserMenu from "./components/UserMenu";
 import LangMenu from "./components/LangMenu";
 import { useAuth } from "./lib/useAuth";
-import { PATHS, postPath, useRouter } from "./lib/router";
+import { PATHS, useRouter } from "./lib/router";
 import HomeDesign, { DesignFooter } from "./designs/HomeDesign";
 import { designText, getSavedDesign, loadDesignFonts, readPreviewDesign } from "./designs/designs";
 import "./designs/designs.css";
@@ -87,113 +80,6 @@ function readStoredLang() {
     // storage unavailable
   }
   return "nl";
-}
-
-function splitParagraphs(text) {
-  return String(text || "")
-    .split(/\n\s*\n|\r\n\s*\r\n/)
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
-
-function PostCard({ post, lang, readMore, fallbackCategory }) {
-  return (
-    <a
-      className="news-card"
-      href={postPath(post.id)}
-    >
-      <div className="news-media">
-        {post.image_url ? (
-          <img src={post.image_url} alt="" className="news-image" loading="lazy" />
-        ) : (
-          <div className="news-image news-image-empty" aria-hidden="true" />
-        )}
-      </div>
-      <div className="news-body">
-        <div className="news-meta">
-          <span className="badge-level">{post.category || fallbackCategory}</span>
-          {post.badge_text && <span className="time-badge">{post.badge_text}</span>}
-          {post.created_at && (
-            <time className="news-date" dateTime={post.created_at}>
-              {formatPostDate(post.created_at, lang)}
-            </time>
-          )}
-        </div>
-        <h3 className="font-display news-title">{post.title}</h3>
-        <span className="news-more">
-          {readMore}
-          <ArrowRight size={16} aria-hidden="true" />
-        </span>
-      </div>
-    </a>
-  );
-}
-
-function NewsCarousel({ posts, lang, labels }) {
-  const trackRef = useRef(null);
-  const [edges, setEdges] = useState({ prev: false, next: false });
-
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el) return undefined;
-    const update = () => {
-      const max = el.scrollWidth - el.clientWidth;
-      setEdges({ prev: el.scrollLeft > 4, next: el.scrollLeft < max - 4, scrollable: max > 4 });
-    };
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      el.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [posts.length]);
-
-  const scrollByCard = (direction) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.querySelector(".news-card");
-    const step = card ? card.getBoundingClientRect().width + 20 : el.clientWidth * 0.8;
-    el.scrollBy({ left: direction * step, behavior: "smooth" });
-  };
-
-  return (
-    <div className="news-carousel">
-      {edges.scrollable && (
-        <div className="news-nav">
-          <button
-            type="button"
-            className="news-nav-btn"
-            aria-label={labels.prev}
-            disabled={!edges.prev}
-            onClick={() => scrollByCard(-1)}
-          >
-            <ChevronLeft size={22} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="news-nav-btn"
-            aria-label={labels.next}
-            disabled={!edges.next}
-            onClick={() => scrollByCard(1)}
-          >
-            <ChevronRight size={22} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      <div className="news-track" ref={trackRef} role="region" aria-label={labels.region} tabIndex={0}>
-        {posts.map((post) => (
-          <PostCard
-            key={post.id}
-            post={post}
-            lang={lang}
-            readMore={labels.readMore}
-            fallbackCategory={labels.fallbackCategory}
-          />
-        ))}
-      </div>
-    </div>
-  );
 }
 
 // First visit: how long to wait for the club's own texts before showing the defaults.
@@ -578,94 +464,6 @@ export default function App() {
     }
   };
 
-  const renderPostPage = () => {
-    if (!activePost) {
-      return (
-        <main className="container post-page" tabIndex={-1}>
-          <a href={PATHS.news} className="post-back">
-            <ArrowLeft size={18} aria-hidden="true" />
-            {t.appMessages.backToNews}
-          </a>
-          <div className="news-empty">
-            {cmsLoaded ? t.appMessages.postNotFound : t.appMessages.postLoading}
-          </div>
-        </main>
-      );
-    }
-
-    const paragraphs = splitParagraphs(activePost.description);
-    const photos = postPhotos(activePost);
-    const otherPosts = cmsPosts.filter((post) => post.id !== activePost.id).slice(0, 6);
-
-    return (
-      <main className="container post-page" tabIndex={-1}>
-        <a href={PATHS.news} className="post-back">
-          <ArrowLeft size={18} aria-hidden="true" />
-          {t.appMessages.backToNews}
-        </a>
-
-        <article className="post">
-          <header className="post-head">
-            <div className="news-meta">
-              <span className="badge-level">
-                {activePost.category || t.appMessages.newsFallbackCategory}
-              </span>
-              {activePost.badge_text && (
-                <span className="time-badge">{activePost.badge_text}</span>
-              )}
-              {activePost.created_at && (
-                <time className="news-date" dateTime={activePost.created_at}>
-                  {formatPostDate(activePost.created_at, lang)}
-                </time>
-              )}
-            </div>
-            <h1 className="font-display post-title">{activePost.title}</h1>
-          </header>
-
-          {photos.length > 0 && <PostCover key={activePost.id} urls={photos} title={activePost.title} lang={lang} />}
-
-          <div className="post-content">
-            {paragraphs.map((paragraph, index) => (
-              <p key={index} className={index === 0 && paragraphs.length > 1 ? "post-lead" : undefined}>
-                {paragraph}
-              </p>
-            ))}
-          </div>
-
-          <footer className="post-foot">
-            <button type="button" className="btn btn-ghost" onClick={handleShare}>
-              <Share2 size={16} aria-hidden="true" />
-              {linkCopied ? t.appMessages.linkCopied : t.appMessages.share}
-            </button>
-            <a href={PATHS.trial} className="btn btn-primary">
-              {t.hero.primaryCta}
-              <ArrowUpRight size={18} aria-hidden="true" />
-            </a>
-          </footer>
-        </article>
-
-        {otherPosts.length > 0 && (
-          <section className="post-more" aria-labelledby="more-news-title">
-            <h2 id="more-news-title" className="font-display post-more-title">
-              {t.appMessages.moreNews}
-            </h2>
-            <NewsCarousel
-              posts={otherPosts}
-              lang={lang}
-              labels={{
-                prev: t.appMessages.prevPosts,
-                next: t.appMessages.nextPosts,
-                region: t.appMessages.moreNews,
-                readMore: t.appMessages.readMore,
-                fallbackCategory: t.appMessages.newsFallbackCategory,
-              }}
-            />
-          </section>
-        )}
-      </main>
-    );
-  };
-
   const bookingForm = (
     <>
               {pendingRequestBanner && (
@@ -917,36 +715,35 @@ export default function App() {
         )}
       </motion.header>
 
-      {route.type === "post" ? (
-        renderPostPage()
-      ) : (
-        <HomeDesign
-          key={`${route.type}${route.id || ""}`}
-          page={route.type}
-          design={design}
-          lang={lang}
-          t={t}
-          layout={layout}
-          posts={cmsPosts}
-          photos={photos}
-          heroVideo={heroVideo?.on ? heroVideo : null}
-          videos={videos}
-          albums={albums}
-          album={activeAlbum}
-          packs={packs}
-          sponsors={sponsors}
-          locked={IN_EDITOR}
-          loaded={cmsLoaded}
-          formatDate={formatPostDate}
-          onPickGroup={handleGroupSelect}
-          signedIn={Boolean(auth.user)}
-          membership={membership}
-          form={bookingForm}
-          mapsUrl={MAPS_URL}
-          instagramUrl={INSTAGRAM_URL}
-          phone={phone}
-        />
-      )}
+      <HomeDesign
+        key={`${route.type}${route.id || ""}`}
+        page={route.type}
+        design={design}
+        lang={lang}
+        t={t}
+        layout={layout}
+        posts={cmsPosts}
+        post={activePost}
+        onShare={handleShare}
+        linkCopied={linkCopied}
+        photos={photos}
+        heroVideo={heroVideo?.on ? heroVideo : null}
+        videos={videos}
+        albums={albums}
+        album={activeAlbum}
+        packs={packs}
+        sponsors={sponsors}
+        locked={IN_EDITOR}
+        loaded={cmsLoaded}
+        formatDate={formatPostDate}
+        onPickGroup={handleGroupSelect}
+        signedIn={Boolean(auth.user)}
+        membership={membership}
+        form={bookingForm}
+        mapsUrl={MAPS_URL}
+        instagramUrl={INSTAGRAM_URL}
+        phone={phone}
+      />
 
       <DesignFooter
         lang={lang}

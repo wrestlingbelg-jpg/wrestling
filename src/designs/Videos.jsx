@@ -189,6 +189,26 @@ export function VideoLead({ lang, video, formatDate }) {
   );
 }
 
+// On the home page: one video as a cinema picture with its title on it. All of it is the button.
+export function VideoPoster({ lang, video, formatDate }) {
+  const start = useContext(Theater);
+  const x = textOf(lang);
+  const name = videoName(video, lang);
+  return (
+    <button type="button" className="d-poster" aria-label={`${x.watch}: ${name.full}`} onClick={() => start(video)}>
+      <Cover video={video} />
+      <span className="d-poster-text">
+        <PlayMark />
+        <span>
+          <span className="d-post-meta"><span>{x.newest}</span><Added video={video} lang={lang} formatDate={formatDate} /></span>
+          {name.main && <strong><Whole text={name.main} /></strong>}
+          {name.sub && <span className="d-poster-sub">{name.sub}</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
+
 // Upright videos: a row of tall cards with the title on the picture; on a phone it is swiped sideways.
 // With instagramUrl the free places at the end of the last row become a link to Instagram.
 export function Shorts({ lang, videos, instagramUrl: profile }) {

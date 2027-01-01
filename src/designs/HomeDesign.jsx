@@ -21,7 +21,7 @@ import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
-import { moreVideos, Shorts, VideoCard, VideoLead, VideoTheater } from "./Videos";
+import { moreVideos, Shorts, VideoCard, VideoLead, VideoPoster, VideoTheater } from "./Videos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
 import HeroVideo from "./HeroVideo";
 import { AlbumLink, AlbumPage } from "./Albums";
@@ -375,51 +375,42 @@ function HomeSchedule(props) {
   );
 }
 
-function HomeNews(props) {
-  const { design, lang, posts } = props;
-  if (posts.length === 0) return null;
-  const x = designText(lang);
-  const shown = posts.slice(0, 3);
+// News, video and photos show only their newest item here; the button opens the page with all of them.
+// On a phone that button stands below the item instead of beside the title.
+function NewestOnly({ className, title, href, link, wide, children }) {
+  const all = (place) => <a href={href} className={`d-btn d-btn-line ${place}`}>{link}<ArrowRight size={20} {...ICON} /></a>;
   return (
-    <section className="d-sec d-news">
-      <div className="d-wrap">
-        <SectionHead title={x.latest} href={PATHS.news} link={x.allNews} />
-        {shown.length === 1 ? (
-          <PostLink {...props} post={shown[0]} className="is-lead" />
-        ) : (
-          <div className={`d-feature is-${shown.length}`}>
-            {shown.map((post, idx) => (
-              <PostLink key={post.id} {...props} post={post} order={idx} className={idx === 0 ? "is-main" : ""} />
-            ))}
-          </div>
-        )}
-      </div>
+    <section className={`d-sec d-newest ${className}`}>
+      <div className="d-wrap d-sec-head"><h2>{title}</h2>{all("is-beside")}</div>
+      {wide ? children : <div className="d-wrap">{children}</div>}
+      <div className="d-wrap is-below">{all("")}</div>
     </section>
   );
 }
 
-function HomeVideo(props) {
-  const { lang, t, videos, formatDate, instagramUrl } = props;
-  if (videos.length === 0) return null;
-  const shown = videos.filter((video) => !video.short).slice(0, 3);
-  const shorts = videos.filter((video) => video.short).slice(0, 4);
+function HomeNews(props) {
+  const { lang, posts } = props;
+  if (posts.length === 0) return null;
+  const x = designText(lang);
   return (
-    <section className="d-sec d-videos">
-      <div className="d-wrap">
-        <SectionHead title={t.videoSection.title} href={PATHS.video} link={designText(lang).allVideos} />
-        <VideoTheater videos={[...shown, ...shorts]} lang={lang}>
-          {shown.length === 1 && <VideoLead lang={lang} video={shown[0]} formatDate={formatDate} />}
-          {shown.length > 1 && (
-            <div className={`d-feature is-${shown.length}`}>
-              {shown.map((video, idx) => (
-                <VideoCard key={video.id} lang={lang} video={video} formatDate={formatDate} className={idx === 0 ? "is-main" : ""} />
-              ))}
-            </div>
-          )}
-          <Shorts lang={lang} videos={shorts} instagramUrl={instagramUrl} />
-        </VideoTheater>
-      </div>
-    </section>
+    <NewestOnly className="d-news" title={x.latest} href={PATHS.news} link={x.allNews} wide>
+      <NewsLead {...props} post={posts[0]} Title="h3" />
+    </NewestOnly>
+  );
+}
+
+function HomeVideo(props) {
+  const { lang, t, videos, formatDate } = props;
+  if (videos.length === 0) return null;
+  const wide = videos.filter((video) => !video.short);
+  const shorts = videos.filter((video) => video.short);
+  return (
+    <NewestOnly className="d-videos" title={t.videoSection.title} href={PATHS.video} link={designText(lang).allVideos}>
+      {/* the arrows of the player lead to all other videos */}
+      <VideoTheater videos={[...wide, ...shorts]} lang={lang}>
+        {wide.length > 0 ? <VideoPoster lang={lang} video={wide[0]} formatDate={formatDate} /> : <Shorts lang={lang} videos={shorts.slice(0, 4)} />}
+      </VideoTheater>
+    </NewestOnly>
   );
 }
 
@@ -444,22 +435,12 @@ function HomeClub({ lang, t, photos }) {
 
 function HomeGallery(props) {
   const { t, lang, albums } = props;
-  const shown = albums.filter((album) => album.photos.length).slice(0, 3);
-  if (shown.length === 0) return null;
+  const newest = albums.find((album) => album.photos.length);
+  if (!newest) return null;
   return (
-    <section className="d-sec d-gallery">
-      <div className="d-wrap">
-        <SectionHead title={t.gallerySection.title} href={PATHS.gallery} link={albumText(lang).all} />
-        {/* one album alone: the photo on the left and its name beside it, without an empty column */}
-        {shown.length === 1 ? (
-          <AlbumLink {...props} album={shown[0]} className="is-lead" slides />
-        ) : (
-          <div className={`d-feature is-${shown.length}`}>
-            {shown.map((album, idx) => <AlbumLink key={album.id} {...props} album={album} className={idx === 0 ? "is-main" : ""} slides order={idx} />)}
-          </div>
-        )}
-      </div>
-    </section>
+    <NewestOnly className="d-gallery" title={t.gallerySection.title} href={PATHS.gallery} link={albumText(lang).all}>
+      <AlbumLink {...props} album={newest} className="is-lead" slides />
+    </NewestOnly>
   );
 }
 
@@ -483,7 +464,7 @@ function Home(props) {
 
 // ---------- pages of the menu ----------
 // The newest post: a photo up to the edge of the screen, the score and the first words beside it.
-function NewsLead({ lang, t, post, formatDate }) {
+function NewsLead({ lang, t, post, formatDate, Title = "h2" }) {
   const photos = postPhotos(post);
   const blocks = postBlocks(post.description);
   return (
@@ -494,7 +475,7 @@ function NewsLead({ lang, t, post, formatDate }) {
           <span>{post.category || t.appMessages.newsFallbackCategory}</span>
           {post.created_at && <time dateTime={post.created_at}>{formatDate(post.created_at, lang)}</time>}
         </span>
-        <h2>{headline(post.title)}</h2>
+        <Title>{headline(post.title)}</Title>
         <MedalTally blocks={blocks} lang={lang} />
         <p className="d-post-intro">{postIntro(post.description)}</p>
         <span className="d-btn">{t.appMessages.readMore}<ArrowRight size={20} {...ICON} /></span>

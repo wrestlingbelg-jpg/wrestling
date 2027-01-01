@@ -976,7 +976,7 @@ a.sp-main:hover .sp-visit svg, a.sp-card:hover .sp-name svg { transform: transla
 .d-top .d-post-media { min-height: clamp(460px, 44vw, 720px); aspect-ratio: auto; }
 .site-poster .d-top .d-post-media { clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%); }
 .d-top-text { display: grid; align-content: center; justify-items: start; gap: 20px; padding: clamp(32px, 4vw, 64px) clamp(20px, 5vw, 72px) clamp(32px, 4vw, 64px) clamp(20px, 2.6vw, 44px); }
-.d-top h2 { font-size: clamp(38px, 4.1vw, 68px); line-height: .96; text-wrap: balance; overflow-wrap: break-word; }
+.d-top :is(h2, h3) { font-size: clamp(38px, 4.1vw, 68px); line-height: .96; text-wrap: balance; overflow-wrap: break-word; }
 .d-top .d-post-intro { -webkit-line-clamp: 5; }
 .d-top .d-btn { margin-top: 6px; }
 .d-top:hover .d-btn { background: #ef4234; }
@@ -1017,6 +1017,43 @@ a.sp-main:hover .sp-visit svg, a.sp-card:hover .sp-name svg { transform: transla
   .d-join .d-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .d-cover-slide, .site-poster .d-cover.is-head { animation: none; } }
+
+/* ----- home page: only the newest news, video and album ----- */
+.d-newest { padding-block: clamp(56px, 6vw, 92px) clamp(40px, 4.4vw, 68px); }
+.d-newest + .d-newest { padding-top: clamp(8px, 1vw, 16px); }
+.d-newest:has(+ :not(.d-newest)) { padding-bottom: clamp(56px, 6vw, 92px); }
+.d-newest > .d-sec-head { margin-bottom: 32px; }
+.d-sec-head .is-beside { flex: none; }
+.d-newest > .is-below { display: none; }
+.d-newest .d-top { min-height: 0; }
+.d-newest .d-top .d-post-media { min-height: clamp(400px, 36vw, 580px); }
+.site-poster .d-gallery .d-post-media img { filter: none; }
+.d-gallery .d-post.is-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1.72fr); }
+.d-gallery .is-lead .d-post-media { order: 2; aspect-ratio: 2 / 1; }
+.d-poster { position: relative; display: block; width: 100%; aspect-ratio: 2.15 / 1; max-height: 84vh; overflow: hidden; padding: 0; border: 0; border-radius: var(--d-radius); background: var(--d-panel); color: #fff; font-family: inherit; text-align: left; cursor: pointer; }
+.d-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+.d-poster:hover img { transform: scale(1.025); }
+.d-poster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5, 5, 6, .94), rgba(5, 5, 6, .55) 32%, transparent 64%); }
+.d-poster-text { position: absolute; z-index: 1; inset: auto 0 0; display: flex; align-items: center; gap: clamp(18px, 2.4vw, 36px); padding: clamp(20px, 3.4vw, 52px); }
+.d-poster .d-play { position: static; flex: none; width: clamp(68px, 7.6vw, 112px); height: clamp(68px, 7.6vw, 112px); margin: 0; }
+.d-poster:hover .d-play { transform: scale(1.07); }
+.d-poster strong { display: block; margin-top: 8px; font: var(--d-weight) clamp(30px, 4.2vw, 68px)/.96 var(--d-display); font-style: var(--d-slant, normal); text-transform: var(--d-case); text-wrap: balance; overflow-wrap: break-word; }
+.site-poster .d-poster strong { font-style: italic; }
+.d-poster .d-post-meta { display: flex; }
+.d-poster-sub { display: block; margin-top: 10px; color: #dcdce1; font-size: 18px; }
+.site.is-new .d-poster:focus-visible { outline-offset: 4px; }
+@media (max-width: 820px) {
+  .d-sec-head .is-beside { display: none; }
+  .d-newest > .is-below { display: block; margin-top: 24px; }
+  .d-newest > .is-below .d-btn { width: 100%; }
+  .d-gallery .d-post.is-lead { grid-template-columns: minmax(0, 1fr); }
+  .d-gallery .is-lead .d-post-media { order: 0; }
+  .d-newest .d-top .d-post-media { min-height: 0; }
+  .d-newest .d-top-text, .d-poster-text { padding-inline: clamp(20px, 5vw, 72px); }
+  .d-poster { width: calc(100% + 2 * clamp(20px, 5vw, 72px)); margin-inline: calc(-1 * clamp(20px, 5vw, 72px)); aspect-ratio: 4 / 5; max-height: 76vh; }
+  .d-poster-text { flex-direction: column; align-items: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .d-poster img { transition: none; } }
 
 /* ----- menu on phones and tablets ----- */
 /* on the body, not on html: otherwise the header loses its place at the top */

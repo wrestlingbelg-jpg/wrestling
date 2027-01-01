@@ -474,11 +474,15 @@ function HomeNews(props) {
     <section className="d-sec d-news">
       <div className="d-wrap">
         <SectionHead title={x.latest} href={PATHS.news} link={x.allNews} />
-        <div className={`d-feature is-${shown.length}`}>
-          {shown.map((post, idx) => (
-            <PostLink key={post.id} {...props} post={post} order={idx} className={idx === 0 ? "is-main" : ""} />
-          ))}
-        </div>
+        {shown.length === 1 ? (
+          <PostLink {...props} post={shown[0]} className="is-lead" />
+        ) : (
+          <div className={`d-feature is-${shown.length}`}>
+            {shown.map((post, idx) => (
+              <PostLink key={post.id} {...props} post={post} order={idx} className={idx === 0 ? "is-main" : ""} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -533,9 +537,14 @@ function HomeGallery(props) {
     <section className="d-sec d-gallery">
       <div className="d-wrap">
         <SectionHead title={t.gallerySection.title} href={PATHS.gallery} link={albumText(lang).all} />
-        <div className={`d-feature is-${shown.length}`}>
-          {shown.map((album, idx) => <AlbumLink key={album.id} {...props} album={album} className={idx === 0 ? "is-main" : ""} />)}
-        </div>
+        {/* one album alone: the photo on the left and its name beside it, without an empty column */}
+        {shown.length === 1 ? (
+          <AlbumLink {...props} album={shown[0]} className="is-lead" slides />
+        ) : (
+          <div className={`d-feature is-${shown.length}`}>
+            {shown.map((album, idx) => <AlbumLink key={album.id} {...props} album={album} className={idx === 0 ? "is-main" : ""} slides order={idx} />)}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -306,6 +306,15 @@ function Preview({ x, overrides, lang, path, onPage }) {
   const [screen, setScreen] = useState("desktop");
   const [size, setSize] = useState({ width: 0, height: 0 });
   const message = useRef(null);
+  const [round, setRound] = useState(0); // a new number loads the frame again
+  const [ready, setReady] = useState(false);
+  const restart = () => { setReady(false); setRound((n) => n + 1); };
+  // The site in the frame did not answer: try once more by itself.
+  useEffect(() => {
+    if (ready || round > 0) return undefined;
+    const timer = window.setTimeout(restart, 8000);
+    return () => window.clearTimeout(timer);
+  }, [ready, round]);
   message.current = { type: "wg-draft", overrides, lang, path };
 
   const send = useCallback(() => {
@@ -318,7 +327,10 @@ function Preview({ x, overrides, lang, path, onPage }) {
   useEffect(() => {
     const onMessage = (event) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow) return;
-      if (event.data?.type === "wg-ready") send();
+      if (event.data?.type === "wg-ready") {
+        setReady(true);
+        send();
+      }
       if (event.data?.type === "wg-page") onPage(event.data.page);
     };
     window.addEventListener("message", onMessage);
@@ -339,6 +351,7 @@ function Preview({ x, overrides, lang, path, onPage }) {
     <div className="adm-preview">
       <div className="adm-preview-bar">
         <strong>{x.preview}</strong>
+        <button type="button" className="icon-btn" title={x.previewReload} aria-label={x.previewReload} onClick={restart}><RotateCcw size={17} /></button>
         <div className="adm-switch" role="group" aria-label={x.preview}>
           {[["desktop", Monitor], ["phone", Smartphone]].map(([id, Icon]) => (
             <button key={id} type="button" aria-pressed={screen === id} onClick={() => setScreen(id)}>
@@ -348,11 +361,13 @@ function Preview({ x, overrides, lang, path, onPage }) {
         </div>
       </div>
       <div className="adm-frame" ref={box}>
+        {!ready && <p className="adm-frame-wait" role="status">{x.previewWait}</p>}
         <iframe
+          key={round}
           ref={frame}
           title={x.preview}
           src="/?editor=1"
-          style={{ width, height: size.height / scale, transform: `scale(${scale})`, left: Math.max(0, (size.width - width * scale) / 2) }}
+          style={{ opacity: ready ? 1 : 0, width, height: size.height / scale, transform: `scale(${scale})`, left: Math.max(0, (size.width - width * scale) / 2) }}
         />
       </div>
     </div>

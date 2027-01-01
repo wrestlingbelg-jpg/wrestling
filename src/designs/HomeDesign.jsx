@@ -109,7 +109,11 @@ function Hero({ design, lang, t, photos, heroVideo }) {
   return (
     <section className={`d-hero ${heroVideo ? `has-video ${heroVideo.look === "band" && design === "poster" ? "" : "is-dark"}` : ""}`}>
       {heroVideo ? (
-        <HeroVideo key={heroVideo.file} video={heroVideo} lang={lang} />
+        <>
+          <HeroVideo key={heroVideo.file} video={heroVideo} lang={lang} />
+          {/* the darkness chosen by the admin */}
+          <div className="d-hero-dim" style={{ opacity: heroVideo.dim / 100 }} aria-hidden="true" />
+        </>
       ) : (
         <img
           className="d-hero-photo"

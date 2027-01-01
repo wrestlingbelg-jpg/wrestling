@@ -843,6 +843,7 @@ a.sp-main:hover .sp-visit svg, a.sp-card:hover .sp-name svg { transform: transla
 
 /* ----- video behind the first screen of the home page ----- */
 .site.is-new .d-hero.has-video .d-hero-photo { filter: none; animation: none; object-position: 50% 50%; }
+.d-hero-dim { position: absolute; inset: 0; z-index: -2; background: #050506; pointer-events: none; }
 .d-hero-video { opacity: 0; transition: opacity .9s ease; }
 .d-hero-video.is-shown { opacity: 1; }
 .d-hero-pause { position: absolute; z-index: 2; top: calc(var(--header-h) + 16px); right: clamp(20px, 5vw, 72px); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .55); color: #fff; cursor: pointer; }

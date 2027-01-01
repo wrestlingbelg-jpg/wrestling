@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Trash2, Upload } from "lucide-react";
-import { HERO_CLIP, newHeroVideoId } from "../../lib/heroVideo";
+import { HERO_CLIP, MAX_DIM, newHeroVideoId } from "../../lib/heroVideo";
 import { makeLight, readClip } from "../../lib/ownVideo";
 import { ownVideoPaths } from "../../lib/siteVideos";
 
@@ -41,7 +41,7 @@ export function HeroVideoField({ x, value, canChooseLook, uploadClip, onUploaded
       const links = await uploadClip(ownVideoPaths(id), [blob, clip.poster]).catch(() => null);
       if (links) onUploaded(id);
       if (stop.signal.aborted) return;
-      if (links) onChange({ look: "dark", ...value, id, file: links[0], cover: links[1], bytes: blob.size, on: true });
+      if (links) onChange({ look: "dark", dim: 0, ...value, id, file: links[0], cover: links[1], bytes: blob.size, on: true });
       else setError(x.ownFail);
     } catch (fault) {
       if (stop.signal.aborted) return;
@@ -67,6 +67,20 @@ export function HeroVideoField({ x, value, canChooseLook, uploadClip, onUploaded
             <input type="checkbox" checked={value.on} onChange={(e) => onChange({ ...value, on: e.target.checked })} />
             {x.heroVideoOn}
           </label>
+          <div className="adm-dim">
+            <label htmlFor="hero-dim">{x.heroDim}<output>{value.dim}%</output></label>
+            <input
+              id="hero-dim"
+              type="range"
+              min="0"
+              max={MAX_DIM}
+              step="5"
+              value={value.dim}
+              style={{ "--part": `${(value.dim / MAX_DIM) * 100}%` }}
+              onChange={(e) => onChange({ ...value, dim: Number(e.target.value) })}
+            />
+            <div aria-hidden="true"><span>{x.heroLighter}</span><span>{x.heroDarker}</span></div>
+          </div>
           {canChooseLook && (
             <label>
               {x.heroLook}

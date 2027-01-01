@@ -26,6 +26,7 @@ import {
 } from "./lib/siteCms";
 import { getPhone } from "./lib/contact";
 import { getPhotoSettings, photoProps } from "./lib/sitePhotos";
+import { getHeroVideo } from "./lib/heroVideo";
 import { getSponsorPacks, getSponsors } from "./lib/sponsors";
 import { getVideos } from "./lib/siteVideos";
 import { albumCover, albumTitle, getAlbums, photoUrl } from "./lib/albums";
@@ -362,6 +363,7 @@ export default function App() {
   const t = applyContentOverrides(baseLangPack, cmsOverrides, lang);
   const layout = useMemo(() => getLayout(cmsOverrides), [cmsOverrides]);
   const photos = useMemo(() => getPhotoSettings(cmsOverrides), [cmsOverrides]);
+  const heroVideo = useMemo(() => getHeroVideo(cmsOverrides), [cmsOverrides]);
   const membership = useMemo(() => getMembershipSettings(cmsOverrides), [cmsOverrides]);
   const phone = useMemo(() => getPhone(cmsOverrides), [cmsOverrides]);
   const packs = useMemo(() => getSponsorPacks(cmsOverrides), [cmsOverrides]);
@@ -927,6 +929,7 @@ export default function App() {
           layout={layout}
           posts={cmsPosts}
           photos={photos}
+          heroVideo={heroVideo?.on ? heroVideo : null}
           videos={videos}
           albums={albums}
           album={activeAlbum}

@@ -1086,7 +1086,7 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
       rows.map((row) => {
         const saved = cmsOverrides.find((o) => o.content_key === row.content_key && o.lang === row.lang);
         // fields of this row that the editor does not show stay as they are
-        const value_json = ["photos", "videos", "albums", "design", "layout", "sponsors", "sponsor_packs", "membership"].includes(row.content_key)
+        const value_json = ["photos", "hero_video", "videos", "albums", "design", "layout", "sponsors", "sponsor_packs", "membership"].includes(row.content_key)
           ? row.value_json
           : { ...(saved?.value_json || {}), ...row.value_json };
         return { lang: row.lang, content_key: row.content_key, value_json, updated_at: now };
@@ -1770,6 +1770,8 @@ export default function AdminPanel({ lang = "nl", canManageRoles = false, onFull
           lang={lang}
           overrides={cmsOverrides}
           upload={uploadSitePhoto}
+          uploadClip={uploadClip}
+          removeClip={removeClip}
           onSave={confirmSaveSite}
           onNotice={(text, bad) => {
             setNotice(text);

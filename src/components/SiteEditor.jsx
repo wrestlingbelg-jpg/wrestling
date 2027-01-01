@@ -10,6 +10,8 @@ import { dayNames, formatDays } from "../designs/schedule";
 import { levelNames, LEVELS } from "../lib/sponsors";
 import { adminText, LANGS } from "./admin/adminText";
 import { SitePhotoField } from "./admin/PhotoField";
+import { HeroVideoField } from "./admin/HeroVideoField";
+import { ownVideoPaths } from "../lib/siteVideos";
 import { buildDraft, changedRows, GROUP_TYPES, previewOverrides, standardTexts } from "./admin/siteDraft";
 
 // What can be changed on every page: [text key, label key, rows]
@@ -357,7 +359,7 @@ function Preview({ x, overrides, lang, path, onPage }) {
   );
 }
 
-export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, goTo }) {
+export default function SiteEditor({ lang, overrides, upload, uploadClip, removeClip, onSave, onNotice, goTo }) {
   const x = adminText(lang);
   const base = useMemo(() => buildDraft(overrides), [overrides]);
   const [draft, setDraft] = useState(base);
@@ -403,8 +405,18 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
 
   const save = async () => {
     setSaving(true);
-    await onSave(changes);
+    const next = draft.heroVideo?.id;
+    const before = base.heroVideo?.id;
+    if (await onSave(changes)) dropClips(next, before);
     setSaving(false);
+  };
+
+  // Background clips that were uploaded here, or were on the site before, and are no longer used.
+  const clips = useRef([]);
+  const dropClips = (keep, before) => {
+    const old = [...new Set([...clips.current, before])].filter((id) => id && id !== keep);
+    clips.current = [];
+    if (old.length) removeClip(old.flatMap(ownVideoPaths));
   };
 
   const fields = PAGE_FIELDS[tab];
@@ -535,6 +547,16 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
                   <button type="button" className="btn btn-ghost" onClick={() => goTo(POINTERS[tab][0])}>{x[POINTERS[tab][2]]}</button>
                 </div>
               )}
+              {tab === "home" && (
+                <HeroVideoField
+                  x={x}
+                  value={draft.heroVideo}
+                  canChooseLook={draft.design === "poster"}
+                  uploadClip={uploadClip}
+                  onUploaded={(id) => clips.current.push(id)}
+                  onChange={(heroVideo) => patch({ heroVideo })}
+                />
+              )}
               <section className="adm-block">
                 <h4>{x.photos}</h4>
                 <p className="adm-hint">{x.focus}</p>
@@ -550,7 +572,7 @@ export default function SiteEditor({ lang, overrides, upload, onSave, onNotice, 
 
         <div className={`adm-save ${dirty ? "is-dirty" : ""}`}>
           <span role="status">{dirty ? x.dirty : x.clean}</span>
-          {dirty && <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => setDraft(base)}>{x.undo}</button>}
+          {dirty && <button type="button" className="btn btn-ghost" disabled={saving} onClick={() => { setDraft(base); dropClips(base.heroVideo?.id); }}>{x.undo}</button>}
           <button type="button" className="btn btn-primary" disabled={!dirty || saving || translating} onClick={save}>{saving ? x.busy : x.save}</button>
           <button type="button" className="btn btn-ghost adm-preview-toggle" onClick={() => setShowPreview((v) => !v)}>
             <Eye size={17} aria-hidden="true" />{showPreview ? x.hidePreview : x.showPreview}

@@ -26,6 +26,7 @@ import { phoneHref } from "../lib/contact";
 import { photoProps } from "../lib/sitePhotos";
 import { instagramEmbedUrl, isOwn, isUpright, shortThumb, videoEmbedUrl, videoThumb, videoTitle } from "../lib/siteVideos";
 import { HomeSponsors, SponsorsPage } from "./Sponsors";
+import HeroVideo from "./HeroVideo";
 import { AlbumLink, AlbumPage } from "./Albums";
 import { Slideshow } from "../components/Slideshow";
 import { postPhotos } from "../lib/postPhotos";
@@ -104,16 +105,20 @@ function FitText({ text, lines, className }) {
 
 const HERO_LINES = { cinema: [2, 2], poster: [2, 1] };
 
-function Hero({ design, lang, t, photos }) {
+function Hero({ design, lang, t, photos, heroVideo }) {
   const x = designText(lang);
   return (
-    <section className="d-hero">
-      <img
-        className="d-hero-photo"
-        {...photoProps(photos, "hero", "(max-width: 760px) 130vw, 100vw")}
-        alt={photos.hero?.url ? "Wrestling Gym" : x.photoTeam}
-        fetchPriority="high"
-      />
+    <section className={`d-hero ${heroVideo ? `has-video ${heroVideo.look === "band" && design === "poster" ? "" : "is-dark"}` : ""}`}>
+      {heroVideo ? (
+        <HeroVideo key={heroVideo.file} video={heroVideo} lang={lang} />
+      ) : (
+        <img
+          className="d-hero-photo"
+          {...photoProps(photos, "hero", "(max-width: 760px) 130vw, 100vw")}
+          alt={photos.hero?.url ? "Wrestling Gym" : x.photoTeam}
+          fetchPriority="high"
+        />
+      )}
       <div className="d-hero-shade" aria-hidden="true" />
       <div className="d-hero-panel">
         <div className="d-wrap d-hero-in">

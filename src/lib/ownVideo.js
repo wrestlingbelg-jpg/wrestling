@@ -61,7 +61,7 @@ async function seek(video, time) {
 
 // Reads the chosen file: length, size, cover picture and whether it must be made lighter.
 // Throws an error with the code "format", "long", "big" or "browser".
-export async function readClip(file) {
+export async function readClip(file, { maxSeconds = MAX_SECONDS, maxBytes = MAX_BYTES, light = LIGHT } = {}) {
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
   video.muted = true;
@@ -77,7 +77,7 @@ export async function readClip(file) {
       await seek(video, 1e7); // some recorders do not write the length
       seconds = video.currentTime;
     }
-    if (seconds > MAX_SECONDS + 1) throw fail("long");
+    if (seconds > maxSeconds + 1) throw fail("long");
 
     await seek(video, Math.min(1, seconds / 3));
     const canvas = grab(video, MAX_SIDE);
@@ -86,10 +86,10 @@ export async function readClip(file) {
     if (!poster) throw fail("format");
 
     const h264 = (await pictureFormat(file)) === "h264";
-    const heavy = file.size > MAX_BYTES || (file.size * 8) / seconds > LIGHT;
+    const heavy = file.size > maxBytes || (file.size * 8) / seconds > light;
     const convert = (!h264 || heavy) && Boolean(recorderType());
     if (!convert && !h264) throw fail("browser");
-    if (!convert && file.size > MAX_BYTES) throw fail("big");
+    if (!convert && file.size > maxBytes) throw fail("big");
     return { file, url, poster, seconds, convert, tall: video.videoHeight > video.videoWidth };
   } catch (error) {
     URL.revokeObjectURL(url);
@@ -101,15 +101,16 @@ export async function readClip(file) {
 }
 
 // Must be called straight from a click: otherwise the browser does not let the sound play.
-// The sound goes only into the recording, not to the speakers.
-export async function makeLight(clip, onProgress, signal) {
+// The sound goes only into the recording, not to the speakers; with sound: false it is left out.
+export async function makeLight(clip, onProgress, signal, { sound: withSound = true, maxBytes = MAX_BYTES, rate: top = 1_900_000 } = {}) {
   const video = document.createElement("video");
   video.playsInline = true;
   video.src = clip.url;
-  const audio = new (window.AudioContext || window.webkitAudioContext)();
-  const sound = audio.createMediaStreamDestination();
-  audio.createMediaElementSource(video).connect(sound);
-  const awake = audio.resume();
+  video.muted = !withSound;
+  const audio = withSound ? new (window.AudioContext || window.webkitAudioContext)() : null;
+  const sound = audio?.createMediaStreamDestination();
+  if (audio) audio.createMediaElementSource(video).connect(sound);
+  const awake = audio?.resume();
   const allowed = video.play();
   let recorder;
   let frame = 0;
@@ -126,9 +127,9 @@ export async function makeLight(clip, onProgress, signal) {
     const draw = () => pen.drawImage(video, 0, 0, canvas.width, canvas.height);
     draw();
     const stream = canvas.captureStream(30);
-    sound.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
-    const rate = Math.min(1_900_000, Math.floor((MAX_BYTES * 8 * 0.85) / clip.seconds) - 128_000);
-    recorder = new MediaRecorder(stream, { mimeType: recorderType(), videoBitsPerSecond: rate, audioBitsPerSecond: 128_000 });
+    sound?.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+    const rate = Math.min(top, Math.floor((maxBytes * 8 * 0.85) / clip.seconds) - 128_000);
+    recorder = new MediaRecorder(stream, { mimeType: withSound ? recorderType() : recorderType().split(",")[0], videoBitsPerSecond: rate, audioBitsPerSecond: 128_000 });
     const parts = [];
     recorder.ondataavailable = (event) => event.data.size && parts.push(event.data);
 
@@ -168,7 +169,7 @@ export async function makeLight(clip, onProgress, signal) {
       onHide();
     });
     if (blob.size < 1000) throw fail("convert");
-    if (blob.size > MAX_BYTES) throw fail("big");
+    if (blob.size > maxBytes) throw fail("big");
     try {
       return plainMp4(await blob.arrayBuffer());
     } catch (_err) {
@@ -187,6 +188,6 @@ export async function makeLight(clip, onProgress, signal) {
     video.pause();
     video.removeAttribute("src");
     video.load();
-    audio.close();
+    audio?.close();
   }
 }

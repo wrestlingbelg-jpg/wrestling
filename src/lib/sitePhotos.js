@@ -19,6 +19,7 @@ export const PHOTO_SLOTS = {
   headSchedule: { src: BELT },
   headClub: { src: BELT },
   clubTeam: { src: TEAM, srcSet: `/designs/team-900.webp 900w, ${TEAM} 1747w` },
+  sponsorTeam: { src: TEAM, srcSet: `/designs/team-900.webp 900w, ${TEAM} 1747w`, position: "50% 20%" },
   headSponsors: { src: CHAMPIONS, position: "50% 12%" },
   headBooking: { src: TEAM, position: "50% 18%" },
   headTrial: { src: MEDAL },

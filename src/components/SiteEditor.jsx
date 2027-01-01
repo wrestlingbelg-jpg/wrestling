@@ -25,7 +25,7 @@ const PAGE_FIELDS = {
   gallery: { texts: [["galleryTitle", "pageTitle"], ["galleryDesc", "pageDesc", 2]], photos: [["headGallery", "head"]] },
   schedule: { texts: [["scheduleTitle", "pageTitle"], ["bring", "bring", 3]], photos: [["headSchedule", "head"]] },
   club: { texts: [["clubTitle", "pageTitle"], ["clubDesc", "pageDesc", 2]], photos: [["headClub", "head"], ["clubTeam", "clubTeam"]] },
-  sponsors: { texts: [["sponsorTitle", "pageTitle"], ["sponsorDesc", "pageDesc", 2]], photos: [["headSponsors", "samplePost"]] },
+  sponsors: { texts: [["sponsorTitle", "pageTitle"], ["sponsorDesc", "pageDesc", 2]], photos: [["sponsorTeam", "head"], ["headSponsors", "samplePost"]] },
   booking: { texts: [["visitTitle", "pageTitle"], ["visitDesc", "pageDesc", 2]], photos: [["headBooking", "head"]] },
   trial: { texts: [["trialTitle", "pageTitle"], ["trialDesc", "pageDesc", 2]], photos: [["headTrial", "head"], ["login", "login"]] },
 };

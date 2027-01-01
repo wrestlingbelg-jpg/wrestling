@@ -1,10 +1,15 @@
 import React, { useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, Phone, Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { PATHS } from "../lib/router";
+import { PATHS, postPath } from "../lib/router";
 import { phoneHref } from "../lib/contact";
 import { levelNames, LEVELS, packPrice } from "../lib/sponsors";
-import { SCENES, Singlet } from "./SponsorScenes";
+import { SCENES } from "./SponsorScenes";
+import { MedalTally } from "./PostPage";
+import { Slideshow } from "../components/Slideshow";
+import { photoProps } from "../lib/sitePhotos";
+import { postPhotos } from "../lib/postPhotos";
+import { medalCount, postBlocks } from "../lib/postText";
 import logoUrl from "../assets/logo.webp";
 
 const ICON = { strokeWidth: 1.75, "aria-hidden": true };
@@ -15,14 +20,13 @@ const TEXT = {
     visit: "Bekijk op {site}",
     visitSite: "Naar de website",
     tryLabel: "Typ de naam van je bedrijf",
-    tryHint: "En zie hem meteen op ons worstelpak",
-    trySee: "Zie waar je naam komt",
+    tryHint: "En zie meteen waar hij komt te staan",
     blank: "Jouw bedrijf",
-    sketch: "Voorbeeld van een worstelpak. De echte plaats en grootte spreken we samen af.",
     seen: "Hier zien mensen je naam",
     seenLead: "Dit zijn tekeningen als voorbeeld. Hoe het er echt uitziet, spreken we samen af.",
     withPack: "Pakket {level}",
-    scenes: { flag: "Op de clubvlag bij internationale kampioenschappen", shirt: "Op de trainingsshirts", banner: "Op een banner in de worstelzaal", post: "Op onze sociale media" },
+    tryIt: "Probeer je naam uit", impact: "Deze worstelaars steun je",
+    scenes: { singlet: "Op het worstelpak", flag: "Op de clubvlag bij internationale kampioenschappen", shirt: "Op de trainingsshirts", banner: "Op een banner in de worstelzaal", post: "Op onze sociale media" },
     thanks: "Bedankt voor de steun,",
     packs: "Kies je plaats op het podium",
     choose: "Kies {level}",
@@ -57,14 +61,13 @@ const TEXT = {
     visit: "View on {site}",
     visitSite: "Go to the website",
     tryLabel: "Type your company name",
-    tryHint: "And see it on our singlet right away",
-    trySee: "See where your name goes",
+    tryHint: "And see right away where it will be",
     blank: "Your company",
-    sketch: "Example of a singlet. We agree on the actual place and size together.",
     seen: "Where people see your name",
     seenLead: "These drawings are examples. We agree on the actual look together.",
     withPack: "{level} package",
-    scenes: { flag: "On the club flag at international championships", shirt: "On the training shirts", banner: "On a banner in the wrestling hall", post: "On our social media" },
+    tryIt: "Try your name", impact: "The wrestlers you support",
+    scenes: { singlet: "On the competition singlet", flag: "On the club flag at international championships", shirt: "On the training shirts", banner: "On a banner in the wrestling hall", post: "On our social media" },
     thanks: "Thank you for the support,",
     packs: "Choose your place on the podium",
     choose: "Choose {level}",
@@ -99,14 +102,13 @@ const TEXT = {
     visit: "Открыть {site}",
     visitSite: "Перейти на сайт",
     tryLabel: "Введите название компании",
-    tryHint: "И сразу увидите его на нашем трико",
-    trySee: "Где увидят ваше имя",
+    tryHint: "И сразу увидите, где оно будет",
     blank: "Ваша компания",
-    sketch: "Пример трико. Точное место и размер обсудим вместе.",
     seen: "Здесь увидят ваше имя",
     seenLead: "Это рисунки для примера. Как всё будет выглядеть на деле, обсудим вместе.",
     withPack: "Пакет «{level}»",
-    scenes: { flag: "На флаге клуба на международных чемпионатах", shirt: "На тренировочных футболках", banner: "На баннере в борцовском зале", post: "В наших соцсетях" },
+    tryIt: "Примерить своё имя", impact: "Вот кого вы поддержите",
+    scenes: { singlet: "На соревновательном трико", flag: "На флаге клуба на международных чемпионатах", shirt: "На тренировочных футболках", banner: "На баннере в борцовском зале", post: "В наших соцсетях" },
     thanks: "Спасибо за поддержку,",
     packs: "Выберите место на пьедестале",
     choose: "Выбрать «{level}»",
@@ -185,6 +187,7 @@ function GoldCard({ sponsor, x }) {
 function SponsorLogos({ lang, sponsors, onChoose }) {
   const x = sponsorText(lang);
   const names = levelNames(lang);
+  const lastLevel = LEVELS.filter((level) => sponsors.some((s) => s.level === level)).pop();
   return (
     <>
       {LEVELS.map((level) => {
@@ -210,15 +213,17 @@ function SponsorLogos({ lang, sponsors, onChoose }) {
                   )}
                 </li>
               ))}
+              {onChoose && level === lastLevel && (
+                <li>
+                  <button type="button" className="sp-free" onClick={() => onChoose("other")}>
+                    <Plus size={44} {...ICON} strokeWidth={1.25} /><strong>{x.yourLogo}</strong><span>{x.become}<ArrowRight size={20} {...ICON} /></span>
+                  </button>
+                </li>
+              )}
             </ul>
           </div>
         );
       })}
-      {onChoose && (
-        <button type="button" className="sp-free" onClick={() => onChoose("other")}>
-          <Plus size={26} {...ICON} /><span>{x.yourLogo}</span><b>{x.become}<ArrowRight size={20} {...ICON} /></b>
-        </button>
-      )}
     </>
   );
 }
@@ -255,7 +260,8 @@ function Podium({ lang, packs, onChoose }) {
         const price = packPrice(packs[level], lang);
         return (
           <li key={level} className={`is-${level}`}>
-            <h3><Medal place={LEVELS.indexOf(level) + 1} size={42} />{names[level]}</h3>
+            <b className="sp-place" aria-hidden="true">{LEVELS.indexOf(level) + 1}</b>
+            <h3>{names[level]}</h3>
             <p className="sp-price"><strong>{price.amount}</strong> {price.year}</p>
             <ul>
               {packs[level].items[lang].map((item) => (
@@ -351,66 +357,94 @@ function SponsorForm({ lang, form, setForm, pack, setPack, instagramUrl, phone, 
   );
 }
 
-// ---------- first screen: the visitor types a name and sees it on the singlet ----------
-function SponsorHero({ x, t, name, company, setCompany, onSee }) {
+// ---------- first screen ----------
+function SponsorHero({ x, t, photos, onPacks, onTry }) {
   return (
-    <header className="d-pagehead sp-hero">
-      <div className="d-wrap sp-hero-in">
+    <header className="d-story-head sp-hero">
+      <div className="d-wrap">
         <div>
           <h1>{t.sponsorSection.title}</h1>
-          <p className="d-lead">{t.sponsorSection.desc}</p>
-          <form className="sp-try" onSubmit={(e) => { e.preventDefault(); onSee(); }}>
-            <label htmlFor="sp-try">{x.tryLabel}</label>
-            <p id="sp-try-hint">{x.tryHint}</p>
-            <div>
-              <input id="sp-try" type="text" maxLength={150} autoComplete="organization" enterKeyHint="done" aria-describedby="sp-try-hint" placeholder={x.blank} value={company} onChange={(e) => setCompany(e.target.value)} />
-              <button type="submit" className="d-btn">{x.trySee}<ArrowRight size={20} {...ICON} /></button>
-            </div>
-          </form>
+          <p>{t.sponsorSection.desc}</p>
+          <div className="sp-hero-go">
+            <button type="button" className="d-btn" onClick={onPacks}>{x.all}<ArrowRight size={20} {...ICON} /></button>
+            <button type="button" className="d-btn d-btn-line" onClick={onTry}>{x.tryIt}</button>
+          </div>
         </div>
-        <figure>
-          <Singlet name={name} />
-          <figcaption>{x.sketch}</figcaption>
-        </figure>
       </div>
+      <div className="d-cover is-head"><img className="d-cover-photo" {...photoProps(photos, "sponsorTeam", "(max-width: 820px) 100vw, 54vw")} alt="Wrestling Gym" fetchPriority="high" /></div>
     </header>
   );
 }
 
-// The packages these places belong to, as in the package lists.
-const PLACES = [["flag", "gold"], ["shirt", "silver"], ["banner", "silver"], ["post", "bronze"]];
-
-function Places({ x, lang, photos, name, innerRef }) {
-  const names = levelNames(lang);
+// ---------- what the support is for: the newest post with medals ----------
+function Impact({ x, t, lang, posts }) {
+  const post = posts.find((item) => medalCount(postBlocks(item.description)).some(Boolean));
+  if (!post) return null;
+  const photos = postPhotos(post);
   return (
-    <section className="d-page-body sp-places" ref={innerRef}>
-      <div className="d-wrap">
-        <h2>{x.seen}</h2>
-        <p className="d-lead">{x.seenLead}</p>
-        <ul>
-          {PLACES.map(([key, level]) => {
-            const Scene = SCENES[key];
-            return (
-              <li key={key} className={`is-${key}`}>
-                <div className="sp-scene"><Scene name={name} photos={photos} thanks={x.thanks} /></div>
-                <h3>{x.scenes[key]}</h3>
-                <p className={`is-${level}`}><Medal place={LEVELS.indexOf(level) + 1} size={24} />{x.withPack.replace("{level}", names[level])}</p>
-              </li>
-            );
-          })}
-        </ul>
+    <section className={`d-top sp-impact ${photos.length ? "" : "is-plain"}`}>
+      {photos.length > 0 && <Slideshow urls={photos} />}
+      <div className="d-top-text">
+        <h2>{x.impact}</h2>
+        <MedalTally blocks={postBlocks(post.description)} lang={lang} />
+        <p>{post.title}</p>
+        <a href={postPath(post.id)} className="d-link">{t.appMessages.readMore}<ArrowRight size={18} {...ICON} /></a>
       </div>
     </section>
   );
 }
 
-export function SponsorsPage({ t, photos, lang, packs, sponsors, instagramUrl, phone, locked }) {
+// ---------- the visitor types a name and sees it on five places ----------
+// The packages these places belong to, as in the package lists.
+const PLACES = [["singlet", "gold"], ["flag", "gold"], ["shirt", "silver"], ["banner", "silver"], ["post", "bronze"]];
+
+function Showroom({ x, lang, photos, company, setCompany, onChoose, innerRef }) {
+  const names = levelNames(lang);
+  const [place, setPlace] = useState("singlet");
+  const level = PLACES.find(([key]) => key === place)[1];
+  const Scene = SCENES[place];
+  return (
+    <section className="d-sec sp-room" ref={innerRef}>
+      <div className="d-wrap">
+        <div className="sp-room-head">
+          <h2>{x.seen}</h2>
+          <div className="sp-try">
+            <label htmlFor="sp-try">{x.tryLabel}</label>
+            <input id="sp-try" type="text" maxLength={150} autoComplete="organization" enterKeyHint="done" aria-describedby="sp-try-hint" placeholder={x.blank} value={company} onChange={(e) => setCompany(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+            <p id="sp-try-hint">{x.tryHint}</p>
+          </div>
+        </div>
+        <div className="sp-room-in">
+          <ul>
+            {PLACES.map(([key, pack]) => (
+              <li key={key}>
+                <button type="button" aria-pressed={place === key} onClick={(e) => { setPlace(key); const row = e.currentTarget.closest("ul"); row.scrollTo({ left: e.currentTarget.parentElement.offsetLeft - row.offsetLeft - 40, behavior: "smooth" }); }}>
+                  <strong>{x.scenes[key]}</strong>
+                  <span className={`is-${pack}`}><Medal place={LEVELS.indexOf(pack) + 1} size={22} />{x.withPack.replace("{level}", names[pack])}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <figure>
+            <div key={place} className={`sp-scene is-${place}`}><Scene name={company.trim() || x.blank} photos={photos} thanks={x.thanks} /></div>
+            <figcaption>
+              <span>{x.seenLead}</span>
+              <button type="button" className="d-btn" onClick={() => onChoose(level)}>{x.choose.replace("{level}", lang === "ru" ? names[level] : names[level].toLowerCase())}<ArrowRight size={20} {...ICON} /></button>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function SponsorsPage({ t, photos, lang, packs, posts, sponsors, instagramUrl, phone, locked }) {
   const x = sponsorText(lang);
   const [form, setForm] = useState(EMPTY);
   const [pack, setPack] = useState("other");
   const contact = useRef(null);
   const places = useRef(null);
-  const name = form.company.trim() || x.blank;
+  const podium = useRef(null);
   const goTo = (ref) => {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     ref.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -422,14 +456,13 @@ export function SponsorsPage({ t, photos, lang, packs, sponsors, instagramUrl, p
   };
   return (
     <>
-      <SponsorHero x={x} t={t} name={name} company={form.company} setCompany={(company) => setForm((f) => ({ ...f, company }))} onSee={() => { document.activeElement?.blur(); goTo(places); }} />
-      <Places x={x} lang={lang} photos={photos} name={name} innerRef={places} />
-      <section className="d-page-body sp-packs">
-        <div className="d-wrap">
-          <h2>{x.packs}</h2>
-          <Podium lang={lang} packs={packs} onChoose={choose} />
-        </div>
-      </section>
+      <SponsorHero
+        x={x}
+        t={t}
+        photos={photos}
+        onPacks={() => goTo(podium)}
+        onTry={() => { goTo(places); places.current?.querySelector("input")?.focus({ preventScroll: true }); }}
+      />
       {sponsors.length > 0 && (
         <section className="d-sec sp-current">
           <div className="d-wrap">
@@ -438,6 +471,14 @@ export function SponsorsPage({ t, photos, lang, packs, sponsors, instagramUrl, p
           </div>
         </section>
       )}
+      <Impact x={x} t={t} lang={lang} posts={posts} />
+      <Showroom x={x} lang={lang} photos={photos} company={form.company} setCompany={(company) => setForm((f) => ({ ...f, company }))} onChoose={choose} innerRef={places} />
+      <section className="d-sec sp-packs" ref={podium}>
+        <div className="d-wrap">
+          <h2>{x.packs}</h2>
+          <Podium lang={lang} packs={packs} onChoose={choose} />
+        </div>
+      </section>
       <section className="sp-contact" ref={contact}>
         <div className="d-wrap sp-contact-in">
           <div className="sp-form">

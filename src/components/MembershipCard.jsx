@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Check, CheckCircle2, Clock, Copy, FileUp } from "lucide-react";
-import { dueFor, euro, longDate } from "../lib/membership";
+import { dueFor, euro, longDate, payNote } from "../lib/membership";
 import { bankText, cleanIban, qrMatrix, qrPath, showIban, transferCode, validIban } from "../lib/qr";
 
 const MAX_FILE = 10 * 1024 * 1024;
@@ -17,7 +17,7 @@ const TEXT = {
     legacy: "Lidgeld", legacyLead: "Je jaarlijkse betaling is hier nog niet geregistreerd. Heb je al betaald? Dan zet de coach dat voor je in orde.",
     visit: "Training {n}", done: "gedaan", open: "nog vrij",
     choose: "Hoe wil je betalen?", full: "Volledig lidgeld", fullNote: "voor 1 jaar", ocmw: "Met attest van het OCMW", ocmwNote: "het OCMW betaalt {rest} aan de club",
-    scan: "Scan de code met de app van je bank. Bedrag en mededeling staan al ingevuld.", onPhone: "Betaal je op deze telefoon? Kopieer dan de gegevens naar de app van je bank.",
+    scan: "Scan de code met de app van je bank. Het bedrag en de mededeling met je naam staan al ingevuld.", onPhone: "Betaal je op deze telefoon? Kopieer dan de gegevens naar de app van je bank.",
     amount: "Bedrag", iban: "Rekening", holder: "Naam", note: "Mededeling", copy: "Kopieer", copied: "Gekopieerd",
     paidButton: "Ik heb betaald", paidNote: "Klik hierop nadat je betaald hebt. De coach kijkt de betaling na, daarna zit je meteen in de groep.", busy: "Even geduld…",
     checking: "We kijken je betaling na", checkingNote: "Je meldde een betaling van {amount} op {date}, mededeling {reference}. Een overschrijving kan een paar dagen duren. Zodra het geld er is, kom je in de groep {group}.",
@@ -39,7 +39,7 @@ const TEXT = {
     legacy: "Membership fee", legacyLead: "Your yearly payment is not registered here yet. Have you already paid? The coach will add it for you.",
     visit: "Session {n}", done: "done", open: "available",
     choose: "How would you like to pay?", full: "Full membership fee", fullNote: "for 1 year", ocmw: "With an OCMW certificate", ocmwNote: "the OCMW pays {rest} to the club",
-    scan: "Scan the code with your bank app. The amount and reference are already filled in.", onPhone: "Paying on this phone? Copy the details to your bank app.",
+    scan: "Scan the code with your bank app. The amount and the reference with your name are already filled in.", onPhone: "Paying on this phone? Copy the details to your bank app.",
     amount: "Amount", iban: "Account", holder: "Name", note: "Reference", copy: "Copy", copied: "Copied",
     paidButton: "I have paid", paidNote: "Click here after you have paid. The coach checks the payment and then you are in the group right away.", busy: "One moment…",
     checking: "We are checking your payment", checkingNote: "You reported a payment of {amount} on {date}, reference {reference}. A bank transfer can take a few days. You join the group {group} as soon as the money arrives.",
@@ -61,11 +61,11 @@ const TEXT = {
     legacy: "Членский взнос", legacyLead: "Ваша годовая оплата здесь ещё не отмечена. Если вы уже платили, тренер это отметит.",
     visit: "Тренировка {n}", done: "пройдена", open: "ещё доступна",
     choose: "Как хотите оплатить?", full: "Полный взнос", fullNote: "за 1 год", ocmw: "Со справкой (attest) OCMW", ocmwNote: "ещё {rest} клубу платит OCMW",
-    scan: "Отсканируйте код в приложении вашего банка. Сумма и сообщение уже заполнены.", onPhone: "Платите с этого телефона? Скопируйте данные в приложение банка.",
-    amount: "Сумма", iban: "Счёт", holder: "Получатель", note: "Сообщение", copy: "Копировать", copied: "Скопировано",
+    scan: "Отсканируйте код в приложении вашего банка. Сумма и описание с вашим именем уже заполнены.", onPhone: "Платите с этого телефона? Скопируйте данные в приложение банка.",
+    amount: "Сумма", iban: "Счёт", holder: "Получатель", note: "Описание платежа", copy: "Копировать", copied: "Скопировано",
     paidButton: "Я оплатил", paidNote: "Нажмите после оплаты. Тренер проверит платёж, и вы сразу окажетесь в группе.", busy: "Подождите…",
-    checking: "Проверяем вашу оплату", checkingNote: "Вы сообщили об оплате {amount}, дата: {date}, сообщение: {reference}. Перевод может идти несколько дней. Как только деньги придут, вы попадёте в группу «{group}».",
-    notFound: "Мы не видим вашу оплату {amount} на нашем счёте. Проверьте сумму и сообщение. Если деньги списались, свяжитесь с тренером.",
+    checking: "Проверяем вашу оплату", checkingNote: "Вы сообщили об оплате {amount}, дата: {date}, описание: {reference}. Перевод может идти несколько дней. Как только деньги придут, вы попадёте в группу «{group}».",
+    notFound: "Мы не видим вашу оплату {amount} на нашем счёте. Проверьте сумму и описание платежа. Если деньги списались, свяжитесь с тренером.",
     ocmwHow: "Сначала попросите справку (attest) в OCMW вашей коммуны. Пришлите её сюда как PDF или чёткое фото. Мы проверим её в OCMW. Если всё в порядке, вы заплатите сами только {reduced}.",
     pick: "Выбрать справку", other: "Выбрать другой файл", send: "Отправить справку", privacy: "Этот документ видите только вы и тренеры клуба.",
     badFile: "Выберите PDF, JPG или PNG размером до 10 МБ.",
@@ -170,7 +170,7 @@ export default function MembershipCard({ lang, member, status, settings, groupLa
   const withBank = validIban(settings.iban) && bankText(settings.holder);
   const pay = (amount) =>
     withBank
-      ? <PayByQr x={x} lang={lang} fill={fill} settings={settings} amount={amount} text={`${due.reference} ${bankText(member.full_name)}`.trim()} busy={busy} onPaid={() => run(onClaim)} />
+      ? <PayByQr x={x} lang={lang} fill={fill} settings={settings} amount={amount} text={payNote(member)} busy={busy} onPaid={() => run(onClaim)} />
       : <p>{x.offline}</p>;
   const waiting = request?.status === "submitted";
   const refused = request?.status === "rejected";
@@ -194,7 +194,7 @@ export default function MembershipCard({ lang, member, status, settings, groupLa
       {mayPay && claim && (
         <div className="mem-message" role="status">
           <strong><Clock size={20} aria-hidden="true" />{x.checking}</strong>
-          {fill(x.checkingNote, { amount: euro(claim.amount, lang), date: date(claim.created_at), reference: claim.reference || due.reference })}
+          {fill(x.checkingNote, { amount: euro(claim.amount, lang), date: date(claim.created_at), reference: payNote(member) })}
         </div>
       )}
       {mayPay && !claim && (

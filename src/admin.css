@@ -367,3 +367,16 @@ li.adm-video .adm-fields { gap: 10px; }
 .adm-mem .adm-owes { color: #fbbf24; }
 .adm-reason { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
 .adm-reason label { flex: 1 1 260px; }
+
+/* payment code of one student */
+.adm-qr { width: min(430px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 1px solid #474c56; border-radius: 14px; overflow-y: auto; background: #17191d; color: #fff; }
+.adm-qr::backdrop { background: rgba(3, 5, 8, .8); }
+.adm-qr > div { display: grid; gap: 16px; padding: 20px; }
+.adm-qr header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.adm-qr h4 { margin: 0; font-size: 20px; line-height: 1.3; overflow-wrap: anywhere; }
+.adm-qr svg[role="img"] { display: block; width: min(100%, 290px); height: auto; margin: 0 auto; border-radius: 8px; }
+.adm-qr dl { margin: 0; }
+.adm-qr dl > div { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid #2f333a; }
+.adm-qr dt { color: var(--a-soft); font-size: 15px; }
+.adm-qr dd { margin: 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.adm-qr .adm-hint { margin: 0; }

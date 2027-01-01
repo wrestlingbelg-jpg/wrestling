@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react";
-import { Banknote, CircleCheck, CircleX, FileText, Landmark, Plus, Settings2, Trash2, Undo2 } from "lucide-react";
+import { Banknote, CircleCheck, CircleX, FileText, Landmark, Plus, QrCode, Settings2, Trash2, Undo2 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
-import { validIban } from "../../lib/qr";
-import { callClub, dueFor, euro, getMembershipSettings, longDate, mailMember, memberState, MEMBERSHIP_KEY, today } from "../../lib/membership";
+import { bankText, validIban } from "../../lib/qr";
+import PayCodeDialog from "./PayCodeDialog";
+import { callClub, dueFor, euro, getMembershipSettings, longDate, mailMember, memberState, MEMBERSHIP_KEY, payNote, today } from "../../lib/membership";
 
 const TEXT = {
   nl: {
@@ -15,7 +16,7 @@ const TEXT = {
     legacyHint: "Deze leerlingen trainen gewoon verder en krijgen geen mails. Zet hier hun betaling, of start een proefperiode.",
     teams: "Groepen", empty: "Nog niemand", visits: "{used} van {visits} trainingen, tot en met {date}", ended: "Proefperiode voorbij", expired: "Verlopen op {date}", until: "Lid tot en met {date}",
     visit: "Was vandaag aanwezig", visited: "Vandaag genoteerd", undoVisit: "Aanwezigheid van vandaag wissen", visitGone: "Aanwezigheid van vandaag gewist.", start: "Start proefperiode",
-    paid: "Heeft betaald", bank: "Overschrijving", cash: "Contant", confirm: "{name}: {price} ontvangen?", cancel: "Annuleren",
+    code: "QR-code", paid: "Heeft betaald", bank: "Overschrijving", cash: "Contant", confirm: "{name}: {price} ontvangen?", cancel: "Annuleren",
     saved: "Betaling opgeslagen. {name} zit in de groep {group}.", visitSaved: "{name}: training genoteerd.", undone: "Betaling ongedaan gemaakt.", started: "{name}: proefperiode gestart.", failed: "Niet gelukt. Probeer het opnieuw.",
     last: "Laatste betalingen", noPayments: "Nog geen betalingen.", undo: "Ongedaan maken", undoAsk: "Betaling van {name} ongedaan maken?", refunded: "terugbetaald", cancelled: "ongedaan gemaakt",
     settings: "Instellingen", price: "Lidgeld per jaar (€)", number: "Gratis trainingen", days: "Proefperiode in dagen", iban: "Rekeningnummer voor overschrijving", holder: "Naam van de rekening", save: "Opslaan",
@@ -31,14 +32,14 @@ const TEXT = {
     legacyHint: "These students keep training as before and get no emails. Register their payment here, or start a trial.",
     teams: "Groups", empty: "Nobody yet", visits: "{used} of {visits} sessions, until {date}", ended: "Trial ended", expired: "Expired on {date}", until: "Member until {date}",
     visit: "Was here today", visited: "Noted today", undoVisit: "Remove today's attendance", visitGone: "Today's attendance removed.", start: "Start trial",
-    paid: "Has paid", bank: "Bank transfer", cash: "Cash", confirm: "{name}: {price} received?", cancel: "Cancel",
+    code: "QR code", paid: "Has paid", bank: "Bank transfer", cash: "Cash", confirm: "{name}: {price} received?", cancel: "Cancel",
     saved: "Payment saved. {name} is in the group {group}.", visitSaved: "{name}: session noted.", undone: "Payment undone.", started: "{name}: trial started.", failed: "That did not work. Please try again.",
     last: "Latest payments", noPayments: "No payments yet.", undo: "Undo", undoAsk: "Undo the payment of {name}?", refunded: "refunded", cancelled: "undone",
     settings: "Settings", price: "Fee per year (€)", number: "Free sessions", days: "Trial period in days", iban: "Account number for bank transfers", holder: "Account name", save: "Save",
     mailOn: "Automatic emails are on", mailOff: "Automatic emails are still off",
   },
   ru: {
-    claims: "Проверить оплату", claimsHint: "Эти ученики сообщили, что оплатили. Посмотрите счёт клуба и подтвердите.", claimInfo: "Сообщение {reference}, отправлено {date}", arrived: "Деньги пришли", missing: "Не нашёл", missingAsk: "Оплата не пришла: {name}? Ученик получит письмо.", missingDone: "{name} получит письмо, что оплата не найдена.",
+    claims: "Проверить оплату", claimsHint: "Эти ученики сообщили, что оплатили. Посмотрите счёт клуба и подтвердите.", claimInfo: "Описание платежа: {reference}, отправлено {date}", arrived: "Деньги пришли", missing: "Не нашёл", missingAsk: "Оплата не пришла: {name}? Ученик получит письмо.", missingDone: "{name} получит письмо, что оплата не найдена.",
     attests: "Справки OCMW", attestsHint: "Откройте документ, уточните в OCMW и решите. После вашего согласия ученик платит {reduced}.", toCheck: "На проверке, отправлено {date}", isOk: "Принята {date}", isNo: "Отклонена {date}", view: "Открыть документ", accept: "Принять", refuse: "Отклонить", reason: "Причина, её увидит ученик", refuseDone: "Справка отклонена: {name}.", acceptDone: "Справка принята: {name}. Теперь ученик платит {reduced}.",
     owes: "OCMW должен клубу {rest}", got: "{rest} от OCMW получены", gotButton: "OCMW заплатил", gotUndo: "Всё-таки не получены", forget: "Удалить документ", forgetAsk: "Удалить документ навсегда: {name}?", forgotten: "Документ удалён.", noOpen: "Не удалось открыть документ.",
     extend: "Начать пробный заново", noIban: "Укажите счёт клуба в настройках. Без него ученик не увидит QR-код.", badIban: "Номер счёта с ошибкой. Проверьте его.", reducedLabel: "Со справкой OCMW ученик платит (€)", withAttest: "со справкой",
@@ -47,7 +48,7 @@ const TEXT = {
     legacyHint: "Эти ученики тренируются как раньше и писем не получают. Отметьте здесь их оплату или начните пробный период.",
     teams: "Команды", empty: "Пока никого", visits: "Тренировок: {used} из {visits}, до {date}", ended: "Пробный период закончился", expired: "Закончилось {date}", until: "Участник до {date}",
     visit: "Был сегодня", visited: "Сегодня отмечен", undoVisit: "Убрать сегодняшнюю отметку", visitGone: "Сегодняшняя отметка убрана.", start: "Начать пробный",
-    paid: "Оплатил", bank: "Перевод", cash: "Наличные", confirm: "{name}: {price} получены?", cancel: "Отмена",
+    code: "QR-код", paid: "Оплатил", bank: "Перевод", cash: "Наличные", confirm: "{name}: {price} получены?", cancel: "Отмена",
     saved: "Оплата сохранена. {name} теперь в группе «{group}».", visitSaved: "{name}: тренировка отмечена.", undone: "Оплата отменена.", started: "{name}: пробный период начался.", failed: "Не получилось. Попробуйте ещё раз.",
     last: "Последние оплаты", noPayments: "Оплат пока нет.", undo: "Отменить", undoAsk: "Отменить оплату: {name}?", refunded: "возвращено", cancelled: "отменено",
     settings: "Настройки", price: "Взнос за год (€)", number: "Бесплатных тренировок", days: "Пробный период, дней", iban: "Счёт для переводов", holder: "Имя получателя", save: "Сохранить",
@@ -63,6 +64,7 @@ export default function MembershipManager({ lang, groups, members, visits, payme
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(null);
   const [reason, setReason] = useState("");
+  const [codeFor, setCodeFor] = useState(null); // member whose QR code is shown
 
   useEffect(() => {
     callClub({ action: "status" }).then((status) => setServer(status || {}));
@@ -117,7 +119,7 @@ export default function MembershipManager({ lang, groups, members, visits, payme
           <strong>{name}</strong>
           <span className="time-badge">{m.groupLabel}</span>
           <span className="adm-sum">{euro(p.amount, lang)}{p.reduced && ` ${x.withAttest}`}</span>
-          <small>{fill(x.claimInfo, { reference: p.reference, date: longDate(p.created_at, lang) })}</small>
+          <small>{fill(x.claimInfo, { reference: payNote(m), date: longDate(p.created_at, lang) })}</small>
         </div>
         <div className="admin-actions">
           {asking === p.id ? (
@@ -226,6 +228,9 @@ export default function MembershipManager({ lang, groups, members, visits, payme
               {m.state === "trial_over" && (
                 <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => act(supabase.from("members").update({ trial_started_at: new Date().toISOString() }).eq("id", m.id), m.id, fill(x.started, { name: m.full_name }))}>{x.extend}</button>
               )}
+              {(m.state !== "active" || m.daysLeft <= 45) && !claimed && validIban(settings.iban) && bankText(settings.holder) && (
+                <button type="button" className="btn btn-ghost" onClick={() => setCodeFor(m)}><QrCode size={17} aria-hidden="true" />{x.code}</button>
+              )}
               {(m.state !== "active" || m.daysLeft <= 45) && !claimed && (
                 <button type="button" className={`btn ${["trial_over", "expired", "legacy"].includes(m.state) ? "btn-primary" : "btn-ghost"}`} disabled={busy} onClick={() => setAsking(m.id)}>{x.paid}</button>
               )}
@@ -253,6 +258,7 @@ export default function MembershipManager({ lang, groups, members, visits, payme
 
   return (
     <div className="adm-stack">
+      {codeFor && <PayCodeDialog lang={lang} member={codeFor} requests={requests} settings={settings} onClose={() => setCodeFor(null)} />}
       <section className="adm-panel adm-mem-set">
         <ul>
           {server && <li className={server.mail ? "is-on" : ""}>{server.mail ? <CircleCheck size={18} aria-hidden="true" /> : <CircleX size={18} aria-hidden="true" />}{server.mail ? x.mailOn : x.mailOff}</li>}

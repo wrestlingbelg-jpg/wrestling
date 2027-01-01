@@ -1,5 +1,6 @@
 // Membership: three free trial sessions, then one fee per year (see SQL script 9).
 import { supabase } from "./supabase";
+import { bankText } from "./qr";
 
 export const MEMBERSHIP_KEY = "membership";
 export const STANDARD = { price: 500, reduced: 100, visits: 3, days: 7, iban: "", holder: "" };
@@ -49,12 +50,16 @@ export const euro = (value, lang) =>
 export const longDate = (iso, lang) =>
   iso ? new Intl.DateTimeFormat(LOCALE[lang] || "nl-BE", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${String(iso).slice(0, 10)}T00:00:00Z`)) : "";
 
-// What a member has to pay now, and the code for the bank transfer. Same rules as club_due() in the database.
+// The description (mededeling) of the bank transfer: the first and last name of the student, in the
+// Latin letters that banks accept. The code is only for a name that has no such letters at all.
+export const payNote = (member) => bankText(member?.full_name) || referenceOf(member?.id);
+
+// What a member has to pay now. Same rules as club_due() in the database.
 export const referenceOf = (memberId) => `WG${String(memberId || "").replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 export function dueFor(memberId, requests, settings) {
   const own = (requests || []).filter((r) => r.member_id === memberId).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   const approved = own.some((r) => r.status === "approved");
-  return { amount: approved ? settings.reduced : settings.price, reduced: approved, request: own[0] || null, reference: referenceOf(memberId) };
+  return { amount: approved ? settings.reduced : settings.price, reduced: approved, request: own[0] || null };
 }
 
 // The letters (Supabase Edge Function "mails"). Returns null when it cannot be reached.

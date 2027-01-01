@@ -105,3 +105,52 @@ export function postIntro(description) {
   const first = postBlocks(description).find((block) => block.type === "lead" || block.type === "text");
   return first ? first.lines.join(" ").replace(/\*\*/g, "") : "";
 }
+
+// Medals of a post: [gold, silver, bronze].
+export const medalCount = (blocks) => {
+  const all = blocks.filter((block) => block.type === "results").flatMap((block) => block.items);
+  return [1, 2, 3].map((place) => all.filter((item) => item.place === place).length);
+};
+
+const PHONE = /\+\d[\d\s]{7,16}\d/;
+
+// The same text, arranged as a report:
+//   lead: the opening, one or two sentences;  credit: who made the photos;
+//   blocks: the rest. "shout" is the closing cry of the last paragraph ("We are proud of you!"),
+//   "join" is the paragraph with our phone number, { ask, lines }.
+export function postStory(description) {
+  const all = postBlocks(description);
+  const credit = all.find((block) => block.type === "credit")?.text || "";
+  let blocks = all.filter((block) => block.type !== "credit");
+
+  let lead = "";
+  if (["lead", "text"].includes(blocks[0]?.type)) {
+    const [first, ...others] = blocks;
+    const text = first.lines.join(" ");
+    const parts = sentences(text);
+    let take = parts.length;
+    if (text.length > 240) for (take = 1; take < parts.length && parts.slice(0, take + 1).join(" ").length <= 170; take += 1);
+    lead = parts.slice(0, take).join(" ");
+    const rest = parts.slice(take).join(" ");
+    blocks = rest ? [{ type: "text", lines: [rest] }, ...others] : others;
+  }
+
+  blocks = blocks.map((block, i) => {
+    if (block.type !== "text" || i < blocks.length - 2 || !PHONE.test(block.lines.join(" "))) return block;
+    const [first, ...others] = sentences(block.lines.join(" "));
+    const ask = first.endsWith("?") && first.length <= 70 && others.length > 0;
+    return { type: "join", ask: ask ? first : "", text: ask ? others.join(" ") : block.lines.join(" ") };
+  });
+
+  const at = blocks.map((block) => block.type).lastIndexOf("text");
+  if (at >= 0) {
+    const { lines } = blocks[at];
+    const parts = sentences(lines[lines.length - 1]);
+    const cry = parts[parts.length - 1] || "";
+    if (/!$/.test(cry) && cry.length >= 10 && cry.length <= 90 && !/[@/]/.test(cry)) {
+      const kept = [...lines.slice(0, -1), parts.slice(0, -1).join(" ")].filter(Boolean);
+      blocks.splice(at, 1, ...(kept.length ? [{ type: "text", lines: kept }] : []), { type: "shout", text: cry });
+    }
+  }
+  return { lead, credit, blocks };
+}

@@ -75,25 +75,21 @@ const PHOTO = {
   ru: { prev: "Предыдущее фото", next: "Следующее фото" },
 };
 
-// On the page of a post. Wide photos fill the frame; an upright or very wide one is shown whole,
+// On the page of a post the photos fill their frame; an upright or very wide one is shown whole,
 // on a soft copy of itself.
 const fit = (event) => {
   const { naturalWidth, naturalHeight } = event.currentTarget;
   const ratio = naturalWidth / naturalHeight;
-  const figure = event.currentTarget.closest("figure");
-  // a single photo that is almost square gets a square frame
-  const square = !figure.querySelector("figcaption") && ratio >= 0.85 && ratio < 1.2;
-  figure.toggleAttribute("data-square", square);
-  event.currentTarget.parentElement.toggleAttribute("data-whole", !square && (ratio < 1.2 || ratio > 2.1));
+  event.currentTarget.parentElement.toggleAttribute("data-whole", ratio < 0.85 || ratio > 2.3);
 };
 
-export function PostCover({ urls, title, lang }) {
-  const { box, shown, now, look, jump } = useSlides(urls, 0);
+export function PostCover({ urls, title, lang, className = "", delay = 0 }) {
+  const { box, shown, now, look, jump } = useSlides(urls, delay);
   const x = PHOTO[lang] || PHOTO.nl;
   const count = urls.length;
   const go = (step) => jump.current?.((now + step + count) % count);
   return (
-    <figure className="d-cover" ref={box}>
+    <figure className={`d-cover ${className}`} ref={box}>
       {shown.map((i) => (
         <span key={i} className={`d-cover-slide ${look(i)}`}>
           <img src={urls[i]} alt="" className="d-cover-back" aria-hidden="true" />

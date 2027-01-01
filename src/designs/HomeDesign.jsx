@@ -27,8 +27,8 @@ import HeroVideo from "./HeroVideo";
 import { AlbumLink, AlbumPage } from "./Albums";
 import { Slideshow } from "../components/Slideshow";
 import { postPhotos } from "../lib/postPhotos";
-import { postIntro } from "../lib/postText";
-import { PostPage } from "./PostPage";
+import { postBlocks, postIntro } from "../lib/postText";
+import { headline, MedalTally, PostPage } from "./PostPage";
 import { albumText } from "../lib/albums";
 import { dayNames, parseDays, shortSchedule } from "./schedule";
 
@@ -316,7 +316,7 @@ function Bring({ lang, t }) {
 
 function PostLink({ lang, t, post, formatDate, className = "", order = 0 }) {
   const photos = postPhotos(post);
-  const intro = className === "is-lead" ? postIntro(post.description) : "";
+  const intro = ["is-lead", "is-story"].includes(className) ? postIntro(post.description) : "";
   return (
     <a className={`d-post ${className}`} href={postPath(post.id)}>
       {photos.length > 1 ? (
@@ -329,7 +329,7 @@ function PostLink({ lang, t, post, formatDate, className = "", order = 0 }) {
           <span>{post.category || t.appMessages.newsFallbackCategory}</span>
           {post.created_at && <time dateTime={post.created_at}>{formatDate(post.created_at, lang)}</time>}
         </span>
-        <h3>{post.title}</h3>
+        <h3>{headline(post.title)}</h3>
         {intro && <p className="d-post-intro">{intro}</p>}
         <span className="d-post-more">{t.appMessages.readMore}<ArrowRight size={18} {...ICON} /></span>
       </span>
@@ -482,18 +482,39 @@ function Home(props) {
 }
 
 // ---------- pages of the menu ----------
+// The newest post: a photo up to the edge of the screen, the score and the first words beside it.
+function NewsLead({ lang, t, post, formatDate }) {
+  const photos = postPhotos(post);
+  const blocks = postBlocks(post.description);
+  return (
+    <a className={`d-top ${photos.length ? "" : "is-plain"}`} href={postPath(post.id)}>
+      {photos.length > 0 && <Slideshow urls={photos} />}
+      <span className="d-top-text">
+        <span className="d-post-meta">
+          <span>{post.category || t.appMessages.newsFallbackCategory}</span>
+          {post.created_at && <time dateTime={post.created_at}>{formatDate(post.created_at, lang)}</time>}
+        </span>
+        <h2>{headline(post.title)}</h2>
+        <MedalTally blocks={blocks} lang={lang} />
+        <p className="d-post-intro">{postIntro(post.description)}</p>
+        <span className="d-btn">{t.appMessages.readMore}<ArrowRight size={20} {...ICON} /></span>
+      </span>
+    </a>
+  );
+}
+
 function NewsPage(props) {
   const { t, posts, loaded } = props;
   return (
     <>
       <PageHead {...props} title={t.newsSection.title} lead={t.newsSection.desc} slot="headNews" />
-      <section className="d-page-body">
+      <section className="d-page-body d-news">
+        {posts.length > 0 && <NewsLead {...props} post={posts[0]} />}
         <div className="d-wrap">
           {posts.length === 0 && loaded && <p className="d-empty">{t.newsSection.empty}</p>}
-          {posts.length > 0 && <PostLink {...props} post={posts[0]} className="is-lead" />}
           {posts.length > 1 && (
             <div className="d-grid">
-              {posts.slice(1).map((post, idx) => <PostLink key={post.id} {...props} post={post} order={idx + 1} />)}
+              {posts.slice(1).map((post, idx) => <PostLink key={post.id} {...props} post={post} order={idx + 1} className="is-story" />)}
             </div>
           )}
         </div>
@@ -707,7 +728,25 @@ function TrialPage(props) {
 const PAGES = {
   home: Home,
   news: NewsPage,
-  post: (props) => <PostPage {...props}><CallToAction {...props} /></PostPage>,
+  post: (props) => (
+    <PostPage
+      {...props}
+      more={
+        <section className="d-sec d-news d-more-news">
+          <div className="d-wrap">
+            <SectionHead title={props.t.appMessages.moreNews} href={PATHS.news} link={props.t.appMessages.allNews || designText(props.lang).allNews} />
+            <div className="d-grid">
+              {props.posts.filter((post) => post.id !== props.post?.id).slice(0, 3).map((post, idx) => (
+                <PostLink key={post.id} {...props} post={post} order={idx} className="is-story" />
+              ))}
+            </div>
+          </div>
+        </section>
+      }
+    >
+      <CallToAction {...props} />
+    </PostPage>
+  ),
   video: VideoPage,
   gallery: GalleryPage,
   album: (props) => <AlbumPage {...props}><CallToAction {...props} /></AlbumPage>,

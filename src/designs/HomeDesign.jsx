@@ -17,6 +17,7 @@ import {
   Users,
 } from "lucide-react";
 import { TRANSLATIONS } from "../translations";
+import { ClubsPage, clubsTitle } from "./Clubs";
 import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
 import { phoneHref } from "../lib/contact";
@@ -630,7 +631,7 @@ function LocationPage(props) {
             {map ? (
               <iframe
                 title={`${t.appMessages.mapsLabel}: ${address}`}
-                src="https://www.google.com/maps?q=August+de+Boeckstraat+2+Sint-Niklaas&output=embed"
+                src="https://www.google.com/maps?q=Wrestling+Gym+Sint-Niklaas%2C+Parklaan+90%2C+9100+Sint-Niklaas&output=embed"
                 referrerPolicy="no-referrer-when-downgrade"
               />
             ) : (
@@ -646,6 +647,7 @@ function LocationPage(props) {
             <div>
               <h2><MapPin size={24} {...ICON} />{t.bookingSection.addressLabel}</h2>
               <p><Place text={address} /></p>
+              <p className="d-gps">{x.gps}</p>
               <a href={mapsUrl} target="_blank" rel="noreferrer" className="d-btn">{x.route}<Navigation size={19} {...ICON} /></a>
             </div>
             {phone && (
@@ -738,6 +740,12 @@ const PAGES = {
   ),
   booking: LocationPage,
   trial: TrialPage,
+  clubs: (props) => (
+    <>
+      <ClubsPage {...props} head={(title, lead) => <PageHead {...props} title={title} lead={lead} slot="headClub" />} />
+      <CallToAction {...props} />
+    </>
+  ),
 };
 
 export default function HomeDesign(props) {
@@ -780,9 +788,10 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, p
           <ul>
             {navItems.map((item) => <li key={item.id}><a href={item.href}>{item.label}</a></li>)}
             <li><a href={PATHS.trial}>{t.nav.cta}</a></li>
+            <li><a href={PATHS.clubs}>{clubsTitle(lang)}</a></li>
           </ul>
         </nav>
-        <span>© {new Date().getFullYear()} Wrestling Gym. {t.appMessages.allRightsReserved}</span>
+        <span>© {new Date().getFullYear()} Wrestling Gym vzw, <span className="d-nowrap">BE 1015.748.267</span>. {t.appMessages.allRightsReserved}</span>
       </div>
     </footer>
   );

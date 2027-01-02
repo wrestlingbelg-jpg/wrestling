@@ -3,7 +3,7 @@ export const TRANSLATIONS = {
     htmlLang: "nl",
     pageTitle: "WRESTLING GYM — Vrij Worstelen in Sint-Niklaas",
     pageDesc:
-      "Professionele worstelclub voor beginners, kinderen en volwassenen in Sint-Niklaas (August de Boeckstraat 2). Boek een gratis proefles op de mat.",
+      "Professionele worstelclub voor beginners, kinderen en volwassenen in Sint-Niklaas (Parklaan 90). Boek een gratis proefles op de mat.",
     brandSub: "Sint-Niklaas • Vrij Worstelen",
     nav: {
       video: "Video's",
@@ -16,7 +16,7 @@ export const TRANSLATIONS = {
       news: "Nieuws",
     },
     hero: {
-      locationBadge: "August de Boeckstraat 2, Sint-Niklaas",
+      locationBadge: "Parklaan 90, Sint-Niklaas",
       titleLine1: "KRACHT OP DE MAT.",
       titleLine2: "VRIJ WORSTELEN.",
       subtitle:
@@ -117,7 +117,7 @@ export const TRANSLATIONS = {
       visitDesc:
         "Kom gerust langs in Sint-Niklaas en maak kennis met de coaches en trainingsgroep.",
       addressLabel: "Adres",
-      addressValue: "August de Boeckstraat 2, Sint-Niklaas, België",
+      addressValue: "Parklaan 90, 9100 Sint-Niklaas, België",
       instagramLabel: "Instagram",
       instagramValue: "@wrestling_gym — Bekijk trainingen & toernooien",
       successTitle: "Aanvraag verzonden!",
@@ -412,7 +412,7 @@ export const TRANSLATIONS = {
       allRightsReserved: "Alle rechten voorbehouden",
     },
     footer: {
-      clubText: "August de Boeckstraat 2, Sint-Niklaas",
+      clubText: "Parklaan 90, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
     sponsorSection: {
@@ -440,7 +440,7 @@ export const TRANSLATIONS = {
     htmlLang: "en",
     pageTitle: "WRESTLING GYM — Freestyle Wrestling in Sint-Niklaas",
     pageDesc:
-      "Wrestling club for beginners, kids, and adults in Sint-Niklaas (August de Boeckstraat 2). Book a trial session on the mat.",
+      "Wrestling club for beginners, kids, and adults in Sint-Niklaas (Parklaan 90). Book a trial session on the mat.",
     brandSub: "Sint-Niklaas • Freestyle Wrestling",
     nav: {
       video: "Videos",
@@ -453,7 +453,7 @@ export const TRANSLATIONS = {
       news: "News",
     },
     hero: {
-      locationBadge: "August de Boeckstraat 2, Sint-Niklaas",
+      locationBadge: "Parklaan 90, Sint-Niklaas",
       titleLine1: "POWER ON THE MAT.",
       titleLine2: "FREESTYLE WRESTLING.",
       subtitle:
@@ -554,7 +554,7 @@ export const TRANSLATIONS = {
       visitDesc:
         "Stop by in Sint-Niklaas to meet the coaching team and see the training environment.",
       addressLabel: "Address",
-      addressValue: "August de Boeckstraat 2, Sint-Niklaas, Belgium",
+      addressValue: "Parklaan 90, 9100 Sint-Niklaas, Belgium",
       instagramLabel: "Instagram",
       instagramValue: "@wrestling_gym — See practices & tournaments",
       successTitle: "Request sent!",
@@ -849,7 +849,7 @@ export const TRANSLATIONS = {
       allRightsReserved: "All rights reserved",
     },
     footer: {
-      clubText: "August de Boeckstraat 2, Sint-Niklaas",
+      clubText: "Parklaan 90, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
     sponsorSection: {
@@ -877,7 +877,7 @@ export const TRANSLATIONS = {
     htmlLang: "ru",
     pageTitle: "WRESTLING GYM — Вольная борьба в Синт-Никласе",
     pageDesc:
-      "Клуб вольной борьбы для начинающих, детей и взрослых в Синт-Никласе (August de Boeckstraat 2). Запишитесь на пробную тренировку.",
+      "Клуб вольной борьбы для начинающих, детей и взрослых в Синт-Никласе (Parklaan 90). Запишитесь на пробную тренировку.",
     brandSub: "Синт-Никлас • Вольная борьба",
     nav: {
       video: "Видео",
@@ -890,7 +890,7 @@ export const TRANSLATIONS = {
       news: "Новости",
     },
     hero: {
-      locationBadge: "August de Boeckstraat 2, Sint-Niklaas",
+      locationBadge: "Parklaan 90, Sint-Niklaas",
       titleLine1: "СИЛА НА КОВРЕ.",
       titleLine2: "ВОЛЬНАЯ БОРЬБА.",
       subtitle:
@@ -991,7 +991,7 @@ export const TRANSLATIONS = {
       visitDesc:
         "Загляните в зал в Синт-Никласе, познакомьтесь с тренерами и посмотрите атмосферу тренировок.",
       addressLabel: "Адрес",
-      addressValue: "August de Boeckstraat 2, Синт-Никлас, Бельгия",
+      addressValue: "Parklaan 90, 9100 Синт-Никлас, Бельгия",
       instagramLabel: "Instagram",
       instagramValue: "@wrestling_gym — Фото и видео с тренировок",
       successTitle: "Заявка отправлена!",
@@ -1286,7 +1286,7 @@ export const TRANSLATIONS = {
       allRightsReserved: "Все права защищены",
     },
     footer: {
-      clubText: "August de Boeckstraat 2, Sint-Niklaas",
+      clubText: "Parklaan 90, Sint-Niklaas",
       igText: "Instagram @wrestling_gym",
     },
     sponsorSection: {

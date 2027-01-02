@@ -44,8 +44,9 @@ import wordmarkUrl from "./assets/wordmark.svg";
 const PENDING_REQUEST_STORAGE_KEY = "wrestling_pending_trial_request_v1";
 const LANG_STORAGE_KEY = "wrestling_lang_v1";
 const SUPPORTED_LANGS = ["nl", "en", "ru"];
+// The registered address of the club (vzw). The route opens the listing of the club on Google Maps.
 const MAPS_URL =
-  "https://www.google.com/maps/search/?api=1&query=August+de+Boeckstraat+2+Sint-Niklaas";
+  "https://www.google.com/maps/search/?api=1&query=Wrestling+Gym+Sint-Niklaas%2C+Parklaan+90%2C+9100+Sint-Niklaas";
 const INSTAGRAM_URL = "https://www.instagram.com/wrestling_gym/";
 
 // The site editor of the admin panel shows this same site in a frame and sends it

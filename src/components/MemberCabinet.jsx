@@ -369,7 +369,7 @@ export default function MemberCabinet({
                   );
                 })}
                 <div className="stat-card static">
-                  <span className="stat-value stat-text">August De Boeckstraat 2</span>
+                  <span className="stat-value stat-text">Parklaan 90</span>
                   <span className="stat-label">{c.location} • Sint-Niklaas</span>
                 </div>
               </div>

@@ -13,6 +13,7 @@ export const PATHS = {
   booking: "/locatie",
   trial: "/proefles",
   clubs: "/worstelclubs-belgie",
+  kids: "/worstelen-kinderen",
 };
 export const albumPath = (id) => `${PATHS.gallery}/${encodeURIComponent(id)}`;
 export const postPath = (id) => `${PATHS.news}/${encodeURIComponent(id)}`;

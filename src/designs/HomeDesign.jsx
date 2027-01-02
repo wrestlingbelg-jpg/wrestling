@@ -17,7 +17,6 @@ import {
   Users,
 } from "lucide-react";
 import { TRANSLATIONS } from "../translations";
-import { KidsLink, KidsPage, kidsTitle } from "./Kids";
 import { ClubsPage, clubsTitle } from "./Clubs";
 import { PATHS, postPath } from "../lib/router";
 import { designText } from "./designs";
@@ -372,7 +371,6 @@ function HomeSchedule(props) {
       <div className="d-wrap">
         <SectionHead title={t.scheduleSection.title} href={PATHS.schedule} link={designText(lang).fullSchedule} />
         <GroupRows {...props} />
-        <KidsLink lang={lang} />
       </div>
     </section>
   );
@@ -582,7 +580,6 @@ function SchedulePage(props) {
         <div className="d-wrap">
           <WeekTable {...props} />
           <GroupCards {...props} />
-          <KidsLink lang={props.lang} />
           <Bring {...props} />
         </div>
       </section>
@@ -743,17 +740,6 @@ const PAGES = {
   ),
   booking: LocationPage,
   trial: TrialPage,
-  kids: (props) => (
-    <>
-      <KidsPage
-        {...props}
-        phoneLink={phoneHref(props.phone)}
-        head={(title, lead) => <PageHead {...props} title={title} lead={lead} slot="headNews" />}
-        fees={<FeeInfo lang={props.lang} membership={props.membership} />}
-      />
-      <CallToAction {...props} />
-    </>
-  ),
   clubs: (props) => (
     <>
       <ClubsPage {...props} head={(title, lead) => <PageHead {...props} title={title} lead={lead} slot="headClub" />} />
@@ -802,7 +788,6 @@ export function DesignFooter({ lang, t, navItems, logo, mapsUrl, instagramUrl, p
           <ul>
             {navItems.map((item) => <li key={item.id}><a href={item.href}>{item.label}</a></li>)}
             <li><a href={PATHS.trial}>{t.nav.cta}</a></li>
-            <li><a href={PATHS.kids}>{kidsTitle(lang)}</a></li>
             <li><a href={PATHS.clubs}>{clubsTitle(lang)}</a></li>
           </ul>
         </nav>

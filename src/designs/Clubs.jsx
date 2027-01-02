@@ -1,17 +1,19 @@
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { PATHS } from "../lib/router";
 
 // Belgian clubs in the Chechen Wrestling League (chwl.org/clubs, checked on 2 January 2027).
 // "ChWL Independent Team" is left out: that is a league team, not a club.
 const CHECKED = { nl: "januari 2027", en: "January 2027", ru: "январь 2027" };
 const LEAGUE = "https://chwl.org/clubs/";
+const OURS = "Wrestling Gym";
+// Names and cities only, on purpose without links to the other clubs.
 const CLUBS = [
-  [["Oost-Vlaanderen", "East Flanders", "Восточная Фландрия"], [["Wrestling Gym", "Sint-Niklaas", null], ["Worstelclub Kampion Gent", "Gent", "worstelclub-kampion-gent"]]],
-  [["Antwerpen", "Antwerp", "Антверпен"], [["Borz Antwerpen", "Antwerpen", "borz-antwerpen"], ["Highlander Wrestling Antwerpen", "Antwerpen", "highlander-wrestling-antwerpen"]]],
-  [["West-Vlaanderen", "West Flanders", "Западная Фландрия"], [["Worstelclub Roeselare", "Roeselare", "worstelclub-roeselare"], ["Wrestling Lions Kortrijk", "Kortrijk", "wrestling-lions-kortrijk"], ["Wrestling Oostende", "Oostende", "wrestling-oostende"]]],
-  [["Brussel en Vlaams-Brabant", "Brussels and Flemish Brabant", "Брюссель и Фламандский Брабант"], [["Beltoy-Lutte", "Brussel", "beltoy-lutte"], ["Brussels Eagles", "Brussel", "brussels-eagles"], ["Brooklyn Gym", "Machelen", "brooklyn-gym"], ["Dimi Wrestling Club", "Halle", "dimi-wrestling-club"]]],
-  [["Limburg", "Limburg", "Лимбург"], [["Wrestling Club Niyso", "Hasselt", "wrestling-club-niyso"], ["Worstelclub Sint-Truiden", "Sint-Truiden", "worstelclub-sint-truiden"]]],
-  [["Wallonië", "Wallonia", "Валлония"], [["Lutte Arlon", "Arlon", "lutte-arlon"], ["R.V. 1997 Kelmis", "Kelmis", "r-v-1997-kelmis"], ["Vainakh-Essalem", "Verviers", "vainakh-essalem"], ["Wolves Namur", "Namur", "wolves-namur"]]],
+  [["Oost-Vlaanderen", "East Flanders", "Восточная Фландрия"], [["Wrestling Gym", "Sint-Niklaas"], ["Worstelclub Kampion Gent", "Gent"]]],
+  [["Antwerpen", "Antwerp", "Антверпен"], [["Borz Antwerpen", "Antwerpen"], ["Highlander Wrestling Antwerpen", "Antwerpen"]]],
+  [["West-Vlaanderen", "West Flanders", "Западная Фландрия"], [["Worstelclub Roeselare", "Roeselare"], ["Wrestling Lions Kortrijk", "Kortrijk"], ["Wrestling Oostende", "Oostende"]]],
+  [["Brussel en Vlaams-Brabant", "Brussels and Flemish Brabant", "Брюссель и Фламандский Брабант"], [["Beltoy-Lutte", "Brussel"], ["Brussels Eagles", "Brussel"], ["Brooklyn Gym", "Machelen"], ["Dimi Wrestling Club", "Halle"]]],
+  [["Limburg", "Limburg", "Лимбург"], [["Wrestling Club Niyso", "Hasselt"], ["Worstelclub Sint-Truiden", "Sint-Truiden"]]],
+  [["Wallonië", "Wallonia", "Валлония"], [["Lutte Arlon", "Arlon"], ["R.V. 1997 Kelmis", "Kelmis"], ["Vainakh-Essalem", "Verviers"], ["Wolves Namur", "Namur"]]],
 ];
 
 const TEXT = {
@@ -31,7 +33,6 @@ const TEXT = {
       ["Vraag naar de groepen", "Traint je kind met leeftijdsgenoten? Is er een groep voor beginners zonder ervaring?"],
       ["Vraag naar wedstrijden", "Niet iedereen hoeft te kampen. Vraag of de club naar toernooien gaat en of dat vrij te kiezen is."],
     ],
-    open: "Opent op de site van de ChWL",
   },
   en: {
     title: "Wrestling clubs in Belgium",
@@ -49,7 +50,6 @@ const TEXT = {
       ["Ask about the groups", "Will your child train with others of the same age? Is there a group for beginners?"],
       ["Ask about competitions", "Not everyone has to compete. Ask if the club goes to tournaments and if that is optional."],
     ],
-    open: "Opens on the ChWL website",
   },
   ru: {
     title: "Борцовские клубы Бельгии",
@@ -67,7 +67,6 @@ const TEXT = {
       ["Спросите о группах", "Будет ли ребёнок заниматься с ровесниками? Есть ли группа для новичков?"],
       ["Спросите о турнирах", "Выступать нужно не всем. Узнайте, ездит ли клуб на соревнования и обязательно ли это."],
     ],
-    open: "Откроется на сайте ChWL",
   },
 };
 const textOf = (lang) => TEXT[lang] || TEXT.nl;
@@ -98,10 +97,10 @@ export function ClubsPage({ lang, t, head }) {
               <section key={region[0]}>
                 <h3>{region[at]}</h3>
                 <ul>
-                  {clubs.map(([name, city, page]) => (
-                    <li key={name} className={page ? "" : "is-ours"}>
-                      {page ? (
-                        <a href={`${LEAGUE}${page}/`} target="_blank" rel="noreferrer" title={x.open}><strong>{name}</strong><span>{city}</span><ArrowUpRight size={18} strokeWidth={2} aria-hidden="true" /></a>
+                  {clubs.map(([name, city]) => (
+                    <li key={name} className={name === OURS ? "is-ours" : ""}>
+                      {name !== OURS ? (
+                        <div><strong>{name}</strong><span>{city}</span></div>
                       ) : (
                         <a href={PATHS.club}><strong>{name}</strong><span>{city}</span><em>{x.here}</em></a>
                       )}
@@ -111,7 +110,7 @@ export function ClubsPage({ lang, t, head }) {
               </section>
             ))}
           </div>
-          <p className="d-clubs-source">{before}<a href={LEAGUE} target="_blank" rel="noreferrer">Chechen Wrestling League (ChWL)</a>{after}</p>
+          <p className="d-clubs-source">{before}<a href={LEAGUE} target="_blank" rel="nofollow noreferrer">Chechen Wrestling League (ChWL)</a>{after}</p>
           <h2>{x.tipsTitle}</h2>
           <ul className="d-clubs-tips">
             {x.tips.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}

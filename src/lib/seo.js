@@ -17,6 +17,7 @@ const PAGES = {
     booking: ["Adres en contact", "Wrestling Gym vind je in de Parklaan 90 in Sint-Niklaas. Bekijk de route, het telefoonnummer en Instagram."],
     trial: ["Gratis proefles worstelen", "Probeer worstelen gratis uit in Sint-Niklaas. Vraag een proefles aan voor je kind of voor jezelf. Ervaring is niet nodig."],
     clubs: ["Worstelclubs in België", "Overzicht van worstelclubs in België per provincie: Oost-Vlaanderen, Antwerpen, West-Vlaanderen, Brussel, Limburg en Wallonië. Met tips om te kiezen."],
+    kids: ["Worstelen voor kinderen vanaf 6 jaar", "Worstelen voor kinderen vanaf 6 jaar in Sint-Niklaas, met twee professionele trainers. Lees hoe de eerste training verloopt en vraag een gratis proefles aan."],
   },
   en: {
     home: ["Wrestling in Sint-Niklaas", "Wrestling club in Sint-Niklaas for beginners, kids and adults. Training from Monday to Friday, Parklaan 90. Ask for a free trial class."],
@@ -29,6 +30,7 @@ const PAGES = {
     booking: ["Address and contact", "Wrestling Gym is at Parklaan 90 in Sint-Niklaas. See the route, phone number and Instagram."],
     trial: ["Free trial wrestling class", "Try wrestling for free in Sint-Niklaas. Ask for a trial class for your child or yourself. No experience needed."],
     clubs: ["Wrestling clubs in Belgium", "Wrestling clubs in Belgium by province: East Flanders, Antwerp, West Flanders, Brussels, Limburg and Wallonia. With tips on how to choose."],
+    kids: ["Wrestling for kids from age 6", "Wrestling for kids from age 6 in Sint-Niklaas, with two professional coaches. Read what the first class is like and ask for a free trial."],
   },
   ru: {
     home: ["Вольная борьба в Синт-Никласе", "Клуб борьбы в Синт-Никласе для новичков, детей и взрослых. Тренировки с понедельника по пятницу, Parklaan 90. Запишитесь на бесплатную пробную тренировку."],
@@ -41,6 +43,7 @@ const PAGES = {
     booking: ["Адрес и контакты", "Wrestling Gym находится по адресу Parklaan 90, Синт-Никлас. Маршрут, телефон и Instagram."],
     trial: ["Бесплатная пробная тренировка", "Попробуйте борьбу бесплатно в Синт-Никласе. Запишите ребёнка или себя. Опыт не нужен."],
     clubs: ["Борцовские клубы Бельгии", "Клубы борьбы в Бельгии по провинциям: Восточная и Западная Фландрия, Антверпен, Брюссель, Лимбург, Валлония. И советы, как выбрать клуб."],
+    kids: ["Борьба для детей с 6 лет", "Вольная борьба для детей с 6 лет в Синт-Никласе, два профессиональных тренера. Как проходит первое занятие, что взять с собой и как записаться бесплатно."],
   },
 };
 
